@@ -1,0 +1,1695 @@
+{
+ "head": "04311eb3922d8487b4ccae06710e920048137024",
+ "of": "7192e59430f2e4392547ad99f6480d74791a7c663bb56668bacf21b382c55ede",
+ "from": 7019,
+ "left_out": {
+  "已咬過": [
+   "k46136db9d89fb3b6",
+   "k5eb0190986e31664",
+   "k62423814b7f02cfd",
+   "k70da1315c13b563b",
+   "k7828664899e7c7be",
+   "k818c8e1177e9cfe3",
+   "kb6397ed8bd2de2fc",
+   "kbebb62e6083395a9",
+   "ke71d9088dc171eb6",
+   "kf340e46704adb548",
+   "k578f1591c0b4250f",
+   "kf4860959ce32357d",
+   "k3d7849af818aab21",
+   "k79b59482451429e9",
+   "kb5892ecb383056c4",
+   "kdef78f27ac749cc0",
+   "kdfbe506d2df52a95",
+   "k2d45eadf31507d5d",
+   "k316a9781c0d6c39c",
+   "k36dd9b0d9314fbbd",
+   "k8bbeaa749252b5df",
+   "k8d1d5896d5c8ce55",
+   "kad6ef7ca5c3d2a55",
+   "kc177a72c259a9761",
+   "kd4042fb1bb4e1adc",
+   "kf0c2beeea30e862f",
+   "k719dff47a76dd31c",
+   "k82928e679cd14110",
+   "k9ea60c74bac14389",
+   "ke5416762320c910a",
+   "ke0647b33c0761d09",
+   "kf89f302b9d3f025a",
+   "k3c696ce673e310dd",
+   "k3e6a64fc0f7dab06",
+   "ke63a95e26286bfef",
+   "k5b5a70c80a3e7a5d",
+   "k83a9a2b9ccc1700a",
+   "kcdddbfa3c5cc327f",
+   "k309da130df8bb17c",
+   "k6fe38ff566f1b522",
+   "k81708f2896b5c32b",
+   "ka2179ad0c9f1b587",
+   "kd9129aa6f7bc6b5f",
+   "kecf68ff82ae47b37",
+   "kee72d066b8178229",
+   "kfa35033a8a834146",
+   "k01533502b9b8702a",
+   "k2df6b5e531415f52",
+   "k529fb6ed2603f584",
+   "k54aafcc53b9dc929",
+   "k58dae1c42e882f00",
+   "k6a678a3564f174f5",
+   "k757aae9751972f66",
+   "k86c4a27607a072e1",
+   "k87ba1819f7ea8b50",
+   "k8d9d02f82069cd25",
+   "k93e6e50379630b7e",
+   "kaec21493cc2f46c6",
+   "kb53a1e0fae5c1ae6",
+   "kc2244f5330f4f9d6",
+   "kc7b02a9c84dc6d94",
+   "kc92d9c2e55b89c32",
+   "kde0043071bb1b547",
+   "kdedf90451140e8f2",
+   "ke68648e70b1d8420",
+   "ke87a9ca73ba12a12",
+   "ked951458659f9c25",
+   "kf36ea401d5e5ab31",
+   "kfd13303f5f8593d2",
+   "k3a5fc0ddbe577c07",
+   "k9d729258301fa008",
+   "ka151895966b07825",
+   "k9652126e3cc4e1c0",
+   "k0bf344129a0265d6",
+   "k15e4b65d0a4e93c2",
+   "k1fc0fed2f3e3de0d",
+   "k5299a1f9d7eb9aa8",
+   "k53b1f4017d96887b",
+   "k53fd46059c6a5884",
+   "k5e35c380f75eea8e",
+   "k5effda3b392854e0",
+   "k81ae2e63338f493e",
+   "k85c67db7a4770aee",
+   "k890483f6f00c9044",
+   "k94bd341aec80f090",
+   "k97cc0dd5847747b1",
+   "k9d0b8b196aec0731",
+   "ka6fd2ad789d5ff93",
+   "kcf837dd101ba1074",
+   "ke252d653daf37d67",
+   "kef67d9f0157482ef",
+   "k026f5e787cd51bab",
+   "k139650b14dc9e228",
+   "k1c759aa323339e6c",
+   "k21cc84e5ec939ef2",
+   "k37d67a0335013df0",
+   "k4a079aa4a8af6110",
+   "k52a734b713ee0afe",
+   "k5e4bc746383eb0d0",
+   "k721126d08bdbb29f",
+   "k78e2ab2d61f17f03",
+   "k80ea72279bcfece7",
+   "k88dcfb939dd994b7",
+   "k98072cf99b5a0726",
+   "k9d8230b996b9b99f",
+   "ka943bef8fccdceb4",
+   "ka9a6baaf9df82608",
+   "kacdb2669e73bcfa9",
+   "kcf57ff041b416a4e",
+   "kd5ad8c82a2265a01",
+   "kd9d0234cd6c8638d",
+   "kecce46c6f5825106",
+   "kf0ee870da4cd59a1",
+   "kf93e4d9f7e9abb15",
+   "kfaf574cc6c7e9fab",
+   "kff4c969109f95a46",
+   "k2d7dca8d3ae7e6f6",
+   "kf56d77b861d55087",
+   "k2e1d3f2f70282d7d",
+   "kb4109a57edf7e75d",
+   "k27190168bb30d850",
+   "k32a63e2c64f6ee27",
+   "kbdfd591ab9a09fa3",
+   "ke6fb5817b41d7b21",
+   "k3377d16707e6300d",
+   "kb6baa6f6f3374678",
+   "kc649042844b4ab95",
+   "kfd7d6611a477e8a5",
+   "k2c39b45fe4288d05",
+   "k4a5c49ef02689f9d",
+   "k634c3e9e70f5f4b2",
+   "ka5943a5efcffea39",
+   "kd68fbfbcf6de88af",
+   "k26309df1bfc3705f",
+   "k7ef4d7c216425866",
+   "k0b25a28ec1567767",
+   "kd218a9adc801fd8f",
+   "k0949462d489b8fee",
+   "k54e76ce9c6b6f741",
+   "ka5649897b6fc3f1c",
+   "kb15a9f6af132af50",
+   "kc1385605c33a4a90",
+   "kd88e4426d47a2d47",
+   "k44ffee3ead18f5dd",
+   "k7f4475a8f03fe4cd",
+   "k97bc7d762b367bbb",
+   "k5629cf5e17a76576",
+   "k574ddc83a938e084",
+   "k37f384727fcf5352",
+   "k69d949df8f3a6353",
+   "kc11b777b5ce89923",
+   "k1c47ade27cb3f4d0",
+   "kfc61de93a0b5b0ce",
+   "k7682da16b674d480",
+   "k07e86e6032f623ed",
+   "k0dab0f8925249428",
+   "k7e828b3a29813c63",
+   "ka65c985b31759e5b",
+   "kd41173e167652b70",
+   "kf0bf3471b1b80673",
+   "k03ba70c57f54c8aa",
+   "k699acd1eca8aee10",
+   "kc40e0a819212f359",
+   "ke5e3aece7e9b94cd",
+   "kf52445d96e0c0f18",
+   "k060a1b86bda8305a",
+   "k1faf7492678d02e8",
+   "kda6eaf625b3cdc84",
+   "k0f24396c43a3dd04",
+   "k9d135dfee548a061",
+   "kb566b404eec225cd",
+   "ke62b12f90bd34df0"
+  ],
+  "慢刀(沒寫哪支測試檔)": [
+   "k1a5af63b76ceba6f",
+   "k3824bff709b336d4",
+   "k558063436106a8a1",
+   "k63c2feb37ef3b1ac",
+   "kae10d2ce45ebd678",
+   "kb72b4a5920b9d658",
+   "kce7a8ea433096f1a",
+   "kd9d26c0f24d5d0cc",
+   "k21e1cb7ff5743738"
+  ],
+  "只給 Linux": [
+   "k225fb3e5b3186002",
+   "k6a92d068c6aa948d",
+   "kb2c3b8f4a41907ef",
+   "kf1eb418b1d5a9b08",
+   "kfdcb66de76c9bee1",
+   "k57b7ee39a28810be",
+   "k5d836097badf0cdb",
+   "k6f9cba3ec8870d12",
+   "k97658c19c8c77918",
+   "ka4048f056f23dbe5",
+   "kc54f58d41068521b",
+   "kcf402ffee8b52adb",
+   "kd3d1a4ffec003142",
+   "kf50e37c378a62f60",
+   "kfa7b80da6f5dcf3a",
+   "k3dcc68ce373d791f",
+   "kce430dcfc1a8dcb5"
+  ]
+ },
+ "split_words": [
+  {
+   "knife": "k94aa38a39827de13",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test ez2_host_page",
+    "a_test_code_becomes_a_card_only_with_the_owners_fingerprint"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "ez2_host_page",
+    "a_test_code_becomes_a_card_only_with_the_owners_fingerprint"
+   ]
+  },
+  {
+   "knife": "k0f6e85eca569edbd",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_web_seats_own_letter_follows_its_row_and_a_claimed_id_does_not"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_web_seats_own_letter_follows_its_row_and_a_claimed_id_does_not"
+   ]
+  },
+  {
+   "knife": "k17d3d2acdac5f683",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib seat_move::tests::the_ticket_is_for_this_move_only"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "seat_move::tests::the_ticket_is_for_this_move_only"
+   ]
+  },
+  {
+   "knife": "k3ff5ff91eccde57a",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seat_move a_seat_is_moved_by_the_owners_finger_only_and_moved_back_by_the_page"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "seat_move",
+    "a_seat_is_moved_by_the_owners_finger_only_and_moved_back_by_the_page"
+   ]
+  },
+  {
+   "knife": "k4658e1021c7a67e3",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::going_back_takes_the_handed_on_letters_out_of_the_web_inbox"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::going_back_takes_the_handed_on_letters_out_of_the_web_inbox"
+   ]
+  },
+  {
+   "knife": "k6011d92fd35d75ca",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::only_the_name_of_an_email_is_masked"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::only_the_name_of_an_email_is_masked"
+   ]
+  },
+  {
+   "knife": "k64512a2536945e34",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::the_ledger_reply_footer_is_cut_on_the_web"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::the_ledger_reply_footer_is_cut_on_the_web"
+   ]
+  },
+  {
+   "knife": "k6f1e736904895a9b",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib seat_move::tests::a_host_seat_is_no_target_of_a_move"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "seat_move::tests::a_host_seat_is_no_target_of_a_move"
+   ]
+  },
+  {
+   "knife": "k85774961a6eb71cc",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib legacy_send::tests::a_web_seats_letter_names_only_its_moved_code"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "legacy_send::tests::a_web_seats_letter_names_only_its_moved_code"
+   ]
+  },
+  {
+   "knife": "k9cba81cacdd79225",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::going_back_takes_the_handed_on_letters_out_of_the_web_inbox"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::going_back_takes_the_handed_on_letters_out_of_the_web_inbox"
+   ]
+  },
+  {
+   "knife": "kaf02dc50e73cba08",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_letter_to_a_moved_code_lands_once_in_the_web_seats_inbox"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_letter_to_a_moved_code_lands_once_in_the_web_seats_inbox"
+   ]
+  },
+  {
+   "knife": "kba1df433686bf9fa",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test host_seat_person_only another_seats_words_do_not_reach_a_host_seat_and_the_owners_do"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "host_seat_person_only",
+    "another_seats_words_do_not_reach_a_host_seat_and_the_owners_do"
+   ]
+  },
+  {
+   "knife": "kc0262da3ce2c5fa2",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::the_ledger_reply_footer_is_cut_on_the_web"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::the_ledger_reply_footer_is_cut_on_the_web"
+   ]
+  },
+  {
+   "knife": "kf124395292df6491",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_letter_to_a_moved_code_lands_once_in_the_web_seats_inbox"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_letter_to_a_moved_code_lands_once_in_the_web_seats_inbox"
+   ]
+  },
+  {
+   "knife": "k254016f1192c7e19",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::going_back_takes_the_handed_on_letters_out_of_the_web_inbox"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::going_back_takes_the_handed_on_letters_out_of_the_web_inbox"
+   ]
+  },
+  {
+   "knife": "k7a2f5c7e46a8a6ea",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_handed_on_work_order_says_it_is_the_seats"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_handed_on_work_order_says_it_is_the_seats"
+   ]
+  },
+  {
+   "knife": "kbfb9c8db516ba25e",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_handed_on_work_order_says_it_is_the_seats"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_handed_on_work_order_says_it_is_the_seats"
+   ]
+  },
+  {
+   "knife": "kc63c7fa55c788a98",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_handed_on_work_order_says_it_is_the_seats"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_handed_on_work_order_says_it_is_the_seats"
+   ]
+  },
+  {
+   "knife": "k02270c3338cf13a4",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib mail_nudge::tests::a_work_order_from_the_system_is_named"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "mail_nudge::tests::a_work_order_from_the_system_is_named"
+   ]
+  },
+  {
+   "knife": "k055aa57d8bad92c4",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_move_brings_the_open_letters_along_once"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_move_brings_the_open_letters_along_once"
+   ]
+  },
+  {
+   "knife": "k1160f1c2d0d7e7af",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::a_missing_table_falls_back_to_supervisor"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::a_missing_table_falls_back_to_supervisor"
+   ]
+  },
+  {
+   "knife": "k1f43bb31c5078291",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seat_bridge letters_cross_the_bridge_once_each_way"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "seat_bridge",
+    "letters_cross_the_bridge_once_each_way"
+   ]
+  },
+  {
+   "knife": "k2d1ebb793e75da7f",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::a_work_order_is_marked_only_for_a_lead_and_never_bridged"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::a_work_order_is_marked_only_for_a_lead_and_never_bridged"
+   ]
+  },
+  {
+   "knife": "k3e8568e4c36b332f",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::three_urgent_letters_an_hour_then_plain"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::three_urgent_letters_an_hour_then_plain"
+   ]
+  },
+  {
+   "knife": "k3f2cc29b005eb758",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_move_brings_the_open_letters_along_once"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_move_brings_the_open_letters_along_once"
+   ]
+  },
+  {
+   "knife": "k424e3896df320f50",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib mail_nudge::tests::a_seat_has_one_look_again_waiting"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "mail_nudge::tests::a_seat_has_one_look_again_waiting"
+   ]
+  },
+  {
+   "knife": "k53c4c5a7d876f3c2",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::closing_on_the_web_closes_the_ledger_copy"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::closing_on_the_web_closes_the_ledger_copy"
+   ]
+  },
+  {
+   "knife": "k6c0aa70a6db5d0e6",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::three_urgent_letters_an_hour_then_plain"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::three_urgent_letters_an_hour_then_plain"
+   ]
+  },
+  {
+   "knife": "k8c729f09fe6bfc35",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib mail_nudge::tests::an_urgent_message_is_named_at_once_and_a_bridged_one_waits"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "mail_nudge::tests::an_urgent_message_is_named_at_once_and_a_bridged_one_waits"
+   ]
+  },
+  {
+   "knife": "k92754f0744f6c15c",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::a_work_order_is_marked_only_for_a_lead_and_never_bridged"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::a_work_order_is_marked_only_for_a_lead_and_never_bridged"
+   ]
+  },
+  {
+   "knife": "k9748cc5db273df5d",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::only_urgent_and_normal_are_levels"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::only_urgent_and_normal_are_levels"
+   ]
+  },
+  {
+   "knife": "kaaabc97df5e58d36",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_move_brings_the_open_letters_along_once"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_move_brings_the_open_letters_along_once"
+   ]
+  },
+  {
+   "knife": "kb27d750ec6adcc40",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib mail_nudge::tests::the_plan_looks_again_when_something_is_not_due_yet"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "mail_nudge::tests::the_plan_looks_again_when_something_is_not_due_yet"
+   ]
+  },
+  {
+   "knife": "kbae4dc150012e932",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::three_urgent_letters_an_hour_then_plain"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::three_urgent_letters_an_hour_then_plain"
+   ]
+  },
+  {
+   "knife": "kbc563c96692907c3",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::closing_on_the_web_closes_the_ledger_copy"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::closing_on_the_web_closes_the_ledger_copy"
+   ]
+  },
+  {
+   "knife": "kbd7bdd36e5bcb6c8",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_move_brings_the_open_letters_along_once"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_move_brings_the_open_letters_along_once"
+   ]
+  },
+  {
+   "knife": "kc53c006962a2bd2b",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::a_plain_role_cannot_mark_urgent"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::a_plain_role_cannot_mark_urgent"
+   ]
+  },
+  {
+   "knife": "kce9b8cd3c34a36fb",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib mail_nudge::tests::a_seat_has_one_look_again_waiting"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "mail_nudge::tests::a_seat_has_one_look_again_waiting"
+   ]
+  },
+  {
+   "knife": "kd2636fd86e603fb6",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib dm_import::tests::a_letter_to_a_moved_code_lands_once_in_the_web_seats_inbox"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "dm_import::tests::a_letter_to_a_moved_code_lands_once_in_the_web_seats_inbox"
+   ]
+  },
+  {
+   "knife": "kd3cbf8ddb01f1785",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib mail_nudge::tests::an_urgent_message_is_named_at_once_and_a_bridged_one_waits"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "mail_nudge::tests::an_urgent_message_is_named_at_once_and_a_bridged_one_waits"
+   ]
+  },
+  {
+   "knife": "ke0df58fae32ea7fc",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::a_bridged_letter_is_never_urgent"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::a_bridged_letter_is_never_urgent"
+   ]
+  },
+  {
+   "knife": "ke6e9be7b75144663",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib urgent::tests::a_work_order_is_marked_only_for_a_lead_and_never_bridged"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "urgent::tests::a_work_order_is_marked_only_for_a_lead_and_never_bridged"
+   ]
+  },
+  {
+   "knife": "kf370f513ea3a3485",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib mail_nudge::tests::a_work_order_is_named_at_once_and_only_once"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "mail_nudge::tests::a_work_order_is_named_at_once_and_only_once"
+   ]
+  },
+  {
+   "knife": "kfa394ecf3d3d8744",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib mail_nudge::tests::an_idle_seats_message_is_looked_at_again_when_it_comes_due"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "mail_nudge::tests::an_idle_seats_message_is_looked_at_again_when_it_comes_due"
+   ]
+  },
+  {
+   "knife": "k664994c7b75defd0",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test net_card",
+    "a_card_is_answered_by_the_built_in_page_only_and_a_yes_only_through_the_owner"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "net_card",
+    "a_card_is_answered_by_the_built_in_page_only_and_a_yes_only_through_the_owner"
+   ]
+  },
+  {
+   "knife": "k67738617d7d6ff12",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test net_card_owner",
+    "a_yes_finishes_only_with_the_owners_ticket_for_this_card_and_choice"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "net_card_owner",
+    "a_yes_finishes_only_with_the_owners_ticket_for_this_card_and_choice"
+   ]
+  },
+  {
+   "knife": "ke941d94eb98ab43f",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test net_card_owner",
+    "a_yes_finishes_only_with_the_owners_ticket_for_this_card_and_choice"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "net_card_owner",
+    "a_yes_finishes_only_with_the_owners_ticket_for_this_card_and_choice"
+   ]
+  },
+  {
+   "knife": "k5ee3d8294dd10741",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test gh_view_page",
+    "the_built_in_page_reads_a_pr_through_aibds_own_gh"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "gh_view_page",
+    "the_built_in_page_reads_a_pr_through_aibds_own_gh"
+   ]
+  },
+  {
+   "knife": "k8ce6c9aaadf5bc31",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test gh_view_page",
+    "the_built_in_page_reads_a_pr_through_aibds_own_gh"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "gh_view_page",
+    "the_built_in_page_reads_a_pr_through_aibds_own_gh"
+   ]
+  },
+  {
+   "knife": "kd9fccb1d3ccd3081",
+   "was": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test gh_view_page",
+    "the_built_in_page_reads_a_pr_through_aibds_own_gh"
+   ],
+   "now": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "gh_view_page",
+    "the_built_in_page_reads_a_pr_through_aibds_own_gh"
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "piece": "seg-001-any.json",
+   "sha16": "ed96e5fd4152d2c1",
+   "knives": 375,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-002-any.json",
+   "sha16": "8d18233ac61c08d0",
+   "knives": 150,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-003-any.json",
+   "sha16": "7c73f7a75edea84c",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-004-any.json",
+   "sha16": "74d00091172724c9",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-005-any.json",
+   "sha16": "a011e76086234982",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-006-any.json",
+   "sha16": "95b4c55d17960782",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-007-any.json",
+   "sha16": "e1e7a8da03294232",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-008-any.json",
+   "sha16": "8f087f74a12ed78c",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-009-any.json",
+   "sha16": "2cf7767dae8a275f",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-010-any.json",
+   "sha16": "cd921c9e57aeb45f",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-011-any.json",
+   "sha16": "cc488284d8fe9f9f",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-012-any.json",
+   "sha16": "693af4139ad37a70",
+   "knives": 43,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-013-git240.json",
+   "sha16": "16251751b29d3f29",
+   "knives": 73,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-014-any.json",
+   "sha16": "b92e6526c10d9240",
+   "knives": 213,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-015-any.json",
+   "sha16": "15e138c77e314b3d",
+   "knives": 375,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-016-any.json",
+   "sha16": "b47a2569590617e3",
+   "knives": 329,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-017-any.json",
+   "sha16": "265ae8512dc97a09",
+   "knives": 93,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-018-any.json",
+   "sha16": "11e754343396460d",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-019-any.json",
+   "sha16": "6de7cb7733a2aeba",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-020-any.json",
+   "sha16": "b1298587dccab13e",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-021-any.json",
+   "sha16": "04a3954f4ecc0b08",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-022-any.json",
+   "sha16": "b52cb57f3624257a",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-023-any.json",
+   "sha16": "7c8724a618a78834",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-024-any.json",
+   "sha16": "a282114c6f3a7dac",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-025-any.json",
+   "sha16": "d8d18cdd18407429",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-026-any.json",
+   "sha16": "e4c67551c8438ba5",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-027-any.json",
+   "sha16": "b9687f1359b4bdda",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-028-any.json",
+   "sha16": "87220764e94380a2",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-029-any.json",
+   "sha16": "8efc014ed0d1dc2b",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-030-any.json",
+   "sha16": "cb05b6fd5157b0eb",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-031-any.json",
+   "sha16": "cb194343e7a04056",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-032-any.json",
+   "sha16": "61ce857c33366a52",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-033-any.json",
+   "sha16": "6fabeeee24529a53",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-034-any.json",
+   "sha16": "d40e41a87133498c",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-035-any.json",
+   "sha16": "5ab2d03a1b1f492c",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-036-any.json",
+   "sha16": "fa32f3bf9907f1ee",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-037-any.json",
+   "sha16": "2847777d7d316bcf",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-038-any.json",
+   "sha16": "cf0ae9b0edc2a3ea",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-039-any.json",
+   "sha16": "da832c6676d09d9f",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-040-any.json",
+   "sha16": "9d447924ec028450",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-041-any.json",
+   "sha16": "71b19ac8b193e7f0",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-042-any.json",
+   "sha16": "876747b2760c8479",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-043-any.json",
+   "sha16": "3ce77a30f0e4c39d",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-044-any.json",
+   "sha16": "5cd63b332f47ae20",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-045-any.json",
+   "sha16": "7080e2178092d947",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-046-any.json",
+   "sha16": "291eb5e39e49b72d",
+   "knives": 65,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-047-any.json",
+   "sha16": "fd5ffc8a33fcaf6f",
+   "knives": 42,
+   "est_min": 26
+  },
+  {
+   "piece": "seg-048-any.json",
+   "sha16": "c6b6df1bf4272ea0",
+   "knives": 38,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-049-any.json",
+   "sha16": "7b6d69684a2bfbe8",
+   "knives": 38,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-050-any.json",
+   "sha16": "adc1ab9027f0589c",
+   "knives": 38,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-051-any.json",
+   "sha16": "98d175df0388417e",
+   "knives": 38,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-052-git240.json",
+   "sha16": "d51af0738c61afb1",
+   "knives": 303,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-053-git240.json",
+   "sha16": "7d755a69a80a3761",
+   "knives": 375,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-054-git240.json",
+   "sha16": "3b520ee4bde3411b",
+   "knives": 375,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-055-git240.json",
+   "sha16": "fd7ac97bc9851818",
+   "knives": 161,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-056-git240.json",
+   "sha16": "b9a1ded923e1c9a9",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-057-git240.json",
+   "sha16": "59fc29cc0217818b",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-058-git240.json",
+   "sha16": "5b092059d50d1624",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-059-git240.json",
+   "sha16": "22676b415785b5bf",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-060-git240.json",
+   "sha16": "5eee663a6a003663",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-061-git240.json",
+   "sha16": "5eb0823ce3c2d1ee",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-062-git240.json",
+   "sha16": "cd2bc05f8ca46d6c",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-063-git240.json",
+   "sha16": "7ef6cf655ceab4af",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-064-git240.json",
+   "sha16": "308ad0bc2b58b93d",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-065-git240.json",
+   "sha16": "a9634006940833da",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-066-git240.json",
+   "sha16": "874c4892be134609",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-067-git240.json",
+   "sha16": "05a5de0cb6601316",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-068-git240.json",
+   "sha16": "b872d7a0a7f90087",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-069-git240.json",
+   "sha16": "a32d4040d120a886",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-070-git240.json",
+   "sha16": "800eda0eff1264a3",
+   "knives": 69,
+   "est_min": 25
+  },
+  {
+   "piece": "seg-071-any.json",
+   "sha16": "b5dcd359de5e1a41",
+   "knives": 31,
+   "est_min": 21
+  },
+  {
+   "piece": "seg-072-git240.json",
+   "sha16": "f594aa833a65f315",
+   "knives": 20,
+   "est_min": 9
+  },
+  {
+   "piece": "seg-073-any-split.json",
+   "sha16": "fc900b139979fe75",
+   "knives": 50,
+   "est_min": 21
+  },
+  {
+   "piece": "seg-074-any.json",
+   "sha16": "22662d4e936f6644",
+   "knives": 8,
+   "est_min": 5
+  },
+  {
+   "piece": "seg-075-git240.json",
+   "sha16": "12c97c6170f3fbd9",
+   "knives": 100,
+   "est_min": 16
+  },
+  {
+   "piece": "seg-076-git240.json",
+   "sha16": "2f93c24219bbb033",
+   "knives": 244,
+   "est_min": 24
+  },
+  {
+   "piece": "seg-077-any.json",
+   "sha16": "c02a3dce2d849a1a",
+   "knives": 28,
+   "est_min": 11
+  }
+ ],
+ "note": "19:25 加 74 段:8 把寫 --test= 的,先前誤當沒寫範圍;19:32 加 75 = 第 55 段剩下的;20:45 加 76(第 54 段剩下的)、77(第 2 段剩下的),和原段重疊,不可重加"
+}

@@ -1,0 +1,1098 @@
+{
+ "head": "2c8bba100253e2b228f821e09e0c4d4b9a98bd93",
+ "n": 46,
+ "hours": 5.317419444444444,
+ "ran": [
+  {
+   "knife": "k1632f656e7d7a145",
+   "at": "crates/aibd/knives/knives-07-seat-token.sh:50",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_s_pass_is_in_a_file_of_aibd_s_and_never_in_its_environment"
+   ],
+   "expect": "a_seat_s_pass_is_in_a_file_of_aibd_s_and_never_in_its_environment",
+   "failed": [
+    "a_seat_s_pass_is_in_a_file_of_aibd_s_and_never_in_its_environment"
+   ],
+   "secs": 982.1,
+   "status": "BIT"
+  },
+  {
+   "knife": "kb8aeff3fa1e6e5c4",
+   "at": "scripts/knives-web.sh:26",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "health_is_public_and_minimal"
+   ],
+   "expect": "health_is_public_and_minimal",
+   "failed": [
+    "health_is_public_and_minimal"
+   ],
+   "secs": 946.98,
+   "status": "BIT"
+  },
+  {
+   "knife": "kbebb62e6083395a9",
+   "at": "crates/aibd/knives/knives-07-seat-token.sh:14",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_token_only_lists_seats_and_sends_and_dies_with_the_seat"
+   ],
+   "expect": "a_seat_token_only_lists_seats_and_sends_and_dies_with_the_seat",
+   "failed": [
+    "a_seat_token_only_lists_seats_and_sends_and_dies_with_the_seat"
+   ],
+   "secs": 931.75,
+   "status": "BIT"
+  },
+  {
+   "knife": "kd60d0e5d9b238024",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp.sh:37",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "seat_done_reads_then_closes_at_the_revision_it_has_now"
+   ],
+   "expect": "seat_done_reads_then_closes_at_the_revision_it_has_now",
+   "failed": [
+    "ctl::tests::seat_done_reads_then_closes_at_the_revision_it_has_now"
+   ],
+   "secs": 909.59,
+   "status": "BIT"
+  },
+  {
+   "knife": "ke926e10fefc02a02",
+   "at": "scripts/knives-web.sh:11",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "web_cancels_on_anything_but_yes"
+   ],
+   "expect": "web_cancels_on_anything_but_yes",
+   "failed": [
+    "ctl::tests::web_cancels_on_anything_but_yes"
+   ],
+   "secs": 895.08,
+   "status": "BIT"
+  },
+  {
+   "knife": "k2b8c1d8bbea93b8f",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp-2.sh:34",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "seat_done_closes_several_and_leaves_the_one_that_moved"
+   ],
+   "expect": "seat_done_closes_several_and_leaves_the_one_that_moved",
+   "failed": [
+    "ctl::tests::seat_done_closes_several_and_leaves_the_one_that_moved"
+   ],
+   "secs": 879.81,
+   "status": "BIT"
+  },
+  {
+   "knife": "k9d9dabfc2c8344b5",
+   "at": "scripts/knives-web.sh:23",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "web_says_how_to_turn_pairing_on"
+   ],
+   "expect": "web_says_how_to_turn_pairing_on",
+   "failed": [
+    "ctl::tests::web_says_how_to_turn_pairing_on"
+   ],
+   "secs": 875.45,
+   "status": "BIT"
+  },
+  {
+   "knife": "k1a92e7627f13cfb2",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp-2.sh:16",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "expect": "a_seat_gets_aibds_one_server_and_its_two_tools_only",
+   "failed": [
+    "seats::tests::a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "secs": 783.5,
+   "status": "BIT"
+  },
+  {
+   "knife": "ke785f40086cee245",
+   "at": "scripts/knives-web.sh:15",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "web_waits_for_the_page_and_confirms_only_after_a_yes"
+   ],
+   "expect": "web_waits_for_the_page_and_confirms_only_after_a_yes",
+   "failed": [
+    "ctl::tests::web_waits_for_the_page_and_confirms_only_after_a_yes"
+   ],
+   "secs": 779.44,
+   "status": "BIT"
+  },
+  {
+   "knife": "k073178496ed206c6",
+   "at": "crates/aibd/knives/knives-07-seat-token.sh:34",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_sees_only_the_seats_of_its_own_cabin"
+   ],
+   "expect": "a_seat_sees_only_the_seats_of_its_own_cabin",
+   "failed": [
+    "seats::tests::a_seat_sees_only_the_seats_of_its_own_cabin"
+   ],
+   "secs": 777.18,
+   "status": "BIT"
+  },
+  {
+   "knife": "kc8c1fb8d31c2c7fd",
+   "at": "scripts/knives-web.sh:29",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "instance_id_needs_randomness"
+   ],
+   "expect": "instance_id_needs_randomness",
+   "failed": [
+    "api::tests::instance_id_needs_randomness"
+   ],
+   "secs": 770.7,
+   "status": "BIT"
+  },
+  {
+   "knife": "k19aced26c1bf2dbe",
+   "at": "crates/aibd/knives/knives-56-receipt-mcp.sh:14",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_asks_for_and_reads_its_receipts_as_itself"
+   ],
+   "expect": "a_seat_asks_for_and_reads_its_receipts_as_itself",
+   "failed": [
+    "ctl::tests::a_seat_asks_for_and_reads_its_receipts_as_itself"
+   ],
+   "secs": 765.86,
+   "status": "BIT"
+  },
+  {
+   "knife": "k70d123408765d6c6",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp.sh:32",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "the_mcp_server_has_two_tools_and_sends_with_the_seat_token"
+   ],
+   "expect": "the_mcp_server_has_two_tools_and_sends_with_the_seat_token",
+   "failed": [
+    "ctl::tests::the_mcp_server_has_two_tools_and_sends_with_the_seat_token"
+   ],
+   "secs": 761.27,
+   "status": "BIT"
+  },
+  {
+   "knife": "ke2071edd72a6876e",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp-2.sh:26",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_opens_a_thread_with_the_seats_it_names"
+   ],
+   "expect": "a_seat_opens_a_thread_with_the_seats_it_names",
+   "failed": [
+    "ctl::tests::a_seat_opens_a_thread_with_the_seats_it_names"
+   ],
+   "secs": 746.68,
+   "status": "BIT"
+  },
+  {
+   "knife": "kb2744d2c4714a18a",
+   "at": "scripts/knives-web.sh:19",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "web_never_confirms_an_ended_pairing"
+   ],
+   "expect": "web_never_confirms_an_ended_pairing",
+   "failed": [
+    "ctl::tests::web_never_confirms_an_ended_pairing"
+   ],
+   "secs": 745.55,
+   "status": "BIT"
+  },
+  {
+   "knife": "k55502b8fea21cede",
+   "at": "crates/aibd/knives/knives-seat-tree-mcp.sh:14",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_reviewer_reads_the_authors_tree_through_aibd_as_itself"
+   ],
+   "expect": "a_reviewer_reads_the_authors_tree_through_aibd_as_itself",
+   "failed": [
+    "ctl::tests::a_reviewer_reads_the_authors_tree_through_aibd_as_itself"
+   ],
+   "secs": 740.87,
+   "status": "BIT"
+  },
+  {
+   "knife": "kc6cbbf9b390aed40",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp.sh:17",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "the_mcp_server_has_two_tools_and_sends_with_the_seat_token"
+   ],
+   "expect": "the_mcp_server_has_two_tools_and_sends_with_the_seat_token",
+   "failed": [
+    "ctl::tests::the_mcp_server_has_two_tools_and_sends_with_the_seat_token"
+   ],
+   "secs": 740.37,
+   "status": "BIT"
+  },
+  {
+   "knife": "k0bab811def1b070a",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp-2.sh:31",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "seat_done_leaves_a_message_whose_rev_moved_since_it_was_seen"
+   ],
+   "expect": "seat_done_leaves_a_message_whose_rev_moved_since_it_was_seen",
+   "failed": [
+    "ctl::tests::seat_done_leaves_a_message_whose_rev_moved_since_it_was_seen"
+   ],
+   "secs": 706.58,
+   "status": "BIT"
+  },
+  {
+   "knife": "ka9a0ef388570c7c9",
+   "at": "crates/aibd/knives/knives-07-seat-token.sh:40",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_s_pass_is_in_a_file_of_aibd_s_and_never_in_its_environment"
+   ],
+   "expect": "a_seat_s_pass_is_in_a_file_of_aibd_s_and_never_in_its_environment",
+   "failed": [
+    "a_seat_s_pass_is_in_a_file_of_aibd_s_and_never_in_its_environment"
+   ],
+   "secs": 420.49,
+   "status": "BIT"
+  },
+  {
+   "knife": "k8cf802c2279481dc",
+   "at": "crates/aibd/knives/knives-seat-tree-mcp.sh:19",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "expect": "a_seat_gets_aibds_one_server_and_its_two_tools_only",
+   "failed": [
+    "seats::tests::a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "secs": 326.93,
+   "status": "BIT"
+  },
+  {
+   "knife": "k7de2b15bdd1260a2",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp.sh:27",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "expect": "a_seat_gets_aibds_one_server_and_its_two_tools_only",
+   "failed": [
+    "seats::tests::a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "secs": 321.59,
+   "status": "BIT"
+  },
+  {
+   "knife": "kb175b2940b6125ed",
+   "at": "crates/aibd/knives/knives-56-receipt-mcp.sh:24",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "expect": "a_seat_gets_aibds_one_server_and_its_two_tools_only",
+   "failed": [
+    "seats::tests::a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "secs": 321.51,
+   "status": "BIT"
+  },
+  {
+   "knife": "k94caa47466b6f10e",
+   "at": "crates/aibd/knives/knives-56-receipt-mcp.sh:29",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "expect": "a_seat_gets_aibds_one_server_and_its_two_tools_only",
+   "failed": [
+    "seats::tests::a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "secs": 318.26,
+   "status": "BIT"
+  },
+  {
+   "knife": "k8265c0b96a0193a2",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp.sh:22",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "expect": "a_seat_gets_aibds_one_server_and_its_two_tools_only",
+   "failed": [
+    "seats::tests::a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "secs": 315.78,
+   "status": "BIT"
+  },
+  {
+   "knife": "k713dddf6cb7c93b0",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp-2.sh:11",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "expect": "a_seat_gets_aibds_one_server_and_its_two_tools_only",
+   "failed": [
+    "seats::tests::a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "secs": 308.28,
+   "status": "BIT"
+  },
+  {
+   "knife": "kbde627dd8345da13",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp.sh:12",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "expect": "a_seat_gets_aibds_one_server_and_its_two_tools_only",
+   "failed": [
+    "seats::tests::a_seat_gets_aibds_one_server_and_its_two_tools_only"
+   ],
+   "secs": 305.71,
+   "status": "BIT"
+  },
+  {
+   "knife": "kb8ceadf5462f8e7c",
+   "at": "crates/aibd/knives/knives-07-seat-token.sh:19",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_sees_only_the_seats_of_its_own_cabin"
+   ],
+   "expect": "a_seat_sees_only_the_seats_of_its_own_cabin",
+   "failed": [
+    "seats::tests::a_seat_sees_only_the_seats_of_its_own_cabin"
+   ],
+   "secs": 304.72,
+   "status": "BIT"
+  },
+  {
+   "knife": "kb0d7abe43c21007e",
+   "at": "crates/aibd/knives/knives-56-receipt-mcp.sh:9",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_asks_for_and_reads_its_receipts_as_itself"
+   ],
+   "expect": "a_seat_asks_for_and_reads_its_receipts_as_itself",
+   "failed": [
+    "ctl::tests::a_seat_asks_for_and_reads_its_receipts_as_itself"
+   ],
+   "secs": 232.22,
+   "status": "BIT"
+  },
+  {
+   "knife": "kfad2ca74a88a8881",
+   "at": "crates/aibd/knives/knives-09-seat-talk-mcp-2.sh:21",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_opens_a_thread_with_the_seats_it_names"
+   ],
+   "expect": "a_seat_opens_a_thread_with_the_seats_it_names",
+   "failed": [
+    "ctl::tests::a_seat_opens_a_thread_with_the_seats_it_names"
+   ],
+   "secs": 208.14,
+   "status": "BIT"
+  },
+  {
+   "knife": "k75bb42d5c8782f63",
+   "at": "crates/aibd/knives/knives-seat-tree-mcp.sh:9",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_reviewer_reads_the_authors_tree_through_aibd_as_itself"
+   ],
+   "expect": "a_reviewer_reads_the_authors_tree_through_aibd_as_itself",
+   "failed": [
+    "ctl::tests::a_reviewer_reads_the_authors_tree_through_aibd_as_itself"
+   ],
+   "secs": 195.05,
+   "status": "BIT"
+  },
+  {
+   "knife": "ka1b67032cf9fd9c7",
+   "at": "crates/aibd/knives/knives-56-receipt-mcp.sh:19",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_seat_asks_for_and_reads_its_receipts_as_itself"
+   ],
+   "expect": "a_seat_asks_for_and_reads_its_receipts_as_itself",
+   "failed": [
+    "ctl::tests::a_seat_asks_for_and_reads_its_receipts_as_itself"
+   ],
+   "secs": 187.89,
+   "status": "BIT"
+  },
+  {
+   "knife": "kd35f593df992daa5",
+   "at": "crates/aibd/knives/knives-seat-tree-mcp.sh:24",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "a_reviewer_reads_the_authors_tree_through_aibd_as_itself"
+   ],
+   "expect": "a_reviewer_reads_the_authors_tree_through_aibd_as_itself",
+   "failed": [
+    "ctl::tests::a_reviewer_reads_the_authors_tree_through_aibd_as_itself"
+   ],
+   "secs": 182.08,
+   "status": "BIT"
+  },
+  {
+   "knife": "kd4be963dceccee73",
+   "at": "crates/aibd/knives/knives-30-seat-move.sh:21",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib owner_ok::tests::every_operation_constant_is_wired"
+   ],
+   "expect": "every_operation_constant_is_wired",
+   "failed": [
+    "owner_ok::tests::every_operation_constant_is_wired"
+   ],
+   "secs": 66.28,
+   "status": "BIT"
+  },
+  {
+   "knife": "k5e797b8001e8b549",
+   "at": "crates/aibd/knives/knives-31-g5-bridge.sh:39",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seat_bridge letters_cross_the_bridge_once_each_way"
+   ],
+   "expect": "letters_cross_the_bridge_once_each_way",
+   "failed": [
+    "letters_cross_the_bridge_once_each_way"
+   ],
+   "secs": 65.45,
+   "status": "BIT"
+  },
+  {
+   "knife": "kf776b8b2bbc7f492",
+   "at": "crates/aibd/knives/knives-31-g5-bridge.sh:45",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib seat_send::tests::only_work_and_dgrs_seats_write_into_a_ledger"
+   ],
+   "expect": "only_work_and_dgrs_seats_write_into_a_ledger",
+   "failed": [
+    "seat_send::tests::only_work_and_dgrs_seats_write_into_a_ledger"
+   ],
+   "secs": 61.26,
+   "status": "BIT"
+  },
+  {
+   "knife": "k274a92f76271a366",
+   "at": "crates/aibd/knives/knives-aibd-pagelim-6770f.sh:24",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seats_page_open_repo",
+    "a_repo_reaches_a_seat_only_through_the_owners_fingerprint"
+   ],
+   "expect": "a_repo_reaches_a_seat_only_through_the_owners_fingerprint",
+   "failed": [
+    "a_repo_reaches_a_seat_only_through_the_owners_fingerprint"
+   ],
+   "secs": 60.02,
+   "status": "BIT"
+  },
+  {
+   "knife": "kc5d3ce2ff3d48671",
+   "at": "crates/aibd/knives/knives-t97.sh:15",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test=install_cli",
+    "reinstall_keeps_old_env_keys_unless_unset"
+   ],
+   "expect": "reinstall_keeps_old_env_keys_unless_unset",
+   "failed": [
+    "reinstall_keeps_old_env_keys_unless_unset"
+   ],
+   "secs": 48.06,
+   "status": "BIT"
+  },
+  {
+   "knife": "ka433817a19489305",
+   "at": "crates/aibd/knives/knives-50-net-card-act.sh:36",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test net_card",
+    "a_card_is_answered_by_the_built_in_page_only_and_a_yes_only_through_the_owner"
+   ],
+   "expect": "a_card_is_answered_by_the_built_in_page_only_and_a_yes_only_through_the_owner",
+   "failed": [
+    "a_card_is_answered_by_the_built_in_page_only_and_a_yes_only_through_the_owner"
+   ],
+   "secs": 27.56,
+   "status": "BIT"
+  },
+  {
+   "knife": "k533b58a3e546c5b3",
+   "at": "crates/aibd/knives/knives-37-d3-wake.sh:63",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seat_send an_urgent_letter_needs_a_granted_lead_role"
+   ],
+   "expect": "an_urgent_letter_needs_a_granted_lead_role",
+   "failed": [
+    "an_urgent_letter_needs_a_granted_lead_role"
+   ],
+   "secs": 22.74,
+   "status": "BIT"
+  },
+  {
+   "knife": "kb5892ecb383056c4",
+   "at": "crates/aibd/knives/knives-aibd-pagelim-6770f.sh:34",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test owner_check_get",
+    "a_paired_page_reads_the_owner_check_class_and_nothing_else_does"
+   ],
+   "expect": "a_paired_page_reads_the_owner_check_class_and_nothing_else_does",
+   "failed": [
+    "a_paired_page_reads_the_owner_check_class_and_nothing_else_does"
+   ],
+   "secs": 21.1,
+   "status": "BIT"
+  },
+  {
+   "knife": "k6b4292cf74ceae9f",
+   "at": "crates/aibd/knives/knives-31-g5-bridge.sh:57",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seat_bridge letters_cross_the_bridge_once_each_way"
+   ],
+   "expect": "letters_cross_the_bridge_once_each_way",
+   "failed": [
+    "letters_cross_the_bridge_once_each_way"
+   ],
+   "secs": 15.21,
+   "status": "BIT"
+  },
+  {
+   "knife": "kebf9491c70ca620d",
+   "at": "crates/aibd/knives/knives-31-g5-bridge.sh:63",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seat_bridge letters_cross_the_bridge_once_each_way"
+   ],
+   "expect": "letters_cross_the_bridge_once_each_way",
+   "failed": [
+    "letters_cross_the_bridge_once_each_way"
+   ],
+   "secs": 14.87,
+   "status": "BIT"
+  },
+  {
+   "knife": "ke0e1713f0d7f4d2d",
+   "at": "crates/aibd/knives/knives-31-g5-bridge.sh:51",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seat_bridge letters_cross_the_bridge_once_each_way"
+   ],
+   "expect": "letters_cross_the_bridge_once_each_way",
+   "failed": [
+    "letters_cross_the_bridge_once_each_way"
+   ],
+   "secs": 14.53,
+   "status": "BIT"
+  },
+  {
+   "knife": "k4df8e785b30fdcf1",
+   "at": "crates/aibd/knives/knives-aibd-pagelim-6770f.sh:22",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seats_page_open_repo",
+    "a_repo_reaches_a_seat_only_through_the_owners_fingerprint"
+   ],
+   "expect": "a_repo_reaches_a_seat_only_through_the_owners_fingerprint",
+   "failed": [
+    "a_repo_reaches_a_seat_only_through_the_owners_fingerprint"
+   ],
+   "secs": 13.53,
+   "status": "BIT"
+  },
+  {
+   "knife": "ka9cc189e878a62be",
+   "at": "crates/aibd/knives/knives-aibd-pagelim-6770f.sh:28",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seats_page_open_repo",
+    "a_repo_reaches_a_seat_only_through_the_owners_fingerprint"
+   ],
+   "expect": "a_repo_reaches_a_seat_only_through_the_owners_fingerprint",
+   "failed": [
+    "a_repo_reaches_a_seat_only_through_the_owners_fingerprint"
+   ],
+   "secs": 13.43,
+   "status": "BIT"
+  },
+  {
+   "knife": "kdc1be70c76e1dc7f",
+   "at": "crates/aibd/knives/knives-36-urgent.sh:39",
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test seat_send an_urgent_letter_needs_a_granted_lead_role"
+   ],
+   "expect": "an_urgent_letter_needs_a_granted_lead_role",
+   "failed": [
+    "an_urgent_letter_needs_a_granted_lead_role"
+   ],
+   "secs": 11.26,
+   "status": "BIT"
+  }
+ ],
+ "not_run_yet_same_shape": [
+  "k02270c3338cf13a4",
+  "k02a9e4fc01f1ff7b",
+  "k04a7d2c5d0f19d2e",
+  "k04c1a63b937c3d6f",
+  "k055aa57d8bad92c4",
+  "k085cffd6051639aa",
+  "k08f2ac59dbea555f",
+  "k0bb867fe7a555bf8",
+  "k0cac1c41a4d36aab",
+  "k0ccc5b3299a032d6",
+  "k0f6e85eca569edbd",
+  "k0fc37e0aaa3516ac",
+  "k1020a08b4e6b45ff",
+  "k10217449b7d85f09",
+  "k10621d2fe4bea0b1",
+  "k1111fcc5b0093b32",
+  "k1160f1c2d0d7e7af",
+  "k136e1e4e5ef9f278",
+  "k137fa486054f204d",
+  "k14182180e7a717f8",
+  "k14439e51ccaf297e",
+  "k15d426aaea15ebf2",
+  "k1646284b6260f23d",
+  "k1753d29ece279bed",
+  "k17d3d2acdac5f683",
+  "k182f225e47b97daa",
+  "k18d1d0ce1c1257e8",
+  "k194ce0155dded4ec",
+  "k1a5af63b76ceba6f",
+  "k1ec5018c511940b6",
+  "k1ece62f6850029a8",
+  "k1f43bb31c5078291",
+  "k1fcf7c5bb81eafe4",
+  "k20dc62ef6fee199f",
+  "k21cdfdb1cf345809",
+  "k21e1cb7ff5743738",
+  "k22ebfd46e3b65637",
+  "k24a06bfbd32c9fd1",
+  "k254016f1192c7e19",
+  "k273e806e530e8abc",
+  "k28d6c6c60dba4a9c",
+  "k2a9c6b94cc3a82aa",
+  "k2c1bfd568b49e83b",
+  "k2d16c4556ec8d072",
+  "k2d1ebb793e75da7f",
+  "k301e392c9ba4dd32",
+  "k314580d9011fd205",
+  "k3451ae7eae5dc2e4",
+  "k34a06593bdcfb44a",
+  "k34fc27aab1b115d6",
+  "k379dbc0eef50a0c4",
+  "k3824bff709b336d4",
+  "k38f5a1e2053c2baa",
+  "k3987b46737d111f2",
+  "k3baf9194f6ab7582",
+  "k3c0ab1a597c4eda7",
+  "k3e8568e4c36b332f",
+  "k3f2cc29b005eb758",
+  "k3ff5ff91eccde57a",
+  "k4116cb6a5ea5bca0",
+  "k424e3896df320f50",
+  "k4555588e0a39b4c6",
+  "k45fddc89df208d59",
+  "k4658e1021c7a67e3",
+  "k4a2458d5534b2e08",
+  "k4b235da5eda2a131",
+  "k4b5ff1edf3074162",
+  "k4b9ef368a672118b",
+  "k4edd64e1333ecc60",
+  "k50b92b9fc79277f2",
+  "k53c4c5a7d876f3c2",
+  "k547b87f0a00bbab2",
+  "k556da4a664b85393",
+  "k558063436106a8a1",
+  "k5668d74174864d0d",
+  "k58db0c6c75dda2be",
+  "k59dd76495dc33311",
+  "k5a195d0c6af8b85c",
+  "k5cf0319b80aeb2a6",
+  "k5e3c8463b8d45caa",
+  "k5e54660e379baaac",
+  "k5e6b5337c1265ce7",
+  "k5ee3d8294dd10741",
+  "k6011d92fd35d75ca",
+  "k60daaef849d8dcd1",
+  "k616a1acc00f9053b",
+  "k63c2feb37ef3b1ac",
+  "k6404a56b8601c82e",
+  "k64512a2536945e34",
+  "k655ed0e94e976b9d",
+  "k663dfd2e01c1a07c",
+  "k664994c7b75defd0",
+  "k66a702cfe0f16ea0",
+  "k66f8d4a8defb8269",
+  "k67738617d7d6ff12",
+  "k68457aaa22a41ca5",
+  "k6a5f3595abff223d",
+  "k6c0aa70a6db5d0e6",
+  "k6eab6094581f5196",
+  "k6eca9d9ab6d05822",
+  "k6f0501817147bb39",
+  "k6f1e736904895a9b",
+  "k7072b83f92273748",
+  "k712bff8f16662fb1",
+  "k7369d71753dda952",
+  "k7418c2122f94e834",
+  "k74b8e9b6c5603c22",
+  "k757a26dfb7648f8c",
+  "k76d0ee9e5a1a6e6c",
+  "k794f7dd1903f7fdd",
+  "k7a2822e4916c3f4a",
+  "k7a2f5c7e46a8a6ea",
+  "k7a455be88b632421",
+  "k7a613033f8f5381d",
+  "k7bde0cec06375ac5",
+  "k7bfe1e6119174054",
+  "k7c62eeee4b7204cc",
+  "k7c642bc972d346dd",
+  "k7f177f91533b9521",
+  "k7f3efe1872df35c7",
+  "k806c60c34e23501d",
+  "k8080e68f6b762c9f",
+  "k830636862adafcfc",
+  "k835f5804394b385f",
+  "k84af2fb1e66f8ab8",
+  "k84ffd8acf48a4e0a",
+  "k85774961a6eb71cc",
+  "k85cd7aad3e4c2225",
+  "k8697bd50695182c4",
+  "k871ddf0d48021084",
+  "k87dd0d6fa0048c64",
+  "k8917ac822af7804d",
+  "k89a25813074fc709",
+  "k89b7557fa6dd486c",
+  "k8a6821e149bdb715",
+  "k8ae2339149a61f82",
+  "k8b0746b792b3ee40",
+  "k8b3f02c6c0a5edd2",
+  "k8b890d7bd07a33af",
+  "k8bffc1959971ec3c",
+  "k8c729f09fe6bfc35",
+  "k8c77ba1617b44f8e",
+  "k8ce6c9aaadf5bc31",
+  "k8e7f68523ee3a035",
+  "k916248fe90d3d166",
+  "k9162f3a30e9d20e3",
+  "k92754f0744f6c15c",
+  "k92bd7c3f24e884b2",
+  "k92d614b6804f20d0",
+  "k94aa38a39827de13",
+  "k967b090f62c32ef3",
+  "k9748cc5db273df5d",
+  "k9a6184d255f0b265",
+  "k9cba81cacdd79225",
+  "k9cfb11c710161041",
+  "k9da491126d85a8b3",
+  "k9eac3d386f2de35e",
+  "ka0a3ef5387f5239d",
+  "ka0de3ae55db9c0e2",
+  "ka165d36f6425c056",
+  "ka1780af64300edc0",
+  "ka1a1ecea62582b2d",
+  "ka2bd372ad848f00a",
+  "ka311e163480da804",
+  "ka360a56f76ad47f7",
+  "ka3f0fc0fff2b6426",
+  "ka47cd37110893e5a",
+  "ka93c1b7af04a2c43",
+  "kaaabc97df5e58d36",
+  "kacdefbec62cb599d",
+  "kae10d2ce45ebd678",
+  "kaeecf146477a40b8",
+  "kaf02dc50e73cba08",
+  "kaf0d71d939eb636c",
+  "kaf14f298d7d1c239",
+  "kafa963f261399363",
+  "kb1eecb71fd8d75a8",
+  "kb21f37979e564175",
+  "kb27d750ec6adcc40",
+  "kb3a6a10cd680d7d7",
+  "kb56d35ddf6c07741",
+  "kb5892ecb383056c4",
+  "kb72b4a5920b9d658",
+  "kb76e83e6e887a5d3",
+  "kb7f6db261c8ca963",
+  "kb879d4bbfd94b220",
+  "kb8b6073d7fcbb2d7",
+  "kb91b50d1ab4c1971",
+  "kba1df433686bf9fa",
+  "kbae4dc150012e932",
+  "kbc563c96692907c3",
+  "kbd6078214d875edd",
+  "kbd7bdd36e5bcb6c8",
+  "kbd8386887fd416a3",
+  "kbd9af434fd5645ac",
+  "kbde5489c86e7777d",
+  "kbebb62e6083395a9",
+  "kbfb9c8db516ba25e",
+  "kc02545331645dba5",
+  "kc0262da3ce2c5fa2",
+  "kc08102c7ab045c68",
+  "kc1955efab62be11a",
+  "kc2816ea7c61091ea",
+  "kc454ac05876e4b1c",
+  "kc53c006962a2bd2b",
+  "kc5d3ce2ff3d48671",
+  "kc637eb3afb3ad2bf",
+  "kc63c7fa55c788a98",
+  "kc790e605177a3c62",
+  "kc9237c0816e7cb19",
+  "kcdbc24ac291c0b6c",
+  "kce52030e80bd5ad9",
+  "kce7a8ea433096f1a",
+  "kce9b8cd3c34a36fb",
+  "kcfed5360e33f1eaa",
+  "kd011812c129309d7",
+  "kd01593b8563ad5aa",
+  "kd2636fd86e603fb6",
+  "kd39e11c91b3cd45d",
+  "kd3cbf8ddb01f1785",
+  "kd4d7947d027c1a0d",
+  "kd7e9270cf4015957",
+  "kd80925db22ac799f",
+  "kd9329298ea0812da",
+  "kd9c8aa9f24800ade",
+  "kd9d26c0f24d5d0cc",
+  "kd9fccb1d3ccd3081",
+  "kdd1a4e1f34f45027",
+  "kdd2d1d6510d8c57f",
+  "kdfc2dfa63ef5693a",
+  "ke0df58fae32ea7fc",
+  "ke18e463d225c7243",
+  "ke3a26fcee2a16db3",
+  "ke64c2a4f9ba0f6b5",
+  "ke6e9be7b75144663",
+  "ke852141896c7497b",
+  "ke941d94eb98ab43f",
+  "keb58f07a25e4e0a9",
+  "kec496e975c756cf4",
+  "kecb93c0b63744e7f",
+  "kedee230e21eb49d0",
+  "kee8c9b86e0c8fa20",
+  "kf0fa79d6a872309b",
+  "kf124395292df6491",
+  "kf2c24806933d8480",
+  "kf370f513ea3a3485",
+  "kf3e6640a090acc6c",
+  "kf469c3c01e8c26ce",
+  "kf48eb1923bbbb247",
+  "kf6a26a9f146b1dc0",
+  "kf8e547d5c831b4b6",
+  "kfa394ecf3d3d8744",
+  "kfa5ae2c754aca58a",
+  "kfce04117824b32dd"
+ ],
+ "not_run_yet_aibd": 70
+}
