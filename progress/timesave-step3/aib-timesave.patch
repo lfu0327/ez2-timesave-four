@@ -12508,7 +12508,7 @@ index 0000000000000000000000000000000000000000..eed0414ad1031cf8b6f06ff1e147f154
 +    Ok(c.fixed >= w.fixed && c.told < w.told)
 +}
 diff --git a/crates/aib-timesave/knives/knives-01-base.sh b/crates/aib-timesave/knives/knives-01-base.sh
-index a3108bfcf994c7d3b75c35d7137027f243ecada5..05c6dc79e52a314793c7f5e25a82a0d0548af4b4 100644
+index a3108bfcf994c7d3b75c35d7137027f243ecada5..ee132b5edb99e2e3143c1ba2381d205d6231535a 100644
 --- a/crates/aib-timesave/knives/knives-01-base.sh
 +++ b/crates/aib-timesave/knives/knives-01-base.sh
 @@ -34,6 +34,18 @@ dd() { python3 -I scripts/knife.py crates/aib-timesave/src/decide.rs "$1" "$2" -
@@ -12577,7 +12577,7 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..05c6dc79e52a314793c7f5e25a82a0d0
     the_end_of_what_it_said_speaks_of_what_went_wrong
  # TB222 what the test says itself is not said
  ru 'return own.clone().into_iter().chain(all).take(2).collect();' \
-@@ -688,10 +700,364 @@ sa '        if own == "● Console" || starts(' \
+@@ -688,10 +700,380 @@ sa '        if own == "● Console" || starts(' \
     '        if own.is_empty() && starts(' \
     what_a_test_wrote_while_it_ran_is_no_reason
  # TB227 a file of go is looked for at the top only
@@ -12933,8 +12933,8 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..05c6dc79e52a314793c7f5e25a82a0d0
 +   'if seen(line) || below > 9 && alone(line) {' \
 +   a_value_below_its_name_is_seen
 +# TB314 of two values below a name one is seen
-+se 'self.open = below.saturating_sub(1);' \
-+   'self.open = 0;' \
++se 'below.saturating_sub(1)' \
++   '0' \
 +   a_value_below_its_name_is_seen
 +# TB315 each key of a list is a secret
 +se 'if many && !(own' \
@@ -12944,6 +12944,22 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..05c6dc79e52a314793c7f5e25a82a0d0
 +ex 'if to.exists() {' \
 +   'if to.exists() && !to.is_file() {' \
 +   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
++# TB317 another part that failed and said nothing is not told
++ca $'.count();\n        let odd = npm.contains(&Some(false)) || ends > 1;' \
++   $'.count();\n        let odd = npm.contains(&Some(false)) || ends > 99;' \
++   what_another_tool_said_is_never_left_out_in_silence
++# TB318 a sentence that begins with at is a step of the way
++ca '&& (placed(inner) || no_place' \
++   $'&& (inner.contains(\':\') || no_place' \
++   what_another_tool_said_is_never_left_out_in_silence
++# TB319 only the first cookie of a line is looked at
++se 'if low.contains("cookie") && after.contains' \
++   'if low.contains("cookie") && after.is_empty() && after.contains' \
++   what_looks_like_a_secret_is_seen_and_plain_talk_is_not
++# TB320 a cookie below its name is not seen
++se '|| quoted && jar(v)' \
++   '' \
++   a_value_below_its_name_is_seen
 diff --git a/crates/aib-timesave/src/bin/aib-timesave.rs b/crates/aib-timesave/src/bin/aib-timesave.rs
 index f074565e8a5a491a9006cfbefbfdc9ff5b0caac2..c2621c467e2195bf08a8ae65628b5b4263069d2f 100644
 --- a/crates/aib-timesave/src/bin/aib-timesave.rs
@@ -13858,10 +13874,10 @@ index 0000000000000000000000000000000000000000..d403d746d7623f4a2293537164b40912
 +}
 diff --git a/crates/aib-timesave/src/card.rs b/crates/aib-timesave/src/card.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..d50b1a875947d01d56b633507f1dff8174e628a8
+index 0000000000000000000000000000000000000000..7243ed6caa718b072e44e8e8d0087ddb10eab9a7
 --- /dev/null
 +++ b/crates/aib-timesave/src/card.rs
-@@ -0,0 +1,1799 @@
+@@ -0,0 +1,1820 @@
 +//! What an AI is handed when something went wrong: the lines that say what, not everything the tools
 +//! printed (DESIGN-five-for-users-1222-r3 §4; step 3 of the order).
 +//!
@@ -14282,14 +14298,21 @@ index 0000000000000000000000000000000000000000..d50b1a875947d01d56b633507f1dff81
 +        "Lifecycle script ",
 +        "Test failed. See above",
 +        "Test failed.  See above",
-+        "Command failed with exit code ",
-+        "Exit status 1",
 +        "Failed at the ",
 +        "This is probably not a problem with npm",
-+        "errno 1",
 +    ];
-+    let whole = ["", "code 1", "code ELIFECYCLE", "in workspace"];
-+    Some(whole.contains(&l) || begins.iter().any(|b| l.starts_with(b)))
++    // another code than 1 says that it ended in another way than by a test
++    let whole = [
++        "",
++        "code 1",
++        "code ELIFECYCLE",
++        "errno 1",
++        "Exit status 1",
++        "Command failed with exit code 1.",
++    ];
++    // npm 6: `x@1.0.0 test: `the command``
++    let old = l.contains('@') && l.contains(": `") && l.ends_with('`');
++    Some(old || whole.contains(&l) || begins.iter().any(|b| l.starts_with(b)))
 +}
 +
 +/// What [`is_sum`] takes for a closing word where it looks for a reason, and may be one here.
@@ -14336,6 +14359,16 @@ index 0000000000000000000000000000000000000000..d50b1a875947d01d56b633507f1dff81
 +    rule || plan || end
 +}
 +
++/// `/x/a.js:3:4)`, `Y.java:3)`; not `now: 7)`.
++fn placed(inner: &str) -> bool {
++    let l = inner.trim_end_matches(')');
++    l.rsplit_once(':').is_some_and(|(f, n)| {
++        !n.is_empty()
++            && n.bytes().all(|b| b.is_ascii_digit())
++            && (!f.contains(' ') || f.contains(['/', '\\']))
++    })
++}
++
 +/// One step of the way to where it went wrong: `at f (a.js:3:4)`, `f (a.js:3:4)`, `a.js:3:4`. Not
 +/// `Error: no module x (a.js:3:4)`.
 +fn on_the_way(own: &str) -> bool {
@@ -14357,7 +14390,7 @@ index 0000000000000000000000000000000000000000..d50b1a875947d01d56b633507f1dff81
 +    ];
 +    if own.starts_with("at ")
 +        && own.ends_with(')')
-+        && (inner.contains(':') || no_place.iter().any(|w| inner.starts_with(w)))
++        && (placed(inner) || no_place.iter().any(|w| inner.starts_with(w)))
 +        || own.starts_with("at ") && own.contains(":line ")
 +    {
 +        return true;
@@ -14451,7 +14484,11 @@ index 0000000000000000000000000000000000000000..d50b1a875947d01d56b633507f1dff81
 +        // one line of npm's that says more than that the command failed, and all of them are shown:
 +        // which command it is of stands in the others
 +        let npm: Vec<Option<bool>> = (0..self.lines.len()).map(|n| frame(self.own(n))).collect();
-+        let odd = npm.contains(&Some(false));
++        // more than one command failed: another part of the project, which may have said nothing
++        let ends = (0..self.lines.len())
++            .filter(|n| self.own(*n).contains("Lifecycle script "))
++            .count();
++        let odd = npm.contains(&Some(false)) || ends > 1;
 +        for (k, f) in known.iter_mut().zip(npm) {
 +            *k = if f.is_some() { !odd } else { *k };
 +        }
@@ -16530,10 +16567,10 @@ index 888604762b3263735f7fe000febc87ac7e3c524f..b9721df2f7c8370082dfbbc0448151ae
  
 diff --git a/crates/aib-timesave/src/secret.rs b/crates/aib-timesave/src/secret.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee397fe50395
+index 0000000000000000000000000000000000000000..36fcb0088fd5674e0ba656642fae07a5f217ae83
 --- /dev/null
 +++ b/crates/aib-timesave/src/secret.rs
-@@ -0,0 +1,702 @@
+@@ -0,0 +1,767 @@
 +//! What looks like a password or a key, in text that is handed to an AI ([`crate::card`]).
 +//!
 +//! Three looks, and one hit is enough:
@@ -16677,12 +16714,16 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +        let below = std::mem::take(&mut self.open);
 +        if seen(line) || below > 0 && alone(line) {
 +            // a difference has two of them
-+            self.open = below.saturating_sub(1);
++            self.open = if opens(line) {
++                4
++            } else {
++                below.saturating_sub(1)
++            };
 +            return true;
 +        }
 +        if opens(line) {
 +            self.open = 4;
-+        } else if below > 0 && line.trim().is_empty() {
++        } else if below > 0 && !line.contains(char::is_alphanumeric) {
 +            self.open = below;
 +        }
 +        false
@@ -16692,8 +16733,14 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +/// `password: Some(`, `"password": [`, `password: |`, `password:`: the value comes below.
 +fn opens(line: &str) -> bool {
 +    let l = line.trim_end();
-+    let open = ["Some(", "Ok(", "[", "(", "|-", "|", ">-", ">"];
-+    let l = open.iter().find_map(|o| l.strip_suffix(o)).unwrap_or(l);
++    let open = ["[", "(", "{", "|-", "|", ">-", ">"];
++    let l = match open.iter().find_map(|o| l.strip_suffix(o)) {
++        // `Some(`, `Array [`, `Secret {`
++        Some(l) => l
++            .trim_end()
++            .trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '_'),
++        None => l,
++    };
 +    let l = l.trim_end();
 +    let Some(l) = l.strip_suffix([':', '=']) else {
 +        return false;
@@ -16709,15 +16756,43 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +
 +/// Nothing on the line but one value, perhaps with the mark of a difference before it.
 +fn alone(line: &str) -> bool {
-+    let l = line
-+        .trim()
-+        .trim_start_matches(['<', '>', '+', '-', '|', ' ']);
++    let mark = ['<', '>', '+', '-', '|', ' '];
++    let l = line.trim().trim_start_matches(mark);
++    // `  13 |   "x",`
++    let bare = l.trim_start_matches(|c: char| c.is_ascii_digit());
++    let l = match bare.trim_start().strip_prefix('|') {
++        Some(r) if bare.len() < l.len() => r.trim_start_matches(mark),
++        _ => l,
++    };
++    // `Secret { inner: "x" }`
++    let l = ["inner: ", "value: ", "0: "]
++        .iter()
++        .find_map(|n| l.strip_prefix(n))
++        .unwrap_or(l);
 +    let l = l.trim_end_matches([',', ')', ']', ' ']);
 +    let own = l.trim_start_matches(['"', '\'', '`']);
 +    let quoted = own.len() < l.len();
 +    let v = own.trim_end_matches(['"', '\'', '`']);
-+    let one = !v.contains([' ', ':', '(', '{']);
-+    (quoted || one) && could_be(v, quoted)
++    let one = !v.contains([' ', ':', '(', '{']) && (quoted || !v.contains('/'));
++    one && could_be(v, quoted) || quoted && jar(v)
++}
++
++/// `theme=dark; session=9f8e…; Path=/`: does one of them hold what lets somebody in?
++fn jar(l: &str) -> bool {
++    let known = [
++        "path", "domain", "expires", "max-age", "samesite", "priority",
++    ];
++    l.split([';', ',', '"', '\'', '`', ' ', '[', ']']).any(|c| {
++        let Some((name, v)) = c.split_once('=') else {
++            return false;
++        };
++        let n = v.chars().count();
++        let mixed =
++            v.bytes().any(|b| b.is_ascii_digit()) && v.bytes().any(|b| b.is_ascii_alphabetic());
++        !known.contains(&name.trim().to_ascii_lowercase().as_str())
++            && (n >= 16 || n >= 8 && mixed)
++            && could_be(v, false)
++    })
 +}
 +
 +fn form(line: &str) -> bool {
@@ -16812,6 +16887,9 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +fn set(word: &str, before: &str, after: &str, strong: bool) -> bool {
 +    let low = word.to_ascii_lowercase();
 +    let token = low.contains("token");
++    if low.contains("cookie") && after.contains([':', '=']) && jar(after) {
++        return true;
++    }
 +    let mixed = |v: &str| {
 +        v.bytes().any(|b| b.is_ascii_digit()) && v.bytes().any(|b| b.is_ascii_alphabetic())
 +    };
@@ -16914,6 +16992,10 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +            .take_while(|c| !c.is_whitespace() && !"\"'`,;".contains(*c))
 +            .collect(),
 +    };
++    // `password: Config { … }`
++    if quote.is_none() && value[v.len()..].trim_start().starts_with('{') {
++        return false;
++    }
 +    // `Unexpected token: punc`, `token: Plus,`: a word is no token, and may be a password
 +    let plain = quote.is_none()
 +        && matches!(sign, Some((":", _)))
@@ -16922,10 +17004,12 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +        && !v.bytes().any(|b| b.is_ascii_digit());
 +    let own = v.trim();
 +    // a name of which many are no secret: `key="item-12"`, `cookie: 'theme=dark'`
++    let begin = before.len().saturating_sub("unexpected ".len());
++    let unexpected = before.as_bytes()[begin..].eq_ignore_ascii_case(b"unexpected ");
 +    let many = low == "key"
 +        || low.contains("cookie")
 +        || low.ends_with("tokens")
-+        || token && (before.to_lowercase().ends_with("unexpected ") || pair.is_some());
++        || token && (unexpected || pair.is_some());
 +    if many && !(own.chars().count() >= LONG && mixed(own) && !own.contains([' ', ':'])) {
 +        return false;
 +    }
@@ -17136,6 +17220,9 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +            "connect.sid=s%3Aabcd1234".into(),
 +            "tokens: [\"abc123def456\"]".into(),
 +            "Cookie: session=abc123def456".into(),
++            "request error GET /me Cookie: theme=dark; session=9f8e7d6c5b4a".into(),
++            "{ 'set-cookie': [ 'session=9f8e7d6c5b4a; Path=/; HttpOnly' ] }".into(),
++            "< Set-Cookie: session=abcdefghijKLMNOPqrstuv; Path=/; HttpOnly".into(),
 +        ] {
 +            assert!(seen(&l), "reason: secret_missed {l}");
 +        }
@@ -17184,6 +17271,7 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +            "Expected key: \"abc123\"",
 +            "key: \"user:1234:profile\"",
 +            "cookie: 'theme=dark'",
++            "Set-Cookie: theme=dark; Path=/; Max-Age=31536000; SameSite=Lax",
 +            "{ type: 'token', value: 'abc12' }",
 +            "unexpected token: 'foo123'",
 +            "test_token_is_refreshed: 0.12s",
@@ -17211,6 +17299,20 @@ index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee39
 +            ),
 +            ("password: |\n  hunter22", vec![false, true]),
 +            ("DB_PASSWORD=\n\nhunter22", vec![false, false, true]),
++            (
++                "\"set-cookie\": Array [\n-  \"session=old9f8e7d6c5b4a; Path=/\",\n+  \"session=new9f8e7d6c5b4a; Path=/\",",
++                vec![false, true, true],
++            ),
++            (
++                "> 12 |   password:\n     |   ^\n  13 |   \"hunter22\",",
++                vec![false, false, true],
++            ),
++            ("password: Secret {\n  inner: \"hunter22\"\n}", vec![false, true, false]),
++            (
++                "\"password\": [\n-  \"too short\",\n+  \"must have 8 characters\",",
++                vec![false; 3],
++            ),
++            ("Missing token:\nsrc/app.js", vec![false; 2]),
 +            ("password:\n  min: 8\n  max: 20", vec![false; 3]),
 +            ("invalid token:\nit is too old", vec![false; 2]),
 +            ("items: [\n  \"hunter22\"\n]", vec![false; 3]),
@@ -17402,10 +17504,10 @@ index 180ccd7eb282c7925b267f5d3d948667fc95f19f..c71c781a16a4edf89a2de9458e7ef311
      if f.is_empty() || f.len() > 1024 {
 diff --git a/crates/aib-timesave/tests/cards.rs b/crates/aib-timesave/tests/cards.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f0178d12ca3af7f7dcea293e8f5087ca40d9946f
+index 0000000000000000000000000000000000000000..ea4ed1aff34c5ceea173743ec57383323445620c
 --- /dev/null
 +++ b/crates/aib-timesave/tests/cards.rs
-@@ -0,0 +1,740 @@
+@@ -0,0 +1,753 @@
 +//! The fixed exam of what an AI is handed: what the tools really printed (each was run once and
 +//! kept, `@ROOT@` for the folder it ran in), and the card made of it. A change of a card is a change
 +//! of `samples/outputs.txt`, line by line, for a person to look at.
@@ -17864,6 +17966,9 @@ index 0000000000000000000000000000000000000000..f0178d12ca3af7f7dcea293e8f5087ca
 +        "Finished with 2 errors",
 +        "Running `tsc` failed: exit 2",
 +        "at least 3 items were wanted",
++        "at most 5 connections may be open (now: 7)",
++        " ELIFECYCLE  Command failed with exit code 137.",
++        "npm error Lifecycle script `test` failed with error:\nnpm error code 1\nnpm error workspace a@1.0.0\nnpm error Lifecycle script `test` failed with error:\nnpm error code 1\nnpm error workspace b@1.0.0",
 +    ] {
 +        // after the tests, and before them
 +        for text in [format!("{one}{more}\n"), format!("{more}\n{one}")] {
@@ -17897,6 +18002,14 @@ index 0000000000000000000000000000000000000000..f0178d12ca3af7f7dcea293e8f5087ca
 +        text.contains("| a.test.js:9:1: is odd\n"),
 +        "reason: place_lost {text}"
 +    );
++    // how npm ends when nothing but this went wrong
++    let end = "npm error Lifecycle script `test` failed with error:\nnpm error code 1\nnpm error path /x\nnpm error workspace a@1.0.0\nnpm error location /x/a\nnpm error command failed\nnpm error command sh -c node --test\n";
++    let (text, json) = card_of(
++        &sample("npm run test", &format!("{one}{end}")),
++        &Known::default(),
++    );
++    let besides = json["red"][0]["besides"].as_array().unwrap().len();
++    assert_eq!(besides, 0, "reason: closing_words_shown {text}");
 +    // too much of it
 +    let much: String = (0..60).map(|n| format!("strange {n}\n")).collect();
 +    let (text, json) = card_of(
@@ -18133,10 +18246,12 @@ index 0000000000000000000000000000000000000000..f0178d12ca3af7f7dcea293e8f5087ca
 +            format!("not ok {n} - t{n}\n  ---\n  location: 'a.test.js:3:1'\n  error: 'e{n}'\n{more}  ...\n")
 +        })
 +        .collect();
++    let tokens = "token:a,".repeat(60_000);
 +    let brackets = "(((((((((((((((((((\"\"''::://///@@@===password ".repeat(18_000);
 +    for t in [
 +        format!("TAP version 13\n{many}# fail 299\n"),
 +        brackets.clone(),
++        tokens,
 +        brackets.replace(' ', "\n"),
 +        "x.test.js:1:2 error: ".repeat(40_000),
 +    ] {
