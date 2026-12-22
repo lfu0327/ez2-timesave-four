@@ -1,0 +1,45 @@
+rc=0 14.997405690
+>> Generated 18 Killed 18 (100%)
+>> Generated 7 Killed 7 (100%)
+>> Generated 67 Killed 6 (9%)
+>> Generated 2 Killed 1 (50%)
+>> Generated 2 Killed 1 (50%)
+rc=0 14.816545220
+>> Generated 18 Killed 18 (100%)
+>> Generated 7 Killed 7 (100%)
+>> Generated 67 Killed 6 (9%)
+>> Generated 2 Killed 1 (50%)
+>> Generated 2 Killed 1 (50%)
+rc=0 14.885478845
+>> Generated 18 Killed 18 (100%)
+>> Generated 7 Killed 7 (100%)
+>> Generated 67 Killed 6 (9%)
+>> Generated 2 Killed 1 (50%)
+>> Generated 2 Killed 1 (50%)
+rc=1 .222566735
+Exception in thread "main" org.pitest.util.PitError: 
+rc=1 .226810151
+Exception in thread "main" org.pitest.util.PitError: 
+rc=1 .232197695
+Exception in thread "main" org.pitest.util.PitError: 
+rc=1 .256980776
+Exception in thread "main" org.pitest.util.PitError: 
+cp: cannot stat '/tmp/h1': No such file or directory
+cp: cannot stat '/tmp/h2': No such file or directory
+coupon
+rc=1 .244072443
+Exception in thread "main" org.pitest.util.PitError: 
+cp: cannot stat '/tmp/h2': No such file or directory
+coupon
+rc=1 .222767170
+Exception in thread "main" org.pitest.util.PitError: 
+cp: cannot stat '/tmp/h2': No such file or directory
+coupon
+rc=1 .243794947
+Exception in thread "main" org.pitest.util.PitError: 
+--- 上面那幾輪把測試本身也拿去改了(不該算),而且記住上次的功能要另外付費的套件才有,所以失敗。下面不含測試檔,再量:
+8.69 >> Generated 134 mutations Killed 114 (85%)   (3 件一起)
+8.51 >> Generated 134 mutations Killed 114 (85%)
+8.62 >> Generated 134 mutations Killed 114 (85%)
+10.47 134 mutations (2 件一起,1 次)
+沒抓到的 20:SURVIVED 14、NO_COVERAGE 6(其中 7 個是改到 Kotlin 自己加的檢查);另有 TIMED_OUT 1 算抓到
