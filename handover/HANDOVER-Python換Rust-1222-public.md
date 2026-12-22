@@ -1,26 +1,25 @@
 # 交接：把 aib 的 Python 換成 Rust（公開版）
 
-這是公開版；完整版在專案資料夾，待修的弱點細節只寫在那裡。第三版，寫於 2026-12-22 18:23（台北），取代 16:48 那版。
+這是公開版；完整版在專案資料夾，待修的弱點細節只寫在那裡。第四版，寫於 2026-12-22 20:07（台北），取代 18:23 那版。
 
 ## 接手的人先做這幾步
-1. 拿程式，最上面應該是 `577376bc…` 或更新的：
+1. 拿程式，最上面應該是 `8068573e…` 或更新的：
    ```
    git clone https://github.com/ez2app/ez2-aib && cd ez2-aib
    git checkout claude/python-to-rust-80heg2 && git log --oneline -5
    ```
-2. 確認是綠的（要 Node 22.15 以上）：`cargo test -p aib-test --locked`，應該 122 項全過。
+2. 確認是綠的（要 Node 22.15 以上）：`cargo test -p aib-test --locked`，應該 158 項全過。
 3. 讀 `crates/aib-test/README.md`（對外的約定，別的程式已經照它做，要改先講）。
-4. 拿完整版和它的附件，照附件的 13 項修。每一項先寫成會紅的考題，再修，再加一把刀。
+4. 改 `aib test` 任何一行之後，考題、刀和舊例子都要重跑。
 5. 照下面「下一步」往下做。
 
 ## 1. 一句話
-找出 aib 2.0 必要的 Python，換成 Rust。第 1 批換好；第 2 批寫好沒接線；第 3 批第一支寫好沒接線；Rust 版 `aib test` 能跑，但**「可以沿用」還不能真的用**，只能顯示。大約 84%（自己估的）。
+找出 aib 2.0 必要的 Python，換成 Rust。第 1 批換好、已接線；第 2 批、第 3 批都寫好，沒接線；第 4 批等下一次換版。Rust 版 `aib test` 在 **Linux 可以真的沿用**，只在整個專案一個字都沒變時；Mac、Windows 沒編過，先只顯示。
 
-從 16:48 到現在：
-- 第二次、第三次審查找到的錯誤沿用（11 種、19 種）和 2 種強制關閉的情況，都修了、都有考題。
-- `aib test` 重新設計：改用機器跑的表來查漏，而且不再寫專案裡任何檔。
-- 第四次審查：做法對，但表還有漏縫，有 13 項待修，還沒動手。
-- `docs_only.py` 的 Rust 版寫好。
+從 18:23 到現在：
+- **收窄**：整個專案沒變、而且記錄裡沒有看不出來的事，兩道都過才沿用。逐檔判斷只顯示，並記下它說的準不準，夠準了再決定要不要放寬。
+- 第四次審查的 13 項全修；之後三次新的審查找到的也都修了，只剩一種少見的寫在 README；最後一次 0 種錯放。
+- 第 3 批剩的 7 支都寫好。
 
 ## 2. 目標和決定
 - 2.0 要能只靠 Rust 建、測、發佈，Mac、Windows、Linux 都能跑。
@@ -29,13 +28,13 @@
 - 例外二：PHP 測試也可以放**一支小 PHP 檔**（17:22 准的），條件和 JS 一樣：只准一個小檔、只記讀過什麼、判斷全部留在 Rust、要過安全審查、看不出來的一律真的跑。**還沒開工**，排在 Node 穩了、第 2 批接好之後，含 WordPress。
 - Python 不准放，每次全跑。
 
-## 3. 分支和提交（18:20 用 git ls-remote 對過）
+## 3. 分支和提交（20:07 用 git ls-remote 對過）
 | 倉 | 分支 | commit |
 |---|---|---|
-| ez2app/ez2-aib | `claude/python-to-rust-80heg2` | `577376bc2f3c8187a4adfe2c2f0eac2b38c2011d` |
+| ez2app/ez2-aib | `claude/python-to-rust-80heg2` | `8068573e4bca59d0ffe337000119d66b5481fd8e` |
 | 基底 | `base/r40-ui-same` | `902a4b0322d2a2d55efef4e4f63c5b4a033dd9d6` |
 
-沒有開 PR。這次多的三顆：`d70b936f` 補第二次審查；`a1f0bcbb` 重新設計、補第三次審查；`577376bc` docs_only 的 Rust 版（半成品：沒接線、沒有刀）。
+沒有開 PR。這次多的：`71964293` 收窄、補第四次審查；`1938df10`、`84b2d7b3`、`faf11e3a` 補第五到七次；`602273cb`、`8fcbdc51`、`98e50ff5` 第 3 批。
 
 ## 4. 已做完的
 全倉 978 支 `.py`、約 33.9 萬行；2.0 必要的 17 個檔、4,545 行。
@@ -47,21 +46,21 @@
 | 1 | tests/test_check_hide_words.py | 換好 | `crates/aib-public-leak/tests/hide_words.rs` |
 | 2 | scripts/aibd-api-smoke.py、scripts/aibd-sessions-smoke.py | 寫好、沒接線 | `crates/aib-verify/src/smoke.rs` |
 | 2 | 上面兩支的測試 | 寫好、沒接線 | `crates/aib-verify/tests/smoke.rs` |
-| 3 | aib/tools/release/docs_only.py | 寫好、沒接線、沒有刀 | `xtask/src/docs_only.rs` |
-| 3 | aib/tools/release/ci_catchup.py 和 test-ci-catchup | 沒動 | |
-| 3 | test-ci-concurrency、test-ci-macos-capacity | 沒動 | |
-| 3 | aib/tools/verify/prepr.py、tests/test_aib_prepr.py | 沒動 | |
-| 3 | aib/tests/test-invisible-chars-d07f9-1021.py | 沒動 | |
+| 3 | aib/tools/release/docs_only.py | 寫好、沒接線 | `xtask/src/docs_only.rs` |
+| 3 | aib/tools/release/ci_catchup.py 和 test-ci-catchup | 寫好、沒接線 | `xtask/src/ci_catchup.rs` |
+| 3 | test-ci-concurrency、test-ci-macos-capacity | 寫好 | `xtask/tests/ci_cells.rs` |
+| 3 | aib/tools/verify/prepr.py、tests/test_aib_prepr.py | 寫好、沒接線 | `xtask/src/prepr.rs`、`xtask/tests/wincheck.rs` |
+| 3 | aib/tests/test-invisible-chars-d07f9-1021.py | 寫好、沒接線（底版本來就有 19 處紅） | `xtask/src/invisible.rs` |
 | 4 | scripts/knife.py、scripts/knife-build.py | 沒動，等換版後 | |
 
 怎麼驗的（全部只在雲端 Linux）：
 - 第 1 批：IP 檢查新舊各跑 160 萬筆，0 不同；推送前擋字比 81 段真實歷史，0 不同（71 段太大的沒比）。
 - 第 2 批：同一支真的 aibd，新舊兩種試跑答案一樣；另有 14 項測試。
-- 第 3 批 docs_only：舊的 29 項檢查全過；亂數 1,080 題新舊比，0 不同。aib-xtask 全部的測試這次沒重跑。
-- `aib test`：122 項在 Node 22 全過，要叫 Node 的在 Node 24 也過；61 把刀都咬（其中一把修好後單獨重跑）。`knife-anchors` 0 個問題。
+- 第 3 批：docs_only 亂數 1,080 題、ci_catchup 240 題，新舊 0 不同；看不見的字新舊找到同樣 19 處；總檢查用假的 cargo 比，能比的答案一樣（Windows 那兩格沒真的跑過）。
+- `aib test`：158 項在 Node 22、24 都過；108 把刀都咬。`knife-anchors` 0 個問題。
 
 ### `aib test` 的做法
-測試讀過的東西都沒變才沿用上次的綠，看不出來的一律真的跑。
+整個專案一個字都沒變（含 node_modules）、環境和版本一樣、記錄裡也沒有看不出來的事，才沿用上次的綠；其他一律真的跑。
 - `hook/record.cjs` 只負責記下讀了什麼（名字和雜湊），不判斷。所有判斷在 Rust。
 - `src/decide.rs` 是唯一能說「可以沿用」的地方。發佈等級根本不問它，全部真的跑。
 - 測試改了專案的檔：報紅、留在原樣，原內容放在帳本旁邊並說在哪，不再自動放回。
@@ -69,19 +68,19 @@
 - `tests/surface.rs`：Node 約 3,300 個名字，每個都要有著落；新版多的名字算看不出來（還有幾類名字沒算進去）。
 - 快慢（小專案）：第一輪約是直接跑的 2 到 2.5 倍，第二輪和直接跑差不多或快一點；測試越久省越多。
 
-### 三次審查找到的，狀態
+### 每次審查找到的，狀態
 | 哪一次 | 找到 | 狀態 | 考題 |
 |---|---|---|---|
 | 第一次 | 約 55 種錯誤沿用 | 都修了（`182c8cdd`） | `tests/review.rs`、`tests/outcome.rs` |
 | 第二次 | 11 種，加 1 個收拾問題 | 都修了（`d70b936f`） | 同上 |
 | 第三次 | 19 種，加 2 種強制關閉 | 都修了（`a1f0bcbb`），其中幾種旁邊又找到新的 | 同上，後段 |
-| 第四次 | 13 項 | **都還沒修** | 要先寫 |
+| 第四次 | 13 項 | 都修了（`71964293`） | 同上 |
+| 第五、六、七次 | 共約 20 項 | 都修了（`1938df10`、`84b2d7b3`、`faf11e3a`）；多半是測試改到人的檔時的備份，不是錯放 | 同上 |
 
 逐項的表在完整版。
 
 ## 5. 做到一半的
-- `aib test`：第四次審查的 13 項和表的漏縫。在補好、再審過之前：「可以沿用」只顯示，照樣真的跑。
-- `docs_only`：缺刀和接線。第 2 批：缺接線。
+- 第 2 批、第 3 批：缺接線和對照刀。
 
 ## 6. 沒驗過的
 - Mac、Windows 都沒編、沒跑過。草稿 PR 的 Mac 綠燈不算證據。
@@ -99,11 +98,11 @@
 - **`knife.py` 為什麼最後換**：一千多個檔提到它，換版前正在用它跑刀，中途換等於換量尺。
 
 ## 8. 下一步
-1. 修第四次審查的 13 項，補表，再加一張「寫檔」的表，找新的 AI 再審一次。
-2. `docs_only` 補刀、對照刀。
+1. 累積逐檔判斷準不準的數字，夠準了再決定要不要放寬。
+2. 第 3 批接線、對照刀。
 3. 第 2 批接線：`aibd-release.yml`、`xtask/src/release_wf.rs`、`xtask/src/docs_only_ci.rs`，加刀。先跟管發佈的那條線說。
-4. 第 3 批剩的 7 個檔。
-5. 第 1 批補對照刀、獨立審查；看 GitHub 排隊再開草稿 PR。
+4. 第一次在 Mac、Windows 編和跑。
+5. 第 1 到 3 批補對照刀、獨立審查；看 GitHub 排隊再開草稿 PR。
 6. PHP 小檔（含 WordPress）。
 7. 第 4 批等換版。
 8. 1.x 才用的 Python 分組記錄，和值得升級的舊功能清單，都還沒寫。
