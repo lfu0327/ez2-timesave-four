@@ -490,7 +490,8 @@ impl Go {
         // 刀檔自己不重查綠的基準:整支要在綠了之後 10 分鐘內跑完;睡過就看不出多久
         let (t1, awake) = (now(), std::time::Instant::now());
         let (mut out, mut code, mut ran) = (String::new(), None, false);
-        if !green && stop.is_none() {
+        // 停在半路也一樣:印了字、沒有綠的那句,就當紅過(寧可多跑一次)
+        if !green && (stop.is_none() || !pre.trim().is_empty()) {
             append(&self.p(RED), &format!("{path}\t{}\n", tail(&d)))?;
         }
         if green && stop.is_none() {

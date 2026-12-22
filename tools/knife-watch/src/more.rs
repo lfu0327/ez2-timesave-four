@@ -55,7 +55,7 @@ impl Reds {
                 .map(subs)
                 .unwrap_or_default()
                 .into_iter()
-                .filter(|t| tail(t).starts_with("try") && t.join("passes").is_dir())
+                .filter(|t| tail(t).starts_with("try") && !subs(&t.join("passes")).is_empty())
                 .collect();
             if tries.is_empty() {
                 self.no_try.push(d.display().to_string());
@@ -89,9 +89,17 @@ impl Reds {
                     }
                 }
             }
-            let mut out = vec![p.join("run.out")];
-            out.extend(subs(&p).iter().map(|b| b.join("run.out")));
-            for f in out.iter().filter(|f| f.exists()) {
+            // 先試的一趟會同時跑幾個檔(run.out、run-2.out…):印的字全部都看
+            let mut out = Vec::new();
+            for d in std::iter::once(p.clone()).chain(subs(&p)) {
+                for e in fs::read_dir(&d).map_err(|e| format!("{}:{e}", d.display()))? {
+                    let f = e.map_err(|e| e.to_string())?.path();
+                    if f.is_file() && f.extension().is_some_and(|x| x == "out") {
+                        out.push(f);
+                    }
+                }
+            }
+            for f in &out {
                 let t = fs::read(f).map_err(|e| format!("{}:{e}", f.display()))?;
                 for l in String::from_utf8_lossy(&t).lines() {
                     let mut w = l.split_whitespace();
@@ -114,10 +122,17 @@ impl Reds {
     /// 這把的指令紅過、又不是在頁面批裡算數的:要在另一個夾再咬到一次。
     /// 頁面批前後各有一次基準,忙時也會自己紅,那種不另外補。
     pub fn once_red(&self, k: &str) -> bool {
-        self.cmd.get(k).is_some_and(|c| self.red.contains(c)) && !self.paged.contains(k)
+        self.was_red(k) && !self.paged.contains(k)
     }
     pub fn page_red(&self, k: &str) -> bool {
-        self.cmd.get(k).is_some_and(|c| self.red.contains(c)) && self.paged.contains(k)
+        self.was_red(k) && self.paged.contains(k)
+    }
+    /// 頁面批的 node 和 cargo 的 page_static 是同一支測試:一個紅過,兩個都算。
+    fn was_red(&self, k: &str) -> bool {
+        let page = [vec!["page".to_owned()], after(PAGE)];
+        self.cmd.get(k).is_some_and(|c| {
+            self.red.contains(c) || page.contains(c) && page.iter().any(|p| self.red.contains(p))
+        })
     }
 }
 
@@ -279,6 +294,18 @@ mod tests {
             let c = after(t);
             assert!(c.len() > 5 && c[..2] == ["cargo", "test"], "{c:?}");
             assert!(c.iter().all(|w| !w.contains(['\'', '"', '$'])), "{c:?}");
+        }
+    }
+
+    #[test]
+    fn the_page_test_is_one_test_under_two_names() {
+        let mut red = Reds::default();
+        red.cmd.insert("k1".into(), vec!["page".into()]);
+        red.cmd.insert("k2".into(), after(PAGE));
+        red.cmd.insert("k3".into(), after(BITES));
+        for c in [vec!["page".to_owned()], after(PAGE)] {
+            red.red = BTreeSet::from([c]);
+            assert!(red.once_red("k1") && red.once_red("k2") && !red.once_red("k3"));
         }
     }
 
