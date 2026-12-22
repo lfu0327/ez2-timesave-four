@@ -215,6 +215,17 @@ impl Pick {
     }
 }
 
+/// How much a group may still add: every program it links, each as large as the largest seen and
+/// half again. The tests in the docs are linked in rustdoc's own temp dir and deleted one by one:
+/// room for one (found 2026-12-22: 51 times one stopped a run with 40 GB free).
+fn will_grow(largest: Option<u64>, pick: &Pick, targets: usize) -> u64 {
+    let one = largest.map_or(0, |l| l + l / 2);
+    match pick {
+        Pick::Doc => one,
+        _ => one.saturating_mul(targets as u64),
+    }
+}
+
 /// How many target names the next group takes. Nothing measured yet: one. Then what fits in half
 /// of the room above the floor, a program counted at one and a half times the largest seen.
 pub fn next_size(free: Option<u64>, floor: u64, largest: Option<u64>) -> usize {
@@ -1110,8 +1121,7 @@ impl Suite<'_> {
                 self.wrong("the tree is not the one this began with: stopped");
                 return Ok(false);
             }
-            let one = self.largest.map_or(0, |l| l + l / 2);
-            let grows = one.saturating_mul(pick.of(self.all).len() as u64);
+            let grows = will_grow(self.largest, &pick, pick.of(self.all).len());
             let free = self.free();
             let full = match room::before(free, self.a.floor, grows) {
                 Ok(()) => self.group(&pick, free)?,
@@ -1571,6 +1581,9 @@ mod tests {
         assert_eq!(b, Pick::Tests(vec!["b".into(), "c".into()]));
         assert_eq!(Pick::Tests(vec!["a".into()]).halves(), None, "smallest");
         assert_eq!(Pick::Lib.halves(), None, "lib");
+        let bins = Pick::Bins(vec!["a".into()]);
+        assert_eq!(will_grow(Some(10), &bins, 51), 765, "each_program");
+        assert_eq!(will_grow(Some(10), &Pick::Doc, 51), 15, "docs_one_by_one");
     }
 
     const OUT: &str = "\nrunning 5 tests\n\

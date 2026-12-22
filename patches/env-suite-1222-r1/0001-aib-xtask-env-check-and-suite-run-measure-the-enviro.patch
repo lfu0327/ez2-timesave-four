@@ -1,6 +1,6 @@
-From 70493a38588764b257f96efb29fcf3cd53326faa Mon Sep 17 00:00:00 2001
+From 28cd7daf59aa5f97b47a6080277b69be7dfdf2be Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 05:46:10 +0000
+Date: Tue, 22 Dec 2026 06:16:05 +0000
 Subject: [PATCH] aib-xtask env-check and suite-run: measure the environment
  first, account for every test, look after the disk
 
@@ -20,12 +20,12 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
  crates/aib-knife/src/room.rs     |  181 +++
  docs/policy/test-needs.tsv       |    5 +
  xtask/Cargo.toml                 |    4 +
- xtask/knives/knives-env-suite.sh |  226 ++++
+ xtask/knives/knives-env-suite.sh |  229 ++++
  xtask/src/date_scan.rs           |  289 ++++
  xtask/src/env_check.rs           | 2144 +++++++++++++++++++++++++++++
  xtask/src/main.rs                |    7 +
- xtask/src/suite_run.rs           | 2171 ++++++++++++++++++++++++++++++
- 11 files changed, 5251 insertions(+), 1 deletion(-)
+ xtask/src/suite_run.rs           | 2184 ++++++++++++++++++++++++++++++
+ 11 files changed, 5267 insertions(+), 1 deletion(-)
  create mode 100644 crates/aib-knife/src/needs.rs
  create mode 100644 crates/aib-knife/src/room.rs
  create mode 100644 docs/policy/test-needs.tsv
@@ -522,10 +522,10 @@ index 5cfef0c83..5d8d93ba6 100644
  [dev-dependencies]
 diff --git a/xtask/knives/knives-env-suite.sh b/xtask/knives/knives-env-suite.sh
 new file mode 100755
-index 000000000..c7d2b7833
+index 000000000..a0bbdfcb4
 --- /dev/null
 +++ b/xtask/knives/knives-env-suite.sh
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,229 @@
 +#!/usr/bin/env bash
 +# aib-xtask env-check and suite-run knives (DESIGN-env-check r2 §8, DESIGN-disk-batch r2 §8), with the two pure
 +# parts in aib-knife they stand on. ES = the check becomes looser, EB = it becomes stricter than it says (R26).
@@ -717,6 +717,9 @@ index 000000000..c7d2b7833
 +   the_list_and_the_run_are_the_same_names
 +ks '                    p.broken.insert(plain(cut).to_owned());' '                    let _ = cut;' \
 +   a_result_line_cut_by_a_child_counts_only_by_the_programs_own_count
++# EB4 the tests in the docs need the room of every program at once
++ks '        Pick::Doc => one,' '        Pick::Doc if targets == 0 => one,' \
++   a_group_grows_only_with_what_was_measured
 +# SG26 a target switched off in its manifest is not said
 +ks '                off.push(at);' '                drop(at);' every_target_is_counted_or_refused
 +
@@ -751,7 +754,7 @@ index 000000000..c7d2b7833
 +  --mark xtask/src/suite_run.rs '/// The most targets of one group.' \
 +  --named suite_run::tests::a_group_grows_only_with_what_was_measured \
 +  -- cargo test -p aib-xtask --locked --bin aib-xtask suite_run::tests::a_group_grows_only_with_what_was_measured
-+echo "KNIVES-OK env-suite 73"
++echo "KNIVES-OK env-suite 74"
 diff --git a/xtask/src/date_scan.rs b/xtask/src/date_scan.rs
 new file mode 100644
 index 000000000..74712fa1e
@@ -3240,10 +3243,10 @@ index 880df2466..2605a23b3 100644
          [cmd, rest @ ..] if cmd == "knife-spec" => match knife_spec_args(rest) {
 diff --git a/xtask/src/suite_run.rs b/xtask/src/suite_run.rs
 new file mode 100644
-index 000000000..866226ce0
+index 000000000..c80434511
 --- /dev/null
 +++ b/xtask/src/suite_run.rs
-@@ -0,0 +1,2171 @@
+@@ -0,0 +1,2184 @@
 +//! `aib-xtask suite-run`: the whole test suite of one commit, with the environment checked in
 +//! this process, every test accounted for, and the disk looked after (DESIGN-disk-batch r2).
 +//!
@@ -3458,6 +3461,17 @@ index 000000000..866226ce0
 +            Pick::Tests(n) => format!("test({})", n.len()),
 +            Pick::Doc => "doc".into(),
 +        }
++    }
++}
++
++/// How much a group may still add: every program it links, each as large as the largest seen and
++/// half again. The tests in the docs are linked in rustdoc's own temp dir and deleted one by one:
++/// room for one (found 2026-12-22: 51 times one stopped a run with 40 GB free).
++fn will_grow(largest: Option<u64>, pick: &Pick, targets: usize) -> u64 {
++    let one = largest.map_or(0, |l| l + l / 2);
++    match pick {
++        Pick::Doc => one,
++        _ => one.saturating_mul(targets as u64),
 +    }
 +}
 +
@@ -4356,8 +4370,7 @@ index 000000000..866226ce0
 +                self.wrong("the tree is not the one this began with: stopped");
 +                return Ok(false);
 +            }
-+            let one = self.largest.map_or(0, |l| l + l / 2);
-+            let grows = one.saturating_mul(pick.of(self.all).len() as u64);
++            let grows = will_grow(self.largest, &pick, pick.of(self.all).len());
 +            let free = self.free();
 +            let full = match room::before(free, self.a.floor, grows) {
 +                Ok(()) => self.group(&pick, free)?,
@@ -4817,6 +4830,9 @@ index 000000000..866226ce0
 +        assert_eq!(b, Pick::Tests(vec!["b".into(), "c".into()]));
 +        assert_eq!(Pick::Tests(vec!["a".into()]).halves(), None, "smallest");
 +        assert_eq!(Pick::Lib.halves(), None, "lib");
++        let bins = Pick::Bins(vec!["a".into()]);
++        assert_eq!(will_grow(Some(10), &bins, 51), 765, "each_program");
++        assert_eq!(will_grow(Some(10), &Pick::Doc, 51), 15, "docs_one_by_one");
 +    }
 +
 +    const OUT: &str = "\nrunning 5 tests\n\

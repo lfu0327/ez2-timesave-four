@@ -189,6 +189,9 @@ ks '        Some(n) if !n.contains(" ... ") => (plain(n), did, true),' '        
    the_list_and_the_run_are_the_same_names
 ks '                    p.broken.insert(plain(cut).to_owned());' '                    let _ = cut;' \
    a_result_line_cut_by_a_child_counts_only_by_the_programs_own_count
+# EB4 the tests in the docs need the room of every program at once
+ks '        Pick::Doc => one,' '        Pick::Doc if targets == 0 => one,' \
+   a_group_grows_only_with_what_was_measured
 # SG26 a target switched off in its manifest is not said
 ks '                off.push(at);' '                drop(at);' every_target_is_counted_or_refused
 
@@ -223,4 +226,4 @@ cargo run -q --locked -p aib-xtask -- knife-control --name ES0 \
   --mark xtask/src/suite_run.rs '/// The most targets of one group.' \
   --named suite_run::tests::a_group_grows_only_with_what_was_measured \
   -- cargo test -p aib-xtask --locked --bin aib-xtask suite_run::tests::a_group_grows_only_with_what_was_measured
-echo "KNIVES-OK env-suite 73"
+echo "KNIVES-OK env-suite 74"
