@@ -1,18 +1,19 @@
 #!/bin/bash
 # 送檔:產品和刀單打成檔,用 ssh 送進測試機、收回來、清掉。產品和刀單不從 GitHub 抓。
 # 雲端(在不准推的那一份本倉裡,刀單都提交好以後):
-#   bash tools/local-carry.sh pack 版號 送檔夾 ez2-aib的倉 產品提交40碼
+#   bash tools/local-carry.sh pack 版號 送檔夾 產品提交40碼
 # 有 ssh 的那台(送檔夾裡就有這支;每個動作對一台):
 #   bash local-carry.sh send 主機 清單的sha256       送、在那台核對
 #   bash local-carry.sh back 主機 k                  打包、收回、核對。k 大跑,r 789 把,ma 補跑 a
 #   bash local-carry.sh wipe 主機 k 收據包的sha256   這台有同一份才清那台
+#   bash local-carry.sh unsend 主機                  送了沒開跑、或要換一份:只清送檔夾
 set -euo pipefail
 sha() { shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'; }
 no() { echo "停:$1" >&2; exit 1; }
 hex() { [ "${#1}" = "$2" ] && case "$1" in *[!0-9a-f]*) false;; esac; }
 cmd=${1:-}; shift || true
 if [ "$cmd" = pack ]; then
-  V=$1; O=$(cd "$2" && pwd -P); A=$3; F=$4; cd "$(dirname "$0")/.."
+  V=$1; O=$(cd "$2" && pwd -P); F=$3; cd "$(dirname "$0")/.."
   hex "$F" 40 || no "產品提交要 40 碼"
   [ "$(git remote get-url --push origin)" = no-push ] || no "這一份本倉推得出去。先 git remote set-url --push origin no-push"
   [ -z "$(git status --porcelain)" ] || no "還有沒提交的"
@@ -35,15 +36,18 @@ if [ "$cmd" = pack ]; then
   cd "$O"; echo "$V" > VERSION; shasum -a 256 VERSION local-carry.sh aib"$V"-*.sh "src-$S.bundle" "ts-$U.bundle" > "SUMS-$U"; chmod -R go-rwx .
   echo "本倉提交 $T"; echo "清單 SUMS-$U sha256 $(sha "SUMS-$U")"; du -sh . | cut -f1; exit
 fi
-H=${1:-}; [[ $H =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { sed -n 2,9p "$0"; exit 2; }
+H=${1:-}; [[ $H =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { sed -n 2,10p "$0"; exit 2; }
 D=$(cd "$(dirname "$0")" && pwd -P); V=$(cat "$D/VERSION"); [[ $V =~ ^[0-9]+$ ]] || no "VERSION 看不懂"; B="$D/back"
 case "$cmd" in
   send) hex "${2:-}" 64 || no "要給清單的 sha256"
     L=""; for x in "$D"/SUMS-*; do [ "$(sha "$x")" != "$2" ] || L=$(basename "$x"); done; [ -n "$L" ] || no "沒有這個 sha256 的清單"
     ( cd "$D" && shasum -a 256 -c "$L" ) || no "這台上的檔不對,沒有送"
-    # 已經有的不蓋;內容不一樣會在下面核對時停
-    ( cd "$D" && tar cf - "$L" $(awk '{print $2}' "$L") ) | ssh "$H" "umask 077; d=\$HOME/aib$V-in; [ ! -L \$d ] && mkdir -p \$d && chmod 700 \$d && cd \$d && tar xkf - 2>/dev/null; shasum -a 256 -c $L && [ \"\$(shasum -a 256 $L | cut -c1-64)\" = $2 ]" || no "$H 上核對不對,不要開跑"
+    # 先放旁邊、對過才放進去;已經有的不蓋,內容不一樣會停
+    R="umask 077; d=\$HOME/aib$V-in; [ ! -L \"\$d\" ] && mkdir -p \"\$d/part\" && chmod 700 \"\$d\" && cd \"\$d/part\" && tar xf - && shasum -a 256 -c $L || exit 1; [ \"\$(shasum -a 256 $L | cut -c1-64)\" = $2 ] || exit 1; for x in *; do [ -e \"../\$x\" ] || mv \"\$x\" ../; done; cd .. && rm -rf -- \"\$d/part\" && shasum -a 256 -c $L >/dev/null"
+    ( cd "$D" && tar cf - "$L" $(awk '{print $2}' "$L") ) | ssh "$H" "bash -c '$R'" || no "$H 上核對不對,不要開跑。還沒開跑過就 unsend 再送"
     echo "$H:送到 ~/aib$V-in,每一個檔都對";;
+  unsend)
+    ssh "$H" "bash -c 'd=\$HOME/aib$V-in; for x in \$HOME/aib$V[krm]*/; do [ ! -d \"\$x\" ] || { echo \"開跑過了,用 back、wipe:\$x\"; exit 1; }; done; [ -d \"\$d\" ] && [ ! -L \"\$d\" ] && cd \"\$d\" || { echo \"沒有送檔夾\"; exit 1; }; rm -rf -- \"\$d/part\"; rm -f -- VERSION local-carry.sh SUMS-* src-*.bundle ts-*.bundle aib$V-*.sh; cd .. && rmdir \"\$d\" && echo 送檔夾清好了'";;
   back|wipe) K=${2:-}; [[ $K =~ ^(k|r|m[a-z])$ ]] || no "要說收哪一支:k、r 或 ma"; W="aib$V$K"
     if [ "$cmd" = back ]; then
       o=$(ssh "$H" "bash ~/$W/knives.sh pack | tail -1") || no "打包沒成:$o"
@@ -54,5 +58,5 @@ case "$cmd" in
       ok=0; for x in "$B/$H/$W"-*.tgz; do [ "$(sha "$x")" != "$3" ] || ok=1; done; [ $ok = 1 ] || no "這台沒有收到這一包,不清"
       ssh "$H" "bash ~/$W/knives.sh wipe $3"
     fi;;
-  *) sed -n 2,9p "$0"; exit 2;;
+  *) sed -n 2,10p "$0"; exit 2;;
 esac

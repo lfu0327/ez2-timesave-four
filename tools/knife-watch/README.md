@@ -21,7 +21,7 @@
 bash tools/new-round.sh <提交40碼> <分支> 28 <ez2-aib的倉> <aib-xtask> <knife-watch>
 ```
 
-`aib-xtask` 在引擎提交 `743dd662f2` 上 `cargo build --locked -p aib-xtask`;`knife-watch` 在這個夾 `cargo build --locked`。它會寫出 `lists/after-swap/{order,other,try,first,words}-<前8碼>` 和 `tools/aib28-knives.sh`、`tools/aib28-rest.sh`。提交、分支、版號、夾名都由它換,不用手改;27 的檔不會動。
+`aib-xtask` 在引擎提交 `743dd662f2` 上 `cargo build --locked -p aib-xtask`;`knife-watch` 在這個夾 `cargo build --locked`。它會寫出 `lists/after-swap/{order,other,try,first,words}-<前8碼>` 和 `tools/aib28-knives.sh`、`tools/aib28-rest.sh`。GitHub 上要拿得到這個提交;拿不到會停,改看 `design/RUN-local-in-1223-r1.md`。提交、分支、版號、夾名都由它換,不用手改;27 的檔不會動。
 
 之後人要做的:
 1. 寫 `words-<前8碼>.txt`(這一輪的例外、公告、擋不到的事)。沒寫,程式不開跑。

@@ -12,6 +12,10 @@ if [ -n "$O2" ]; then
   [ "$(git remote get-url --push origin)" = no-push ] || { echo "這一份本倉推得出去,送檔的刀單不放這裡"; exit 2; }
   [ -d "$O2" ] && [ -z "$(ls -A "$O2")" ] || { echo "送檔夾要先建好,而且是空的"; exit 2; }
 fi
+# 沒公開的提交,刀單會指出改了哪個檔:GitHub 拿不到的只能走送檔,拿得到的不用送檔
+U=$(sed -n 's/^AIB=\([^;]*\);.*/\1/p' tools/aib27-knives.sh); p=$(mktemp -d); git init -q --bare "$p"
+if git -C "$p" fetch -q --depth=1 --filter=blob:none "$U" "$C" 2>"$p/err"; then g=有; elif grep -qi 'not our ref' "$p/err"; then g=沒有; else cat "$p/err"; g=不知道; fi; rm -rf -- "${p:?}"
+case "$g${O2:+送}" in 有|沒有送) ;; 有送) echo "GitHub 就拿得到這個提交,不用送檔"; exit 2;; 沒有) echo "GitHub 拿不到這個提交:刀單也不能推,改用送檔(design/RUN-local-in-1223-r1.md)"; exit 2;; *) echo "查不到 GitHub 有沒有這個提交"; exit 2;; esac
 S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
 for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
 OK=0
@@ -44,8 +48,9 @@ if [ -n "$O2" ]; then   # 送檔:產品打成檔,兩支改吃送檔
   sed -e "s/__V__/$V/g; s/__SB__/$(sha256sum "$O2/src-$S.bundle" | cut -c1-64)/" tools/local-in.sh > "$T/in"
   for j in knives rest; do f=tools/aib$V-$j.sh
     awk -v p="$T/in" '/^fetch\(\) \{/{while((getline l < p)>0)print l; cut=1; a++} !cut{print} cut&&/^}/{cut=0} END{exit a!=1}' "$f" > "$T/$j"
-    sed -i -e 's/^  \[ ! -e "\$W" \] || no "已經有/  intake "$C"\n&/' -e 's/^  clean) /  wipe) shift; wipe "$@";;\n&/' -e 's/\(&& \)\(echo "\$P sha256\)/\1chmod 600 "$P" \&\& \2/' "$T/$j"
-    [ "$(grep -cE '^  intake "\$C"$|^  wipe\) shift; wipe |chmod 600 "\$P" && echo' "$T/$j")" = 3 ] || { echo "開跑程式的樣子變了,換不進去"; exit 1; }
+    sed -i -e 's/^  \[ ! -e "\$W" \] || no "已經有/  intake "$C"\n&/' -e 's/^  pack) /  pack) packup;; wipe) shift; wipe "$@";;\n&/' \
+      -e 's/^  mkdir "\$W" "\$W\/bin" || no /  mkdir -m 700 "$W" \&\& mkdir "$W\/bin" || no /' -e 's/&& mv "\$KIT.tmp" /\&\& chmod 600 "$KIT.tmp" &/' "$T/$j"
+    [ "$(grep -cE '^  intake "\$C"$|^  pack\) packup;; wipe\) |^  mkdir -m 700 "\$W" ' "$T/$j")" = 3 ] || { echo "開跑程式的樣子變了,換不進去"; exit 1; }
     cat "$T/$j" > "$f"; bash -n "$f"; done
 fi
 # 對照三把和自己跑的刀檔要還能用
