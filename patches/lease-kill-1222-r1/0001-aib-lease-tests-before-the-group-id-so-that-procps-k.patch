@@ -1,0 +1,30 @@
+From 0f8d22c3b160ea892e5744237565bdd8e1d955f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 06:24:19 +0000
+Subject: [PATCH] aib-lease tests: `--` before the group id, so that procps
+ kill stops this run's group and nothing else
+
+procps-ng 4.0.4 (Ubuntu 24.04) reads only the first digit of `-1234` in `kill -KILL -1234`: a group id
+that starts with 1 became kill(-1), every process it may signal.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ crates/aib-lease/tests/run.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/crates/aib-lease/tests/run.rs b/crates/aib-lease/tests/run.rs
+index 81b25f778..7ffef205a 100644
+--- a/crates/aib-lease/tests/run.rs
++++ b/crates/aib-lease/tests/run.rs
+@@ -137,7 +137,7 @@ fn capped_within(mut c: Command, cap: std::time::Duration) -> (i32, String) {
+     let group = child.id();
+     let stop = |child: &mut std::process::Child| -> ! {
+         let _ = Command::new("kill")
+-            .args(["-KILL", &format!("-{group}")])
++            .args(["-KILL", "--", &format!("-{group}")])
+             .status();
+         let _ = child.kill();
+         let _ = child.wait();
+-- 
+2.43.0
+
