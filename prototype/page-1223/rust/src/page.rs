@@ -116,6 +116,33 @@ const LINES: &[(&str, [&str; 4])] = &[
         ],
     ),
     (
+        "move-unknown",
+        [
+            "whether files changed while it ran is not known: it does not count",
+            "看不出跑的時候檔案有沒有變，不算數",
+            "実行中にファイルが変わったか不明のため無効",
+            "실행 중 파일이 바뀌었는지 알 수 없어 무효",
+        ],
+    ),
+    (
+        "since-unknown",
+        [
+            "whether files changed since is not known",
+            "看不出後來檔案有沒有改",
+            "その後ファイルが変わったか不明",
+            "그 뒤 파일이 바뀌었는지 알 수 없음",
+        ],
+    ),
+    (
+        "between",
+        [
+            "a round is about to begin or to end",
+            "有一輪正要開始或收尾",
+            "回の開始前か終了処理中",
+            "회차가 시작되거나 끝나는 중",
+        ],
+    ),
+    (
         "since",
         [
             "files changed since",
@@ -255,6 +282,9 @@ struct More {
     same: bool,
     /// ② said what it lacks: `program x`, `path x`, `text-once x`.
     lacks: Option<String>,
+    /// ② and ③ were heard when this row was written: a round may be gone on with after one of them
+    /// came or went.
+    heard: [bool; 2],
 }
 
 /// What [`history`] does not keep of a round.
@@ -331,7 +361,9 @@ impl Extra {
                 else {
                     return;
                 };
+                let heard = [PRECHECK, SHADOW].map(|p| self.taken(p));
                 let i = self.items.entry(id).or_default();
+                i.heard = heard;
                 let secs = real(o.get("seconds").and_then(Value::as_f64));
                 if matches!(state, State::Base | State::Run) {
                     if i.ended || i.began == 0 {
@@ -343,6 +375,7 @@ impl Extra {
                 i.ended = state.ended();
                 i.label = word("label").unwrap_or_default();
                 (i.at, i.secs) = (at, secs);
+                i.began = i.began.min(at);
                 i.same = o.get("would_same").and_then(Value::as_bool) == Some(true);
                 i.lacks = word("would_not_run");
             }
@@ -403,11 +436,19 @@ fn extras(dir: &Path, now: i64) -> BTreeMap<String, Extra> {
 /// Does a round run? As `ledger::running`, but without its wait: that one leaves a thread behind
 /// until the round ends, and a page may ask again and again.
 fn at_work(dir: &Path) -> bool {
-    let file = std::fs::OpenOptions::new()
-        .write(true)
-        .open(dir.join("round.lock"));
-    let tried = file.map(|f| f.try_lock());
-    matches!(tried, Ok(Err(std::fs::TryLockError::WouldBlock)))
+    let Ok(f) = std::fs::File::open(dir.join("round.lock")) else {
+        return false;
+    };
+    // shared: two that ask at once are not to take each other for a round
+    match f.try_lock_shared() {
+        Err(std::fs::TryLockError::WouldBlock) => true,
+        Ok(()) => {
+            // on Windows a file that is only closed may keep it a moment longer
+            let _ = f.unlock();
+            false
+        }
+        Err(std::fs::TryLockError::Error(_)) => false,
+    }
 }
 
 /// The record of the checks, or of the knives.
@@ -416,8 +457,8 @@ struct Side {
     kept: History,
     more: BTreeMap<String, Extra>,
     running: bool,
-    /// The project is not as it was when the newest round was last at work.
-    changed: bool,
+    /// The project is not as it was when the newest round was last at work. None: not known.
+    changed: Option<bool>,
 }
 
 /// The newest round of a side, with both of what is known of it.
@@ -434,18 +475,26 @@ impl Side {
     /// round still runs.
     fn over(&self, p: &Past) -> bool {
         let at_it = p.state == State::NoRun && p.why.as_deref() == Some("interrupted");
-        !(self.running && at_it)
+        // and of a round that was closed: the row of its end does not read
+        let shut = self.kept.newest.as_ref().is_some_and(|r| r.closed);
+        !((self.running || shut) && at_it)
     }
 
-    fn read(dir: &Path, knives: bool, now: i64, same: &dyn Fn(&Round) -> bool) -> Side {
+    fn read(dir: &Path, knives: bool, now: i64, same: &dyn Fn(&Round) -> Option<bool>) -> Side {
         // looked at before and after: it may end or begin while its rows are read
         let was = at_work(dir);
         let kept = history(dir, now);
         let running = at_work(dir) || was;
-        let changed = |r: &Round| !r.head.of_commit && !running && !same(r);
+        let changed = |r: &Round| {
+            if r.head.of_commit || running {
+                Some(false)
+            } else {
+                same(r).map(|s| !s)
+            }
+        };
         Side {
             knives,
-            changed: kept.newest.as_ref().is_some_and(changed),
+            changed: kept.newest.as_ref().map_or(Some(false), changed),
             more: extras(dir, now),
             kept,
             running,
@@ -482,6 +531,14 @@ impl Side {
         let here = text(l, "here", &[]);
         let bad = self.kept.bad_rows;
         let rows_bad = (bad > 0).then(|| text(l, "rows-bad", &[&bad.to_string()]));
+        // it holds the lock, and the newest round is over or its file still empty: the one before is
+        // not the one that runs
+        if self.running && self.kept.newest.as_ref().is_none_or(|r| r.closed) {
+            return Some(
+                json!({"name": name, "host": here, "state": text(l, "between", &[]),
+                "running": true, "done": null, "total": null, "ok": null, "look": null}),
+            );
+        }
         let Some(r) = &self.kept.newest else {
             // there is a record and it says nothing: an older round is not put in its place
             return rows_bad.map(|bad| {
@@ -521,10 +578,15 @@ impl Side {
         }];
         let moved = !r.head.of_commit && r.moved();
         if moved {
-            state.push(text(l, "it-moved", &[]));
+            // between two looks one of which could not be taken, nobody saw a change
+            let seen = |m: &[Option<_>]| matches!(m, [Some(a), Some(b)] if source(a) != source(b));
+            let seen = r.marks.windows(2).any(seen);
+            state.push(text(l, if seen { "it-moved" } else { "move-unknown" }, &[]));
         }
-        if self.changed {
-            state.push(text(l, "since", &[]));
+        match self.changed {
+            Some(false) => {}
+            Some(true) => state.push(text(l, "since", &[])),
+            None => state.push(text(l, "since-unknown", &[])),
         }
         // a row that does not read may have been a red one
         let look = (r.holes == 0).then_some(look);
@@ -538,6 +600,10 @@ impl Side {
             "running": self.running, "done": done, "total": total, "ok": ok, "look": look}),
         )
     }
+}
+
+fn source(m: &crate::tree::Mark) -> &str {
+    &m.source
 }
 
 /// What stands between two sentences on one line.
@@ -617,7 +683,7 @@ impl Newest<'_> {
     fn held(&self, plugin: &str) -> bool {
         let named = |(p, m): &&(&Past, More)| match plugin {
             PRECHECK => m.lacks.is_some(),
-            SHADOW => m.same || p.said,
+            SHADOW => m.heard[1] && (m.same || p.said),
             _ => true,
         };
         let came_out = |(p, m): &(&Past, More)| match plugin {
@@ -630,9 +696,9 @@ impl Newest<'_> {
     }
 
     fn runs(&self, l: Lang) -> Vec<Value> {
-        let shadow = self.more.taken(SHADOW);
+        let still = self.round.head.of_commit || !self.round.moved();
         let one = |(p, m): &(&Past, More)| {
-            let again = shadow && p.state == State::Bit && (m.same || p.said);
+            let again = still && m.heard[1] && p.state == State::Bit && (m.same || p.said);
             json!({"label": p.label, "secs": real(p.secs), "reused": p.state == State::Reused,
                 "can_reuse": again, "result": result(l, p, self.knives)})
         };
@@ -644,7 +710,7 @@ impl Newest<'_> {
         if !self.more.taken(PRECHECK) {
             return None;
         }
-        let ran = |p: &Past| !matches!(p.state, State::Reused | State::NoRun);
+        let ran = |p: &Past| p.state != State::Reused && real(p.secs).is_some();
         let ran = self.ended.iter().filter(|(p, _)| ran(p)).count();
         let why = |p: &Past| p.why.as_deref().is_some_and(|w| COULD_TELL.contains(&w));
         let lacked = |p: &Past| p.state == State::NoRun && why(p);
@@ -656,13 +722,15 @@ impl Newest<'_> {
         let missed = self
             .ended
             .iter()
-            .filter(|(p, m)| m.lacks.is_none() && lacked(p));
+            .filter(|(p, m)| m.heard[0] && m.lacks.is_none() && lacked(p));
         let missed: Vec<_> = missed.collect();
         let right = told.iter().filter(|(p, m)| for_want(p, m)).count();
         // that it did not pass, or hung, says neither
         let wrong = told.iter().filter(|(p, _)| p.state == State::Bit).count();
-        let span = |(p, m): &&(&Past, More)| (m.began, p.at_ms);
-        let wasted = covered(missed.iter().map(span).collect());
+        // no longer than it says it took: the clock may have been set, and what a knife waits for
+        // before its turn is no fault of its own
+        let span = |(p, _): &&(&Past, More)| Some((p.at_ms - ms(real(p.secs)?), p.at_ms));
+        let wasted = covered(missed.iter().filter_map(span).collect());
         let mut order: Vec<i64> = self.ended.iter().map(|(_, m)| m.began).collect();
         order.sort_unstable();
         let row = |p: &Past, m: &More| {
@@ -727,7 +795,7 @@ fn secs_of(ms: i64) -> f64 {
 }
 
 /// How often ③'s word was held against what happened, as [`crate::trust`] counts it.
-fn right(h: &History) -> Value {
+fn right(h: &History) -> Option<Value> {
     let (mut right, mut wrong) = (0, 0);
     for s in &h.shown {
         match s {
@@ -737,7 +805,7 @@ fn right(h: &History) -> Value {
             Shown::Gap => break,
         }
     }
-    json!({"checked": right + wrong, "right": right})
+    (right + wrong > 0).then(|| json!({"checked": right + wrong, "right": right}))
 }
 
 /// `dir`: our folder of the project at `root`. `on`: the plugins that are installed and on now; the
@@ -745,8 +813,9 @@ fn right(h: &History) -> Value {
 pub fn page(dir: &Path, root: &Path, on: &BTreeSet<&str>, now: i64, l: Lang) -> Value {
     let mark = std::cell::OnceCell::new();
     let same = |r: &Round| {
-        let last = r.marks.last().and_then(Option::as_ref);
-        last.is_some() && last == mark.get_or_init(|| crate::tree::mark(root)).as_ref()
+        let last = r.marks.last().and_then(Option::as_ref)?;
+        let here = mark.get_or_init(|| crate::tree::mark(root)).as_ref()?;
+        Some(last == here)
     };
     let sides = [(dir.to_owned(), false), (dir.join("knives"), true)];
     let sides = sides.map(|(dir, knives)| Side::read(&dir, knives, now, &same));
@@ -771,11 +840,19 @@ pub fn page(dir: &Path, root: &Path, on: &BTreeSet<&str>, now: i64, l: Lang) -> 
     newest_first.sort_by_key(|x| std::cmp::Reverse(x.at));
     let mut items = Vec::new();
     for x in newest_first {
+        let mut some: Vec<&More> = x.items.values().collect();
+        some.retain(|i| i.ended && i.secs.is_some());
         // whole rounds only: half of one would make its time look short
-        if items.len() + x.items.len() > ITEMS && !items.is_empty() {
+        if items.len() + some.len() > ITEMS && !items.is_empty() {
             break;
         }
-        for i in x.items.values().filter(|i| i.ended && i.secs.is_some()) {
+        // of one that is too long by itself, those that took longest
+        some.sort_by(|a, b| {
+            b.secs
+                .partial_cmp(&a.secs)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        for i in some.into_iter().take(ITEMS) {
             items.push(json!({"label": i.label, "round": x.at, "plugin": "shadow",
                 "from_ms": i.began, "to_ms": i.at, "saved": null, "spent": i.secs, "count": 1}));
         }
@@ -798,8 +875,8 @@ pub fn page(dir: &Path, root: &Path, on: &BTreeSet<&str>, now: i64, l: Lang) -> 
         "days": [], "items": items,
         "round": new.map(|n| json!({"name": n.more.at,
             "kind": if n.knives { "knife" } else { "test" },
-            "reuse": n.ended.iter().any(|(p, _)| p.state == State::Reused), "runs": n.runs(l)})),
-        "shadow": heard.then(|| right(&checks.kept)),
+            "total": n.round.head.count, "reuse": n.ended.iter().any(|(p, _)| p.state == State::Reused), "runs": n.runs(l)})),
+        "shadow": heard.then(|| right(&checks.kept)).flatten(),
         "hosts_round": new.map(|n| {
             let now = n.ended.iter().filter(|(p, _)| p.at_ms >= n.more.from);
             let runs = now.map(|(p, _)| json!({"end_ms": p.at_ms, "secs": real(p.secs)}));
@@ -1207,11 +1284,9 @@ mod tests {
             (&json!(2), &json!(300.0)),
             "{pc}"
         );
-        assert_eq!(
-            pc["list"][1]["rows"][0]["before"],
-            json!("10 s"),
-            "reason: days {pc}"
-        );
+        for m in pc["list"].as_array().unwrap() {
+            assert_eq!(m["rows"][0]["before"], json!("10 s"), "reason: days {pc}");
+        }
         assert_eq!(p["round"]["kind"], json!("knife"));
         let drawn = p["hosts_round"]["hosts"][0]["runs"]
             .as_array()
@@ -1373,6 +1448,185 @@ mod tests {
         assert!(
             says(&p["now"][0]["state"]).contains("no proof"),
             "reason: looks_ready"
+        );
+    }
+
+    #[test]
+    fn two_that_ask_at_once_do_not_take_each_other_for_a_round() {
+        let d = tempfile::tempdir().unwrap();
+        drop(crate::ledger::lock(d.path()).unwrap());
+        let seen = std::thread::scope(|s| {
+            let ask = || (0..500).filter(|_| at_work(d.path())).count();
+            let all: Vec<_> = (0..4).map(|_| s.spawn(ask)).collect();
+            all.into_iter().map(|t| t.join().unwrap()).sum::<usize>()
+        });
+        assert_eq!(seen, 0, "reason: asking_looks_like_running");
+    }
+
+    #[test]
+    fn what_nobody_could_look_at_is_not_said_to_have_changed() {
+        let d = tempfile::tempdir().unwrap();
+        let r = Rows::new(T0, 1).row(mark("s")).row(heard(TAKEN));
+        let r = r.row(state("a", "bit", json!({"would_same": true})));
+        let r = r
+            .row(json!({"ev": "mark", "source": null}))
+            .row(json!({"ev": "close"}));
+        r.put(d.path());
+        let p = at(d.path());
+        let s = says(&p["now"][0]["state"]);
+        assert!(
+            s.contains("while it ran is not known"),
+            "reason: seen_to_move {s}"
+        );
+        assert!(
+            s.contains("since is not known"),
+            "reason: seen_to_change {s}"
+        );
+        assert!(!s.contains("no proof"), "{s}");
+        assert_eq!(
+            p["round"]["runs"][0]["can_reuse"],
+            json!(false),
+            "reason: of_a_round_that_moved"
+        );
+    }
+
+    #[test]
+    fn while_a_round_begins_or_ends_the_one_before_is_not_said_to_run() {
+        let d = tempfile::tempdir().unwrap();
+        let r = Rows::new(T0, 1).row(mark("s")).row(heard(TAKEN));
+        let r = r.row(state("a", "miss", json!({}))).row(mark("s"));
+        r.row(json!({"ev": "close"})).put(d.path());
+        let held = crate::ledger::lock(d.path()).unwrap();
+        let between = |why: &str| {
+            let now = &at(d.path())["now"][0];
+            assert!(
+                says(&now["state"]).contains("about to begin"),
+                "reason: {why} {now}"
+            );
+            assert_eq!(
+                (&now["done"], &now["look"]),
+                (&Value::Null, &Value::Null),
+                "reason: {why}"
+            );
+        };
+        between("the_one_before_runs");
+        std::fs::write(
+            d.path().join(format!("rounds/{:015}-9.jsonl", T0 + 9000)),
+            "",
+        )
+        .unwrap();
+        between("a_file_just_made_is_damaged");
+        drop(held);
+    }
+
+    #[test]
+    fn a_plugin_that_came_later_gets_nothing_of_what_was_before_it() {
+        let d = tempfile::tempdir().unwrap();
+        let none = ["taken", "not-installed", "not-installed", "taken"];
+        let r = Rows::new(T0, 3).row(mark("s")).row(heard(none));
+        let r = r.row(state("a", "norun", json!({"why": "tool-not-installed"})));
+        let r = r
+            .row(state("b", "bit", says_same(json!({}))))
+            .row(mark("s"));
+        r.row(json!({"ev": "go-on"}))
+            .row(heard(TAKEN))
+            .put(d.path());
+        let p = at(d.path());
+        let missed = (&p["precheck"]["missed"], &p["precheck"]["missed_wasted"]);
+        assert_eq!(
+            missed,
+            (&json!(0), &Value::Null),
+            "reason: blamed_for_what_was_before"
+        );
+        assert_eq!(
+            p["round"]["runs"][1]["can_reuse"],
+            json!(false),
+            "reason: praised_for_it"
+        );
+        // one of three had no turn, and the page can say so
+        let r = &p["round"];
+        assert_eq!(
+            (&r["total"], r["runs"].as_array().unwrap().len()),
+            (&json!(3), 2)
+        );
+    }
+
+    #[test]
+    fn a_clock_that_was_set_and_a_knife_that_waited_waste_nothing() {
+        let d = tempfile::tempdir().unwrap();
+        let run = |id: &str, s: &str| state(id, s, json!({"seconds": null}));
+        let mut late = state("a", "norun", json!({"why": "not-started", "seconds": 2.0}));
+        late["ms"] = json!(86_400_000);
+        let r = Rows::new(T0, 2)
+            .row(mark("s"))
+            .row(heard(TAKEN))
+            .row(run("a", "run"))
+            .row(late);
+        // its own text was not there; the 600 s before it were those of the check without a change
+        let mut anchor = state("b", "norun", json!({"why": "anchor", "seconds": null}));
+        anchor["ms"] = json!(87_100_000);
+        let r = r
+            .row(run("b", "base"))
+            .row(anchor)
+            .row(mark("s"))
+            .row(json!({"ev": "close"}));
+        r.put(d.path());
+        let p = &at(d.path())["precheck"];
+        assert_eq!(
+            (&p["missed"], &p["missed_wasted"]),
+            (&json!(2), &json!(2.0)),
+            "reason: a_day {p}"
+        );
+        assert_eq!(p["ran"], json!(1));
+        // set back while it ran: it did not end before it began
+        let d = tempfile::tempdir().unwrap();
+        let mut back = state("a", "bit", json!({}));
+        back["ms"] = json!(-50_000);
+        let r = Rows::new(T0, 1)
+            .row(mark("s"))
+            .row(run("a", "run"))
+            .row(back);
+        r.put(d.path());
+        let i = &at(d.path())["items"][0];
+        assert!(
+            i["from_ms"].as_i64() <= i["to_ms"].as_i64(),
+            "reason: ends_before_it_begins {i}"
+        );
+    }
+
+    #[test]
+    fn an_end_that_does_not_read_is_not_taken_for_a_break_and_the_list_has_a_limit() {
+        let d = tempfile::tempdir().unwrap();
+        let r = Rows::new(T0, 1).row(mark("s")).row(heard(TAKEN));
+        let mut r = r.row(state("a", "run", json!({"seconds": null})));
+        r.0.push("{".into());
+        r.row(mark("s")).row(json!({"ev": "close"})).put(d.path());
+        let p = at(d.path());
+        assert!(
+            says(&p["now"][0]["state"]).starts_with("finished, but how 1"),
+            "{}",
+            p["now"]
+        );
+        assert_eq!(
+            p["round"]["runs"],
+            json!([]),
+            "reason: said_to_be_broken_off"
+        );
+        let d = tempfile::tempdir().unwrap();
+        let mut r = Rows::new(T0, 1).row(mark("s"));
+        for n in 0..=ITEMS {
+            r = r.row(state(
+                &format!("i{n}"),
+                "bit",
+                json!({"seconds": n, "ms": n}),
+            ));
+        }
+        r.put(d.path());
+        let items = at(d.path())["items"].as_array().unwrap().clone();
+        assert_eq!(
+            (items.len(), &items[0]["spent"]),
+            (ITEMS, &json!(5000.0)),
+            "reason: no_limit"
         );
     }
 

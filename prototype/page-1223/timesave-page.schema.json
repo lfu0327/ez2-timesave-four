@@ -308,6 +308,13 @@
      ],
      "description": "test 寫「項、過了」,knife 寫「把、抓到」"
     },
+    "total": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "這一輪一共幾項。比 runs 多 = 有幾項還沒輪到"
+    },
     "reuse": {
      "type": [
       "boolean",

@@ -29,8 +29,8 @@ pg 'new.filter(|n| n.more.taken(GRADE))' \
    'new' \
    what_would_be_saved_is_held_against_the_projects_own_command
 # TP06 one that failed can be reused
-pg 'shadow && p.state == State::Bit && (m.same' \
-   'shadow && (m.same' \
+pg 'm.heard[1] && p.state == State::Bit && (m.same' \
+   'm.heard[1] && (m.same' \
    an_everyday_round_that_passed_is_said_to_be_no_proof_and_saves_nothing
 # TP07 one nobody is sure of needs no look
 pg 's.red() || s == State::Unsure);' \
@@ -57,8 +57,8 @@ pg 'return rows_bad.map(|bad| {' \
    'return rows_bad.filter(|_| false).map(|bad| {' \
    a_newest_round_that_does_not_read_is_not_covered_up_by_the_one_before
 # TP13 what a round is at is red
-pg '!(self.running && at_it)' \
-   '!at_it || self.running' \
+pg '((self.running || shut) && at_it)' \
+   '(shut && at_it)' \
    what_a_round_is_at_is_not_broken_off_while_it_runs
 # TP14 the third has a score though it is not there
 pg 'heard.then(|| right(&checks.kept))' \
@@ -128,3 +128,47 @@ pg '.all(|x| x.taken(SHADOW))' \
 pg '&& why != "anchor"' \
    '' \
    what_was_said_to_be_missing_is_right_only_if_it_did_not_run_for_want_of_it
+# TP31 asking takes the lock for itself
+pg 'f.try_lock_shared()' \
+   'f.try_lock()' \
+   two_that_ask_at_once_do_not_take_each_other_for_a_round
+# TP32 not known is said to have changed
+pg 'None => state.push(text(l, "since-unknown", &[])),' \
+   'None => state.push(text(l, "since", &[])),' \
+   what_nobody_could_look_at_is_not_said_to_have_changed
+# TP33 a look that failed is a change
+pg 'if seen { "it-moved" } else { "move-unknown" }' \
+   'if seen || true { "it-moved" } else { "move-unknown" }' \
+   what_nobody_could_look_at_is_not_said_to_have_changed
+# TP34 of a round that moved something can be reused
+pg 'let again = still && m.heard[1]' \
+   'let again = m.heard[1]' \
+   what_nobody_could_look_at_is_not_said_to_have_changed
+# TP35 the round before is said to run
+pg '.is_none_or(|r| r.closed)' \
+   '.is_none_or(|_| false)' \
+   while_a_round_begins_or_ends_the_one_before_is_not_said_to_run
+# TP36 a plugin is praised for what was before it
+pg 'let again = still && m.heard[1]' \
+   'let again = still' \
+   a_plugin_that_came_later_gets_nothing_of_what_was_before_it
+# TP37 a plugin is blamed for what was before it
+pg 'm.heard[0] && m.lacks.is_none()' \
+   'm.lacks.is_none()' \
+   a_plugin_that_came_later_gets_nothing_of_what_was_before_it
+# TP38 a set clock is wasted time
+pg 'p.at_ms - ms(real(p.secs)?), p.at_ms' \
+   'p.at_ms - ms(real(p.secs)?) - 1000, p.at_ms' \
+   a_clock_that_was_set_and_a_knife_that_waited_waste_nothing
+# TP39 it ends before it began
+pg 'i.began = i.began.min(at);' \
+   '' \
+   a_clock_that_was_set_and_a_knife_that_waited_waste_nothing
+# TP40 a lost end is a break
+pg '(self.running || shut) && at_it' \
+   'self.running && at_it' \
+   an_end_that_does_not_read_is_not_taken_for_a_break_and_the_list_has_a_limit
+# TP41 the list has no limit
+pg 'some.into_iter().take(ITEMS)' \
+   'some.into_iter()' \
+   an_end_that_does_not_read_is_not_taken_for_a_break_and_the_list_has_a_limit

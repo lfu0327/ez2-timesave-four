@@ -3,9 +3,9 @@
  "detail": null,
  "grade": {
   "items": [],
-  "round": 1797961026253,
+  "round": 1797963559664,
   "sooner": null,
-  "total": 3
+  "total": 5
  },
  "hosts": null,
  "hosts_round": {
@@ -14,527 +14,315 @@
     "name": "這台",
     "runs": [
      {
-      "end_ms": 1797961026616,
-      "secs": 0.283684148
+      "end_ms": 1797963559908,
+      "secs": 0.181835261
      },
      {
-      "end_ms": 1797961026904,
-      "secs": 0.22272622
+      "end_ms": 1797963560220,
+      "secs": 0.282785039
      },
      {
-      "end_ms": 1797961028857,
-      "secs": 1.87998113
+      "end_ms": 1797963560522,
+      "secs": 0.142
+     },
+     {
+      "end_ms": 1797963560715,
+      "secs": 0.142
+     },
+     {
+      "end_ms": 1797963560906,
+      "secs": 0.141
      }
     ]
    }
   ],
-  "name": 1797961026253
+  "name": 1797963559664
  },
  "items": [
   {
    "count": 1,
-   "from_ms": 1797961026680,
-   "label": "npm run build",
-   "plugin": "shadow",
-   "round": 1797961026253,
-   "saved": null,
-   "spent": 0.22272622,
-   "to_ms": 1797961026904
-  },
-  {
-   "count": 1,
-   "from_ms": 1797961026976,
+   "from_ms": 1797963559937,
    "label": "npm run test",
    "plugin": "shadow",
-   "round": 1797961026253,
+   "round": 1797963559664,
    "saved": null,
-   "spent": 1.87998113,
-   "to_ms": 1797961028857
+   "spent": 0.282785039,
+   "to_ms": 1797963560220
   },
   {
    "count": 1,
-   "from_ms": 1797961026319,
-   "label": "npm run typecheck",
-   "plugin": "shadow",
-   "round": 1797961026253,
-   "saved": null,
-   "spent": 0.283684148,
-   "to_ms": 1797961026616
-  },
-  {
-   "count": 1,
-   "from_ms": 1797961020547,
+   "from_ms": 1797963559725,
    "label": "npm run build",
    "plugin": "shadow",
-   "round": 1797961019841,
+   "round": 1797963559664,
    "saved": null,
-   "spent": 0.202139796,
-   "to_ms": 1797961020750
+   "spent": 0.181835261,
+   "to_ms": 1797963559908
   },
   {
    "count": 1,
-   "from_ms": 1797961024066,
-   "label": "slow.test.js",
-   "plugin": "shadow",
-   "round": 1797961019841,
-   "saved": null,
-   "spent": 1.656,
-   "to_ms": 1797961025797
-  },
-  {
-   "count": 1,
-   "from_ms": 1797961022785,
+   "from_ms": 1797963560250,
    "label": "min.test.js",
    "plugin": "shadow",
-   "round": 1797961019841,
+   "round": 1797963559664,
    "saved": null,
-   "spent": 0.324,
-   "to_ms": 1797961023311
+   "spent": 0.142,
+   "to_ms": 1797963560522
   },
   {
    "count": 1,
-   "from_ms": 1797961020812,
-   "label": "npm run test",
-   "plugin": "shadow",
-   "round": 1797961019841,
-   "saved": null,
-   "spent": 1.883335328,
-   "to_ms": 1797961022696
-  },
-  {
-   "count": 1,
-   "from_ms": 1797961019908,
-   "label": "npm run typecheck",
-   "plugin": "shadow",
-   "round": 1797961019841,
-   "saved": null,
-   "spent": 0.566005816,
-   "to_ms": 1797961020486
-  },
-  {
-   "count": 1,
-   "from_ms": 1797961023313,
+   "from_ms": 1797963560524,
    "label": "tax.test.js",
    "plugin": "shadow",
-   "round": 1797961019841,
+   "round": 1797963559664,
    "saved": null,
-   "spent": 0.304,
-   "to_ms": 1797961023688
+   "spent": 0.142,
+   "to_ms": 1797963560715
   },
   {
    "count": 1,
-   "from_ms": 1797961023689,
+   "from_ms": 1797963560717,
    "label": "off.test.js",
    "plugin": "shadow",
-   "round": 1797961019841,
+   "round": 1797963559664,
    "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797961024064
+   "spent": 0.141,
+   "to_ms": 1797963560906
   },
   {
    "count": 1,
-   "from_ms": 1797961016556,
+   "from_ms": 1797963558266,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797963558015,
+   "saved": null,
+   "spent": 0.325841051,
+   "to_ms": 1797963558592
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963558633,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797963558015,
+   "saved": null,
+   "spent": 0.182,
+   "to_ms": 1797963558972
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963558974,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797963558015,
+   "saved": null,
+   "spent": 0.162,
+   "to_ms": 1797963559187
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963558074,
    "label": "npm run build",
    "plugin": "shadow",
-   "round": 1797961016492,
+   "round": 1797963558015,
    "saved": null,
-   "spent": 0.182388423,
-   "to_ms": 1797961016739
+   "spent": 0.161735579,
+   "to_ms": 1797963558237
   },
   {
    "count": 1,
-   "from_ms": 1797961011098,
-   "label": "npm run build",
-   "plugin": "shadow",
-   "round": 1797961011041,
-   "saved": null,
-   "spent": 0.181957199,
-   "to_ms": 1797961011281
-  },
-  {
-   "count": 1,
-   "from_ms": 1797961014379,
-   "label": "slow.test.js",
-   "plugin": "shadow",
-   "round": 1797961011041,
-   "saved": null,
-   "spent": 1.636,
-   "to_ms": 1797961016085
-  },
-  {
-   "count": 1,
-   "from_ms": 1797961014025,
+   "from_ms": 1797963559188,
    "label": "min.test.js",
    "plugin": "shadow",
-   "round": 1797961011041,
+   "round": 1797963558015,
    "saved": null,
-   "spent": 0.283,
-   "to_ms": 1797961014378
+   "spent": 0.142,
+   "to_ms": 1797963559381
   },
   {
    "count": 1,
-   "from_ms": 1797961011334,
+   "from_ms": 1797963556704,
    "label": "npm run test",
    "plugin": "shadow",
-   "round": 1797961011041,
+   "round": 1797963556454,
    "saved": null,
-   "spent": 1.797532454,
-   "to_ms": 1797961013132
+   "spent": 0.303067456,
+   "to_ms": 1797963557007
   },
   {
    "count": 1,
-   "from_ms": 1797961013649,
-   "label": "tax.test.js",
-   "plugin": "shadow",
-   "round": 1797961011041,
-   "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797961014024
-  },
-  {
-   "count": 1,
-   "from_ms": 1797961013187,
-   "label": "off.test.js",
-   "plugin": "shadow",
-   "round": 1797961011041,
-   "saved": null,
-   "spent": 0.304,
-   "to_ms": 1797961013647
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960975416,
-   "label": "npm run build",
-   "plugin": "shadow",
-   "round": 1797960975358,
-   "saved": null,
-   "spent": 0.16165395,
-   "to_ms": 1797960975578
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960978637,
-   "label": "slow.test.js",
-   "plugin": "shadow",
-   "round": 1797960975358,
-   "saved": null,
-   "spent": 1.675,
-   "to_ms": 1797960980381
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960977475,
+   "from_ms": 1797963557034,
    "label": "min.test.js",
    "plugin": "shadow",
-   "round": 1797960975358,
+   "round": 1797963556454,
    "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960977929
+   "spent": 0.162,
+   "to_ms": 1797963557331
   },
   {
    "count": 1,
-   "from_ms": 1797960975627,
-   "label": "npm run test",
-   "plugin": "shadow",
-   "round": 1797960975358,
-   "saved": null,
-   "spent": 1.796762218,
-   "to_ms": 1797960977424
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960978283,
-   "label": "tax.test.js",
-   "plugin": "shadow",
-   "round": 1797960975358,
-   "saved": null,
-   "spent": 0.283,
-   "to_ms": 1797960978635
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960977931,
-   "label": "off.test.js",
-   "plugin": "shadow",
-   "round": 1797960975358,
-   "saved": null,
-   "spent": 0.283,
-   "to_ms": 1797960978282
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960969940,
+   "from_ms": 1797963556510,
    "label": "npm run build",
    "plugin": "shadow",
-   "round": 1797960969881,
+   "round": 1797963556454,
    "saved": null,
-   "spent": 0.161720165,
-   "to_ms": 1797960970102
+   "spent": 0.161805236,
+   "to_ms": 1797963556673
   },
   {
    "count": 1,
-   "from_ms": 1797960973234,
-   "label": "slow.test.js",
+   "from_ms": 1797963557525,
+   "label": "tax.test.js",
    "plugin": "shadow",
-   "round": 1797960969881,
+   "round": 1797963556454,
    "saved": null,
-   "spent": 1.636,
-   "to_ms": 1797960974937
+   "spent": 0.142,
+   "to_ms": 1797963557717
   },
   {
    "count": 1,
-   "from_ms": 1797960972051,
+   "from_ms": 1797963557332,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797963556454,
+   "saved": null,
+   "spent": 0.142,
+   "to_ms": 1797963557524
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963555839,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797963555593,
+   "saved": null,
+   "spent": 0.303897041,
+   "to_ms": 1797963556147
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963555649,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797963555593,
+   "saved": null,
+   "spent": 0.162107187,
+   "to_ms": 1797963555812
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963554281,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797963554027,
+   "saved": null,
+   "spent": 0.326182399,
+   "to_ms": 1797963554608
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963554917,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797963554027,
+   "saved": null,
+   "spent": 0.162,
+   "to_ms": 1797963555130
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963554089,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797963554027,
+   "saved": null,
+   "spent": 0.161867106,
+   "to_ms": 1797963554252
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963554643,
    "label": "min.test.js",
    "plugin": "shadow",
-   "round": 1797960969881,
+   "round": 1797963554027,
    "saved": null,
-   "spent": 0.283,
-   "to_ms": 1797960972487
+   "spent": 0.142,
+   "to_ms": 1797963554916
   },
   {
    "count": 1,
-   "from_ms": 1797960970159,
-   "label": "npm run test",
-   "plugin": "shadow",
-   "round": 1797960969881,
-   "saved": null,
-   "spent": 1.837612155,
-   "to_ms": 1797960971997
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960972861,
-   "label": "tax.test.js",
-   "plugin": "shadow",
-   "round": 1797960969881,
-   "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960973233
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960972488,
+   "from_ms": 1797963555132,
    "label": "off.test.js",
    "plugin": "shadow",
-   "round": 1797960969881,
+   "round": 1797963554027,
    "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960972860
+   "spent": 0.142,
+   "to_ms": 1797963555321
   },
   {
    "count": 1,
-   "from_ms": 1797960964418,
+   "from_ms": 1797963551961,
    "label": "npm run build",
    "plugin": "shadow",
-   "round": 1797960964360,
+   "round": 1797963551905,
    "saved": null,
-   "spent": 0.182480029,
-   "to_ms": 1797960964602
+   "spent": 0.566050764,
+   "to_ms": 1797963552528
   },
   {
    "count": 1,
-   "from_ms": 1797960967727,
-   "label": "slow.test.js",
+   "from_ms": 1797963552554,
+   "label": "npm run test",
    "plugin": "shadow",
-   "round": 1797960964360,
+   "round": 1797963551905,
    "saved": null,
-   "spent": 1.656,
-   "to_ms": 1797960969451
+   "spent": 0.305413559,
+   "to_ms": 1797963552860
   },
   {
    "count": 1,
-   "from_ms": 1797960966526,
+   "from_ms": 1797963553294,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797963551905,
+   "saved": null,
+   "spent": 0.202,
+   "to_ms": 1797963553542
+  },
+  {
+   "count": 1,
+   "from_ms": 1797963552892,
    "label": "min.test.js",
    "plugin": "shadow",
-   "round": 1797960964360,
+   "round": 1797963551905,
    "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960966981
+   "spent": 0.142,
+   "to_ms": 1797963553293
   },
   {
    "count": 1,
-   "from_ms": 1797960964656,
-   "label": "npm run test",
-   "plugin": "shadow",
-   "round": 1797960964360,
-   "saved": null,
-   "spent": 1.817437978,
-   "to_ms": 1797960966474
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960967354,
+   "from_ms": 1797963553544,
    "label": "tax.test.js",
    "plugin": "shadow",
-   "round": 1797960964360,
+   "round": 1797963551905,
    "saved": null,
-   "spent": 0.304,
-   "to_ms": 1797960967726
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960966982,
-   "label": "off.test.js",
-   "plugin": "shadow",
-   "round": 1797960964360,
-   "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960967353
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960961839,
-   "label": "npm run build",
-   "plugin": "shadow",
-   "round": 1797960961781,
-   "saved": null,
-   "spent": 0.181841379,
-   "to_ms": 1797960962021
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960962072,
-   "label": "npm run test",
-   "plugin": "shadow",
-   "round": 1797960961781,
-   "saved": null,
-   "spent": 1.798840651,
-   "to_ms": 1797960963875
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960956309,
-   "label": "npm run build",
-   "plugin": "shadow",
-   "round": 1797960956252,
-   "saved": null,
-   "spent": 0.182084993,
-   "to_ms": 1797960956491
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960959583,
-   "label": "slow.test.js",
-   "plugin": "shadow",
-   "round": 1797960956252,
-   "saved": null,
-   "spent": 1.656,
-   "to_ms": 1797960961309
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960958400,
-   "label": "min.test.js",
-   "plugin": "shadow",
-   "round": 1797960956252,
-   "saved": null,
-   "spent": 0.283,
-   "to_ms": 1797960958836
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960956544,
-   "label": "npm run test",
-   "plugin": "shadow",
-   "round": 1797960956252,
-   "saved": null,
-   "spent": 1.7986871679999998,
-   "to_ms": 1797960958348
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960959211,
-   "label": "tax.test.js",
-   "plugin": "shadow",
-   "round": 1797960956252,
-   "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960959582
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960958838,
-   "label": "off.test.js",
-   "plugin": "shadow",
-   "round": 1797960956252,
-   "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960959210
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960950496,
-   "label": "npm run build",
-   "plugin": "shadow",
-   "round": 1797960950440,
-   "saved": null,
-   "spent": 0.404371171,
-   "to_ms": 1797960950901
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960953751,
-   "label": "slow.test.js",
-   "plugin": "shadow",
-   "round": 1797960950440,
-   "saved": null,
-   "spent": 1.656,
-   "to_ms": 1797960955475
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960952799,
-   "label": "min.test.js",
-   "plugin": "shadow",
-   "round": 1797960950440,
-   "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960953378
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960950947,
-   "label": "npm run test",
-   "plugin": "shadow",
-   "round": 1797960950440,
-   "saved": null,
-   "spent": 1.799213382,
-   "to_ms": 1797960952747
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960955477,
-   "label": "tax.test.js",
-   "plugin": "shadow",
-   "round": 1797960950440,
-   "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960955846
-  },
-  {
-   "count": 1,
-   "from_ms": 1797960953380,
-   "label": "off.test.js",
-   "plugin": "shadow",
-   "round": 1797960950440,
-   "saved": null,
-   "spent": 0.303,
-   "to_ms": 1797960953750
+   "spent": 0.142,
+   "to_ms": 1797963553731
   }
  ],
  "kind": "timesave-page",
- "last_ms": 1797961028922,
+ "last_ms": 1797963560939,
  "learn": null,
  "now": [
   {
-   "done": 3,
+   "done": 5,
    "host": "這台",
-   "look": 1,
+   "look": 0,
    "name": "平常檢查",
-   "ok": 2,
+   "ok": 5,
    "running": false,
-   "state": "跑完",
-   "total": 3
+   "state": "跑完；這次都過了，但不能當作上線前的證明",
+   "total": 5
   }
  ],
  "plugins": [
@@ -561,108 +349,68 @@
  ],
  "precheck": {
   "by_file": [],
-  "checked": 2,
-  "list": [
-   {
-    "caught": true,
-    "note": "這一版只提醒，照樣跑",
-    "result": "沒過",
-    "right": null,
-    "rows": [
-     {
-      "before": "0 秒",
-      "cost": "0.2 秒",
-      "host": "這台",
-      "kept": null,
-      "of": "3",
-      "place": "1"
-     }
-    ],
-    "title": "提醒：npm run typecheck",
-    "why": "缺 node_modules（還沒安裝套件？）"
-   },
-   {
-    "caught": true,
-    "note": "這一版只提醒，照樣跑",
-    "result": "它過了，這次說錯",
-    "right": false,
-    "rows": [
-     {
-      "before": "0.4 秒",
-      "cost": "0.2 秒",
-      "host": "這台",
-      "kept": null,
-      "of": "3",
-      "place": "2"
-     }
-    ],
-    "title": "提醒：npm run build",
-    "why": "缺 node_modules（還沒安裝套件？）"
-   },
-   {
-    "caught": true,
-    "note": "這一版只提醒，照樣跑",
-    "result": "它過了，這次說錯",
-    "right": false,
-    "rows": [
-     {
-      "before": "0.7 秒",
-      "cost": "1.8 秒",
-      "host": "這台",
-      "kept": null,
-      "of": "3",
-      "place": "3"
-     }
-    ],
-    "title": "提醒：npm run test",
-    "why": "缺 node_modules（還沒安裝套件？）"
-   }
-  ],
+  "checked": 0,
+  "list": [],
   "missed": 0,
   "missed_wasted": null,
-  "ran": 3,
+  "ran": 5,
   "right": 0,
   "rounds": [],
-  "rounds_seen": 10,
-  "warned": 3
+  "rounds_seen": 6,
+  "warned": 0
  },
  "release": null,
  "round": {
   "kind": "test",
-  "name": 1797961026253,
+  "name": 1797963559664,
   "reuse": false,
   "runs": [
-   {
-    "can_reuse": false,
-    "label": "npm run typecheck",
-    "result": "沒過",
-    "reused": false,
-    "secs": 0.283684148
-   },
    {
     "can_reuse": false,
     "label": "npm run build",
     "result": null,
     "reused": false,
-    "secs": 0.22272622
+    "secs": 0.181835261
    },
    {
     "can_reuse": false,
     "label": "npm run test",
     "result": null,
     "reused": false,
-    "secs": 1.87998113
+    "secs": 0.282785039
+   },
+   {
+    "can_reuse": false,
+    "label": "min.test.js",
+    "result": null,
+    "reused": false,
+    "secs": 0.142
+   },
+   {
+    "can_reuse": true,
+    "label": "tax.test.js",
+    "result": null,
+    "reused": false,
+    "secs": 0.142
+   },
+   {
+    "can_reuse": false,
+    "label": "off.test.js",
+    "result": null,
+    "reused": false,
+    "secs": 0.141
    }
-  ]
+  ],
+  "total": 5
  },
  "shadow": {
-  "checked": 0,
-  "right": 0
+  "checked": 2,
+  "right": 2
  },
  "totals": {
   "estimated": null,
   "steady_rounds": null,
-  "unknown_rounds": 4
+  "unknown_rounds": 3
  },
  "unreachable": [],
  "v": 1
