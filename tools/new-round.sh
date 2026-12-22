@@ -1,0 +1,32 @@
+#!/bin/bash
+# 換一個提交,重出整份刀單和兩支開跑程式。只列、只排,不跑刀、不編產品。在 Linux 雲端跑。
+#   bash tools/new-round.sh 提交40碼 分支 版號(例 28) ez2-aib的倉 引擎的aib-xtask knife-watch
+#   引擎:在 743dd662f2 上 cargo build --locked -p aib-xtask;knife-watch:在 tools/knife-watch 上 cargo build --locked
+# 寫出:lists/after-swap/{order,other,try,words}-<提交前8碼>、tools/aib<版號>-knives.sh、tools/aib<版號>-rest.sh。已經有就停,不蓋。
+set -euo pipefail
+C=$1; B=$2; V=$3; AIB=$4; X=$(realpath "$5"); K=$(realpath "$6"); cd "$(dirname "$0")/.."
+[[ $C =~ ^[0-9a-f]{40}$ && $V =~ ^[0-9]+$ && $V != 27 ]] || { echo "提交要 40 碼,版號要數字,而且不是 27"; exit 2; }
+S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
+for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
+trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"' EXIT
+git -C "$AIB" worktree add -q --detach "$T/w" "$C"
+( cd "$T/w" && "$X" knife-spec > "$T/spec.json" 2> "$T/spec.err" && "$X" knife-fleet plan --commit "$C" --hosts mac1:macos --os macos --out "$T/plan.json" > "$T/plan.out" 2>&1 ) || { tail -5 "$T"/*.err "$T"/plan.out; exit 1; }
+"$K" other --plan "$T/plan.json" --spec "$T/spec.json" --old $L/other-$O.tsv --out $L/other-$S.tsv
+"$K" cut --plan "$T/plan.json" --old $L/order-$O.tsv --other $L/other-$S.tsv --out $L/order-$S.tsv
+grep -Ff <(cut -f2 $L/order-$S.tsv) $L/try-$O.tsv > $L/try-$S.tsv || true
+echo "先試的 20 把還在 $(wc -l < $L/try-$S.tsv) 把,少的要人補"
+cat > $L/words-$S.txt <<W
+這一輪(preview.$V,$S)的例外、公告和擋不到的事:還沒有人寫。開跑以前要寫好。
+W
+for j in knives rest; do
+  sed -e "s/68167a1f2823292ea7acaaa8d7278bca0df49e15/$C/g" -e "s#claude/relay-auto-continue-1222-final#$B#g" -e "s/$O/$S/g" \
+    -e "s/aib27k/aib${V}k/g; s/aib27r/aib${V}r/g; s/aib27-knives/aib$V-knives/g; s/aib27-rest/aib$V-rest/g; s/--owner aib27/--owner aib$V/; s/preview\.27/preview.$V/g; s/^# 維護者這次的例外.*/# 這一輪的例外和條件看 lists\/after-swap\/words-$S.txt/" \
+    -e "s#--hook \"\$W/knives.sh\"#--words \"\$W/ts/lists/after-swap/words-$S.txt\" &#" tools/aib27-$j.sh > tools/aib$V-$j.sh
+  bash -n tools/aib$V-$j.sh
+done
+# 對照三把和自己跑的刀檔要還能用
+for f in $L/controls/*.sh; do t=$(sed -n "s/^python3 -I scripts\/knife.py [^ ]* \$'\(.*\)' \$'.*' --expect-fail.*/\1/p" "$f"); p=$(sed -n 's/^python3 -I scripts\/knife.py \([^ ]*\) .*/\1/p' "$f")
+  n=$(grep -cF -- "$t" "$T/w/$p" || true); echo "對照 $(basename "$f"):要改的字在 $n 行(要 1)"; done
+for f in scripts/release/mainline-green-knives.sh scripts/knives-errorcode.sh scripts/check-win-job-knives.sh; do
+  git -C "$AIB" diff --quiet 68167a1f2823292ea7acaaa8d7278bca0df49e15 "$C" -- "$f" && echo "$f 沒變" || echo "$f 變了:把數要重數(knife-watch 的 SCRIPTS)"; done
+echo "好了。還沒做:寫 words-$S.txt、看上面「新的」分類、請一席審、推上 git、換執行單的提交和 sha256"

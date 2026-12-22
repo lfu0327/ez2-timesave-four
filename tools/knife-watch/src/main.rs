@@ -40,10 +40,11 @@ fn main() {
         Some("same") if a.len() == 3 => same(&a[1], &a[2]),
         Some("total") if a.len() >= 3 => total(&a[1], &a[2..]),
         Some("cut") => cut::cut(&a[1..]),
+        Some("other") => cut::other(&a[1..]),
         Some("go") => go::go(&a[1..]),
         Some("status") => go::status(&a[1..]),
         Some("rest") => rest::rest(&a[1..]),
-        _ => Err("用法看檔頭:run / same / total / cut / go / status / rest".into()),
+        _ => Err("用法看檔頭:run / same / total / cut / other / go / status / rest".into()),
     };
     std::process::exit(r.unwrap_or_else(|e| {
         eprintln!("STOP {e}");

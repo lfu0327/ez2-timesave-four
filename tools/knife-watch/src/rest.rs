@@ -496,6 +496,7 @@ pub fn rest(a: &[String]) -> R<i32> {
             "--controls",
             "--out",
             "--hook",
+            "--words",
         ],
     )?;
     let need = |k: &str| o.get(k).copied().ok_or(format!("少 {k}"));
@@ -566,6 +567,7 @@ pub fn rest(a: &[String]) -> R<i32> {
         lane: 1,
         f01: "這一輪不看這個".into(),
         plan: V::Null,
+        words: crate::go::words(&o)?,
     };
     g.say(&format!("引擎不排的刀開始:{} 把", ks.len()));
     let r = g.all_rest(&ks);

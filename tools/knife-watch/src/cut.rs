@@ -334,6 +334,74 @@ pub fn cut(a: &[String]) -> R<i32> {
     Ok(0)
 }
 
+/// 換了提交:引擎不排的那份名單。舊名單上還在的照舊分類;新的先猜一個,印出來給人看。
+///
+///   knife-watch other --plan 計畫.json --spec knife-spec印的.json --old 舊名單.tsv --out 新名單.tsv
+pub fn other(a: &[String]) -> R<i32> {
+    let o = crate::go::opts(a, &["--plan", "--spec", "--old", "--out"])?;
+    let need = |k: &str| o.get(k).map(Path::new).ok_or(format!("少 {k}"));
+    let plan = parse(&read(need("--plan")?)?)?;
+    let spec = parse(&read(need("--spec")?)?)?;
+    let V::Arr(ks) = spec.get("knives") else {
+        return Err("knife-spec 印的看不懂".into());
+    };
+    let old = read(need("--old")?)?;
+    let (mut was, mut own) = (BTreeMap::new(), String::new());
+    for l in old.lines() {
+        match l.split_once('\t').ok_or("舊名單看不懂")? {
+            ("-", _) => own += &format!("{l}\n"), // 自己跑的刀檔沒有編號,照抄
+            (k, w) => {
+                was.insert(k, w);
+            }
+        }
+    }
+    let (mut out, mut new, mut left) = (own, Vec::new(), was.clone());
+    let mut all = BTreeSet::new();
+    for k in ks {
+        let id = k.get("name").str().ok_or("knife-spec 有一把少編號")?;
+        all.insert(id);
+        let glued = k.get("cmd").strs().iter().any(|w| w.contains(' '));
+        if plan.get("knives").get(id) != &V::Null && !glued && !was.contains_key(id) {
+            continue; // 引擎會跑
+        }
+        let guess = if glued {
+            "aib-knife整份刀檔"
+        } else {
+            "aib-knife--spec"
+        };
+        let w = left.remove(id).unwrap_or_else(|| {
+            new.push(format!(
+                "{id}\t{guess}\t{}",
+                k.get("file").str().unwrap_or("?")
+            ));
+            guess
+        });
+        out += &format!("{id}\t{w}\n");
+    }
+    let V::Obj(p) = plan.get("knives") else {
+        return Err("計畫看不懂".into());
+    };
+    if let Some(k) = p.keys().find(|k| !all.contains(k.as_str())) {
+        return Err(format!("計畫裡的 {k} 不在 knife-spec 裡"));
+    }
+    let f = need("--out")?;
+    if f.exists() {
+        return Err(format!("{} 已經有,不蓋", f.display()));
+    }
+    fs::write(f, &out).map_err(|e| format!("{}:{e}", f.display()))?;
+    println!(
+        "全部有編號的 {} 把;引擎不排的 {} 行(舊的沒了 {},新的 {})",
+        all.len(),
+        out.lines().count(),
+        left.len(),
+        new.len()
+    );
+    for l in &new {
+        println!("新的,要人看分類對不對\t{l}");
+    }
+    Ok(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

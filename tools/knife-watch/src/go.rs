@@ -27,7 +27,7 @@ const PAGE_CHUNK: usize = 12;
 const TRIES: usize = 4;
 /// 有人在用這台,最多等多久。
 const BUSY_MAX: u64 = 6 * 3600;
-/// 這一輪一定要寫在每張收據上的話。
+/// 27 這一輪一定要寫在每張收據上的話。別輪用 `--words 檔`。
 const WORDS: &str = "維護者這次的例外(Andy 12-23 00:17「可以,換版後再跑」),安全席不同意。\n\
 這個提交的 cargo-audit 是紅的:fips204 0.5.0,RUSTSEC-2026-0682(中 6.5)、RUSTSEC-2026-0707(低 3.7),aib-login-ticket 用到;處理方式由負責的人寫。\n\
 擋不到:換家目錄擋不到鑰匙圈和 launchctl。\n";
@@ -41,6 +41,7 @@ pub struct Go {
     pub hook: PathBuf,
     pub f01: String,
     pub plan: V,
+    pub words: String,
 }
 
 pub fn opts<'a>(a: &'a [String], known: &[&str]) -> R<BTreeMap<&'a str, &'a str>> {
@@ -610,7 +611,7 @@ impl Go {
                 sha(&s.join("ledger.jsonl"))?
             );
         }
-        t += WORDS;
+        t += &self.words;
         fs::write(d.join("receipt.txt"), t).map_err(|e| e.to_string())
     }
 
@@ -1359,6 +1360,17 @@ pub fn sha(p: &Path) -> R<String> {
     Err(format!("{}:量不出雜湊", p.display()))
 }
 
+/// 每張收據最後的話。
+pub fn words(o: &BTreeMap<&str, &str>) -> R<String> {
+    let t = o
+        .get("--words")
+        .map_or(Ok(WORDS.into()), |f| read(Path::new(f)))?;
+    if t.contains("還沒有人寫") || t.trim().is_empty() {
+        return Err("收據最後的話還沒寫(--words 那個檔):這一輪的例外、公告、擋不到的事".into());
+    }
+    Ok(t)
+}
+
 pub fn go(a: &[String]) -> R<i32> {
     let o = opts(
         a,
@@ -1374,6 +1386,7 @@ pub fn go(a: &[String]) -> R<i32> {
             "--out",
             "--hook",
             "--f01",
+            "--words",
         ],
     )?;
     let need = |k: &str| o.get(k).copied().ok_or(format!("少 {k}"));
@@ -1458,6 +1471,7 @@ pub fn go(a: &[String]) -> R<i32> {
         lane,
         f01,
         plan: v,
+        words: words(&o)?,
     };
     g.say(&format!("第 {lane} 台開始(單子 {} 把)", g.order.count()));
     let r = g.all();
