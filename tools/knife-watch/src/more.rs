@@ -6,7 +6,7 @@
 //! (2) 只咬到一次、而那個指令的基準曾經紅過的,再跑一次:那支測試可能會自己紅。
 //! 頁面刀不能用 `rest` 跑,只數出來。要人看的(沒咬到、紅在別處、跑完一趟還是沒跑成)不列:那不是補跑。
 use crate::cut::{page_batch, Order};
-use crate::go::{first, subs, tail, valid};
+use crate::go::{first, subs, table, tail, valid};
 use crate::json::{parse, V};
 use crate::rules::{at_night, read_plan, Knife};
 use crate::{read, R};
@@ -19,6 +19,8 @@ use std::path::Path;
 pub struct Reds {
     pub cmd: BTreeMap<String, Vec<String>>,
     pub red: BTreeSet<Vec<String>>,
+    /// 在頁面批裡算數的
+    pub paged: BTreeSet<String>,
     /// 印過基準紅、卻不知道是哪個指令的
     pub lost: BTreeSet<String>,
 }
@@ -36,6 +38,13 @@ impl Reds {
     }
     /// 讀一個 run 夾裡每一趟印的字。對照刀和先試的不算。
     pub fn read(&mut self, d: &Path) -> R<()> {
+        let page = |b: &str| page_batch(b) || b.starts_with("LATE-P");
+        self.paged.extend(
+            table(&d.join("valid.tsv"))?
+                .into_iter()
+                .filter(|r| r.get(1).is_some_and(|b| page(b)))
+                .filter_map(|r| r.into_iter().next()),
+        );
         for p in subs(&d.join("passes")) {
             if tail(&p).contains("control") || tail(&p).contains("probe") {
                 continue;
@@ -69,16 +78,31 @@ impl Reds {
         }
         Ok(())
     }
-    /// 這把的指令紅過嗎。頁面的分開:它有批尾那次基準,忙時也會自己紅,不用 `rest` 補。
+    /// 這把的指令紅過、又不是在頁面批裡算數的:要在另一個夾再咬到一次。
+    /// 頁面批前後各有一次基準,忙時也會自己紅,那種不另外補。
     pub fn once_red(&self, k: &str) -> bool {
-        self.cmd
-            .get(k)
-            .is_some_and(|c| self.red.contains(c) && !at_night(c))
+        self.cmd.get(k).is_some_and(|c| self.red.contains(c)) && !self.paged.contains(k)
     }
     pub fn page_red(&self, k: &str) -> bool {
-        self.cmd
-            .get(k)
-            .is_some_and(|c| self.red.contains(c) && at_night(c))
+        self.cmd.get(k).is_some_and(|c| self.red.contains(c)) && self.paged.contains(k)
+    }
+}
+
+/// 同一次跑給兩次(同一個夾,或同一台打包兩次),會被當成兩個夾各咬到一次:認出來就不收。
+#[derive(Default)]
+pub struct Runs(BTreeSet<String>);
+impl Runs {
+    pub fn add(&mut self, d: &Path) -> R<()> {
+        let head = read(&d.join("progress.txt"))?;
+        let head = head.lines().next().unwrap_or("");
+        let one = subs(&d.join("passes"));
+        let one = one.first().map_or(String::new(), |p| {
+            read(&p.join("receipt.txt")).unwrap_or_default()
+        });
+        if !self.0.insert(format!("{head}\n{one}")) {
+            return Err(format!("{} 和前面給過的是同一次跑", d.display()));
+        }
+        Ok(())
     }
 }
 
@@ -102,11 +126,20 @@ pub fn more(a: &[String]) -> R<i32> {
     let plan = read_plan(&read(need("--plan")?)?)?;
     let mut ok: BTreeMap<String, usize> = BTreeMap::new();
     let (mut parked, mut also) = (BTreeSet::new(), BTreeSet::new());
-    let mut red = Reds::new(Some(&plan));
+    if let Some(k) = order
+        .batches
+        .iter()
+        .flat_map(|b| &b.1)
+        .find(|k| !plan.contains_key(*k))
+    {
+        return Err(format!("計畫裡沒有 {k}:計畫和單子不是同一個提交的"));
+    }
+    let (mut red, mut runs) = (Reds::new(Some(&plan)), Runs::default());
     for d in &dirs {
         if !d.join("same.txt").exists() {
             return Err(format!("{} 不是大跑的 run 夾", d.display()));
         }
+        runs.add(d)?;
         for k in valid(d)? {
             *ok.entry(k).or_default() += 1;
         }
@@ -126,7 +159,7 @@ pub fn more(a: &[String]) -> R<i32> {
     if also.is_empty() {
         println!("注意:沒有給 789 把那支的夾,它那邊的基準紅過沒有看");
     }
-    let (t, n) = pick(&order, &also, &ok, &parked, &red);
+    let (t, n, left) = pick(&order, &also, &ok, &parked, &red);
     let out = need("--out")?;
     if out.exists() {
         return Err(format!("{} 已經有,不蓋", out.display()));
@@ -141,6 +174,9 @@ pub fn more(a: &[String]) -> R<i32> {
         n[3],
         parked.len()
     );
+    for k in &left {
+        println!("rest 跑不了、要人排的\t{k}");
+    }
     for c in &red.red {
         println!("基準紅過\t{}", c.join(" "));
     }
@@ -154,8 +190,8 @@ fn pick(
     ok: &BTreeMap<String, usize>,
     parked: &BTreeSet<String>,
     red: &Reds,
-) -> (String, [usize; 4]) {
-    let (mut t, mut n) = (String::new(), [0; 4]);
+) -> (String, [usize; 4], Vec<String>) {
+    let (mut t, mut n, mut left) = (String::new(), [0; 4], Vec::new());
     let mut seen = BTreeSet::new();
     let big = order
         .batches
@@ -165,20 +201,23 @@ fn pick(
         if parked.contains(k) || !seen.insert(k) {
             continue;
         }
-        let page = page || red.cmd.get(k).is_some_and(|c| at_night(c));
+        let night = red.cmd.get(k).is_some_and(|c| at_night(c));
         let i = match ok.get(k) {
             None => 0,
             Some(1) if red.once_red(k) || red.page_red(k) => 1,
             Some(_) => continue,
         };
-        if page {
+        if page || night {
             n[i + 2] += 1;
+            if !page {
+                left.push(k.clone()); // 頁面那支測試檔的,卻不在頁面批:少數幾把,逐把說
+            }
         } else {
             n[i] += 1;
             t += &format!("{k}\taib-knife--spec\n");
         }
     }
-    (t, n)
+    (t, n, left)
 }
 
 #[cfg(test)]
@@ -199,22 +238,25 @@ mod tests {
             ("e", "x"),
             ("p", "page"),
             ("r", "x"),
+            ("s", "page"),
         ]
         .into_iter()
         .map(|(n, c)| (n.to_owned(), k(c)))
         .collect();
         let set = |s: &str| -> BTreeSet<String> { s.split(' ').map(str::to_owned).collect() };
-        let o = Order::read("F-01\ta\nF-01\tb\nG-01\tc\nG-01\td\nG-01\te\nP-001\tp\n").unwrap();
+        let o = Order::read("F-01\ta\nF-01\tb\nG-01\tc\nG-01\td\nG-01\te\nP-001\tp\nG-02\ts\n")
+            .unwrap();
         let mut red = Reds::new(Some(&plan));
         red.red.insert(vec!["x".into()]);
-        let ok = [("a", 1), ("c", 1), ("e", 2), ("r", 1)]
+        red.red.insert(vec!["page".into()]);
+        let ok = [("a", 1), ("c", 1), ("e", 2), ("r", 1), ("s", 1)]
             .into_iter()
             .map(|(k, n)| (k.to_owned(), n))
             .collect();
-        // a、r 只咬到一次而且紅過;b 要人看;c 沒紅過;d 還沒有;e 已經咬到兩次;p 頁面還沒有
+        // a、r 只咬到一次而且紅過;b 要人看;c 沒紅過;d 還沒有;e 已經咬到兩次;p 頁面還沒有;s 不在頁面批卻是頁面測試,紅過
         let r = pick(&o, &set("r"), &ok, &set("b"), &red);
         let l = |k: &str| format!("{k}\taib-knife--spec\n");
         assert_eq!(r.0, l("a") + &l("d") + &l("r"));
-        assert_eq!(r.1, [1, 2, 1, 0]);
+        assert_eq!((r.1, r.2), ([1, 2, 1, 1], vec!["s".to_owned()]));
     }
 }

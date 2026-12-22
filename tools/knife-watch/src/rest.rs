@@ -490,6 +490,9 @@ impl Go {
         // 刀檔自己不重查綠的基準:整支要在綠了之後 10 分鐘內跑完;睡過就看不出多久
         let (t1, awake) = (now(), std::time::Instant::now());
         let (mut out, mut code, mut ran) = (String::new(), None, false);
+        if !green && stop.is_none() {
+            append(&self.p(RED), &format!("{path}\t{}\n", tail(&d)))?;
+        }
         if green && stop.is_none() {
             let (st, s, o) = self.in_tree(&d, &["bash", path], "run.out")?;
             (code, ran, stop, out) = (st.code(), st.success(), s, o);
@@ -672,11 +675,12 @@ impl Go {
             let next = chunk(&left, &n);
             let why = if !next.is_empty() {
                 self.one_rest(&next, ks)?
-            } else if let Some(s) = SCRIPTS.iter().filter(|_| own).find(|s| {
-                let has = |n: &str| first(&self.p(n)).is_ok_and(|d| d.contains(s.path));
-                !has("scripts.tsv") && !has(MISSED)
-            }) {
-                self.one_script(s)?
+            } else if let Some(s) = scripts(&self.j.out)?
+                .iter()
+                .zip(&SCRIPTS)
+                .find(|(x, _)| matches!(x.1, Script::NotYet | Script::Once))
+            {
+                self.one_script(s.1)?
             } else {
                 break;
             };
@@ -701,6 +705,8 @@ impl Go {
     }
 }
 
+/// 自己跑的刀檔,沒改的時候紅過的記在這裡:那以後要另外過兩次才算。`again` 不動它。
+const RED: &str = "scripts-red.tsv";
 /// 自己跑的刀檔,有一把沒咬到過的記在這裡。`again` 不動它。
 const MISSED: &str = "scripts-miss.tsv";
 
@@ -709,6 +715,8 @@ pub enum Script {
     Ok,
     Missed,
     Bad,
+    /// 沒改的時候紅過,之後只過了一次
+    Once,
     NotYet,
 }
 impl Script {
@@ -717,6 +725,7 @@ impl Script {
             Script::Ok => "過",
             Script::Missed => "有一把沒咬到過,要人看(後來重跑過了也不算)",
             Script::Bad => "沒過",
+            Script::Once => "沒改的時候紅過,之後只過了一次,還要再過一次",
             Script::NotYet => "還沒跑完",
         }
     }
@@ -730,16 +739,31 @@ pub fn scripts(out: &Path) -> R<Vec<(&'static str, Script)>> {
     let t = table(&out.join("scripts.tsv"))?;
     let mut miss = first(&out.join(MISSED))?;
     miss.extend(seen_bad(out).1);
+    let red = table(&out.join(RED))?;
     let of = |n: &str| {
-        let mut r = t.iter().filter(|r| r[0] == n).peekable();
+        // 趟名前面是號碼,照先後
+        let last = red
+            .iter()
+            .filter(|r| r[0] == n)
+            .filter_map(|r| r.get(1))
+            .max();
+        let r: Vec<_> = t.iter().filter(|r| r[0] == n).collect();
+        let good = |r: &&&Vec<String>| r.get(1).is_some_and(|x| x == "過");
+        let since = r
+            .iter()
+            .filter(good)
+            .filter(|r| last.is_none_or(|l| r.get(2).is_some_and(|p| p > l)))
+            .count();
         if miss.contains(n) {
             Script::Missed
-        } else if r.peek().is_none() {
+        } else if r.is_empty() {
             Script::NotYet
-        } else if r.all(|r| r.get(1).is_some_and(|x| x == "過")) {
-            Script::Ok
-        } else {
+        } else if r.iter().filter(good).count() < r.len() {
             Script::Bad
+        } else if since < 1 + usize::from(last.is_some()) {
+            Script::Once
+        } else {
+            Script::Ok
         }
     };
     Ok(SCRIPTS.iter().map(|s| (s.path, of(s.path))).collect())

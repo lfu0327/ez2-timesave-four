@@ -815,7 +815,8 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
     let plan = plan
         .map(|p| rules::read_plan(&read(Path::new(p))?))
         .transpose()?;
-    let mut red = more::Reds::new(plan.as_ref());
+    let (mut red, mut runs) = (more::Reds::new(plan.as_ref()), more::Runs::default());
+    let mut told: BTreeSet<String> = BTreeSet::new();
     for d in dirs {
         let d = Path::new(d);
         // go 的夾:它自己記了哪幾把算數
@@ -841,6 +842,7 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
                     ));
                 }
             }
+            runs.add(d)?;
             red.read(d)?;
             // 每個夾要跑的,總單子上一把都不能少
             let own = read(&d.join("order.tsv"))?;
@@ -882,6 +884,7 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
             );
             parked.extend(go::first(&d.join("parked.tsv"))?);
             for k in go::valid(d)? {
+                told.insert(k.clone());
                 *ok.entry(k).or_default() += 1;
             }
             continue;
@@ -917,6 +920,14 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
             }
         }
     }
+    // 不知道指令,就不知道那個指令的基準紅過沒有
+    let lost: Vec<&String> = told.iter().filter(|k| !red.cmd.contains_key(*k)).collect();
+    if let Some(k) = lost.first() {
+        return Err(format!(
+            "{} 把查不到是哪個指令(例 {k}):要給 --plan,而且要是同一個提交全部的計畫",
+            lost.len()
+        ));
+    }
     // 有一台沒咬到過,就算別台咬到也要人看
     ok.retain(|k, _| !parked.contains(k));
     parked.iter().for_each(|k| println!("要人看 {k}"));
@@ -938,7 +949,7 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
         .iter()
         .for_each(|k| println!("基準紅過、不知道是哪個指令(要給 --plan)的 {k}"));
     if pages > 0 {
-        println!("頁面刀有 {pages} 把的基準紅過:算數的那次前後基準都綠,但沒有另外再跑一次");
+        println!("頁面刀有 {pages} 把的基準紅過:都是在頁面批裡算數的(那一批前後基準都綠),沒有另外再跑一次");
     }
     let miss: Vec<_> = want.iter().filter(|k| !ok.contains_key(*k)).collect();
     let wrong = gave.iter().any(|g| Some(g) != sheet.as_ref());
