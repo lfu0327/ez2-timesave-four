@@ -6,7 +6,7 @@
 //!
 //!   knife-watch run --xtask X --repo R --commit C --host H --out 夾 [--pages] [--streams 3] 批.sh…
 //!   knife-watch same A.jsonl B.jsonl          兩種跑法逐把一樣嗎
-//!   knife-watch total [--plan 計畫.json] 全部編號.txt 夾…   以總單子逐把對;基準紅過的要咬到兩次才算
+//!   knife-watch total --plan 計畫.json --lists lists/after-swap [--unused 沒用過的台] 全部編號.txt 夾…   以總單子逐把對;基準紅過的要咬到兩次才算
 //!   knife-watch cut …                         換了提交,照舊單子重排(看 cut.rs)
 //!   knife-watch go / status …                 一台 Mac 的整串(看 go.rs)
 //!
@@ -40,18 +40,24 @@ fn main() {
         Some("run") => run(&a[1..]),
         Some("same") if a.len() == 3 => same(&a[1], &a[2]),
         Some("total") => {
-            let (mut plan, mut unused, mut i) = (None, "", 1);
+            let (mut plan, mut unused, mut lists, mut i) = (None, "", None, 1);
             while let [k, v, ..] = &a[i.min(a.len())..] {
                 match k.as_str() {
                     "--plan" => plan = Some(v.as_str()),
                     "--unused" => unused = v,
+                    "--lists" => lists = Some(Path::new(v)),
                     _ => break,
                 }
                 i += 2;
             }
             match &a[i.min(a.len())..] {
-                [ids, dirs @ ..] if !dirs.is_empty() => total(ids, dirs, plan, unused),
-                _ => Err("total [--plan 計畫.json] [--unused 沒用過的台] 總單子 夾…".into()),
+                [ids, dirs @ ..] if !dirs.is_empty() => {
+                    total(ids, dirs, plan, unused, lists)
+                }
+                _ => Err(
+                    "total --plan 計畫.json --lists 名單的夾 [--unused 沒用過的台] 總單子 夾…"
+                        .into(),
+                ),
             }
         }
         Some("cut") => cut::cut(&a[1..]),
@@ -794,7 +800,13 @@ fn same(a: &str, b: &str) -> R<i32> {
 }
 
 /// 以總單子逐把對。每一把要剛好有一次算數的 BIT;todo 名單裡的那一次不算。
-fn total(ids: &str, dirs: &[String], plan: Option<&str>, unused: &str) -> R<i32> {
+fn total(
+    ids: &str,
+    dirs: &[String],
+    plan: Option<&str>,
+    unused: &str,
+    lists: Option<&Path>,
+) -> R<i32> {
     // 一行一把,編號在哪一欄都可以(領批表在最後,引擎不排的名單在最前);沒有編號的行跳過
     let id = |w: &&str| {
         let (b, n) = w.split_once('-').unwrap_or((w, "2"));
@@ -887,7 +899,7 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>, unused: &str) -> R<i32>
                 }
             }
             let f = d.join("F-01-逐把看.tsv");
-            if f.exists() {
+            if f.exists() && !more::is_try(d)? {
                 sheet = Some(go::sha(&f)?);
             }
             gave.extend(
@@ -942,10 +954,14 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>, unused: &str) -> R<i32>
         ));
     }
     parked.extend(std::mem::take(&mut red.parked));
-    let away = red.away(unused);
+    let mut away = red.away(unused);
+    if same.is_some() {
+        let l = lists.ok_or("要給 --lists(放 more-*.tsv 的夾):才知道有沒有漏給補跑的夾")?;
+        away.extend(red.forgot(l)?);
+    }
     away.iter().for_each(|l| println!("{l}"));
     for l in &red.odd {
-        println!("要人看,對照刀沒咬到過:{l}");
+        println!("要人看,對照刀印的不對過:{l}");
     }
     // 有一台沒咬到過,就算別台咬到也要人看
     ok.retain(|k, _| !parked.contains(k));

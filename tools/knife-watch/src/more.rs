@@ -27,8 +27,12 @@ pub struct Reds {
     pub lanes: BTreeSet<String>,
     /// 先試的時候沒咬到、紅在別處的
     pub parked: BTreeSet<String>,
-    /// 該咬到的對照刀卻沒咬到過的那幾趟
+    /// 對照刀印的和該有的不一樣的那幾趟
     pub odd: Vec<String>,
+    /// 給了的 rest 夾各跑哪張名單
+    lists: BTreeSet<String>,
+    /// 提交前 8 碼
+    commit: String,
     /// 印過基準紅、卻不知道是哪個指令的
     pub lost: BTreeSet<String>,
 }
@@ -54,9 +58,15 @@ impl Reds {
                 .filter_map(|r| r.into_iter().next()),
         );
         self.passes(d)?;
-        let lane = lane(d)?;
-        if lane != "rest" {
-            self.lanes.insert(lane);
+        let same = read(&d.join("same.txt"))?;
+        self.commit = same.chars().take(8).collect();
+        if is_rest(d)? {
+            self.lists.insert(read(&d.join("order.tsv"))?);
+        } else {
+            if is_try(d)? && d.join("../run/same.txt").exists() {
+                return Err(format!("{} 旁邊有 run:要給 run,不是 try", d.display()));
+            }
+            self.lanes.insert(lane(d)?);
             let near = std::path::absolute(d).map_err(|e| e.to_string())?;
             let tries: Vec<_> = near
                 .parent()
@@ -111,12 +121,15 @@ impl Reds {
             for f in &out {
                 let t = fs::read(f).map_err(|e| format!("{}:{e}", f.display()))?;
                 for l in String::from_utf8_lossy(&t).lines() {
-                    // 對照:該咬到的沒咬到,要人看;該沒事的卻紅了,就是那支測試自己會紅
+                    // 對照印的不對,要人看;頁面的該沒事卻紅了,就是那支測試自己會紅
                     let st = l.split_whitespace().next().unwrap_or("");
-                    if name.contains("control-bites") && ["SURVIVED", "NOT-FALLEN"].contains(&st) {
+                    if name.contains("control-bites") && ["SURVIVED", "NOT-FALLEN"].contains(&st)
+                        || name.contains("control-compile") && ["BIT", "NOT-FALLEN"].contains(&st)
+                    {
                         self.odd.push(format!("{} {l}", p.display()));
                     } else if !own.is_empty()
                         && !name.contains("control-bites")
+                        && !name.contains("control-compile")
                         && ["BIT", "NOT-FALLEN"].contains(&st)
                     {
                         self.red.extend(own.iter().cloned());
@@ -144,7 +157,7 @@ impl Reds {
             return Ok(BTreeSet::new());
         }
         let mut ok = valid(d)?;
-        if lane(d)? == "rest" {
+        if is_rest(d)? {
             return Ok(ok); // rest 跑的時候自己就看了
         }
         let mut by: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
@@ -176,6 +189,22 @@ impl Reds {
         }
         Ok(ok)
     }
+    /// 列過的補跑名單,每一張都要有跑它的那個夾:那裡面可能有沒咬到的。
+    pub fn forgot(&self, lists: &Path) -> R<Vec<String>> {
+        let mut out = Vec::new();
+        for e in fs::read_dir(lists).map_err(|e| format!("{}:{e}", lists.display()))? {
+            let f = e.map_err(|e| e.to_string())?.path();
+            let n = tail(&f);
+            if n.starts_with(&format!("more-{}-", self.commit))
+                && n.ends_with(".tsv")
+                && !self.lists.contains(&read(&f)?)
+            {
+                out.push(format!("沒有給跑補跑名單 {n} 的夾"));
+            }
+        }
+        out.sort();
+        Ok(out)
+    }
     /// 三台大跑都要給;真的從頭沒用過的那台要明講。
     pub fn away(&self, unused: &str) -> Vec<String> {
         if self.lanes.is_empty() {
@@ -206,13 +235,22 @@ impl Reds {
     }
 }
 
-/// 第幾台,或 rest。
+fn is_rest(d: &Path) -> R<bool> {
+    Ok(read(&d.join("same.txt"))?.lines().nth(3) == Some("rest"))
+}
+/// 第幾台。看收據的代號 Mac-N:先試的時候 same.txt 一律寫 1。
 fn lane(d: &Path) -> R<String> {
-    let t = read(&d.join("same.txt"))?;
-    Ok(t.lines().nth(3).unwrap_or("?").to_owned())
+    subs(&d.join("passes"))
+        .iter()
+        .filter_map(|p| read(&p.join("receipt.txt")).ok())
+        .find_map(|t| {
+            let n = t.split_once("代號 Mac-")?.1.split_whitespace().next()?;
+            Some(n.to_owned())
+        })
+        .ok_or(format!("{} 的收據看不出是第幾台", d.display()))
 }
 /// 先試 20 把的夾(try、try.日期)。
-fn is_try(d: &Path) -> R<bool> {
+pub fn is_try(d: &Path) -> R<bool> {
     let d = std::path::absolute(d).map_err(|e| e.to_string())?;
     Ok(tail(&d).starts_with("try"))
 }
@@ -304,15 +342,19 @@ pub fn more(a: &[String]) -> R<i32> {
     if let Some(w) = red.away(o.get("--unused").unwrap_or(&"")).first() {
         return Err(w.clone());
     }
+    let out = need("--out")?;
+    let at = std::path::absolute(out).map_err(|e| e.to_string())?;
+    if let Some(w) = red.forgot(at.parent().unwrap_or(Path::new(".")))?.first() {
+        return Err(format!("{w};沒有要跑的名單先移走"));
+    }
     parked.extend(std::mem::take(&mut red.parked));
     for w in &red.odd {
-        println!("要人看,對照刀沒咬到過:{w}");
+        println!("要人看,對照刀印的不對過:{w}");
     }
     if also.is_empty() {
         println!("注意:沒有給 789 把那支的夾,它那邊的基準紅過沒有看");
     }
     let (t, n, left) = pick(&order, &also, &ok, &parked, &red);
-    let out = need("--out")?;
     if out.exists() {
         return Err(format!("{} 已經有,不蓋", out.display()));
     }

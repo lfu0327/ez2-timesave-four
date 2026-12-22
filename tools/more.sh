@@ -2,7 +2,7 @@
 # 大跑跑完以後的補跑:從各台的帳列名單,再照 aib27-rest.sh 產一支開跑程式。只列、只寫,不跑刀。在 Linux 雲端跑。
 #   bash tools/more.sh 名字(例 a,小寫一個字) 版號(27) 提交前8碼 全部的計畫.json knife-watch 各台的run夾… 789把的run夾
 # 寫出:lists/after-swap/more-<前8碼>-<名字>.tsv、tools/aib<版號>-more-<名字>.sh。看過、推上 git,才拿去測試 Mac。
-# 它在自己的夾 ~/aib<版號>m<名字> 裡跑,和大跑、789 把的不混;最後每個夾一起給 knife-watch total --plan 對。
+# 它在自己的夾 ~/aib<版號>m<名字> 裡跑,和大跑、789 把的不混;最後每個夾一起給 tools/total.sh 對。
 # 三台大跑的夾都要給;試過就不用的那台給它的 try;從頭沒開過的:UNUSED=3 bash tools/more.sh …
 set -euo pipefail
 N=$1; V=$2; S=$3; P=$4; K=$(realpath "$5"); shift 5; D=(); for d in "$@"; do D+=("$(realpath "$d")"); done; P=$(realpath "$P"); cd "$(dirname "$0")/.."
