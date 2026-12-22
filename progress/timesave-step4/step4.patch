@@ -1,0 +1,1525 @@
+diff --git a/crates/aib-timesave-api/src/lib.rs b/crates/aib-timesave-api/src/lib.rs
+index d033b664a09bc85441e5dae5837eaeebabe7b373..cc40888fef6a1dfb404948ad39f7aee87d82de86 100644
+--- a/crates/aib-timesave-api/src/lib.rs
++++ b/crates/aib-timesave-api/src/lib.rs
+@@ -65,6 +65,9 @@ pub struct Item {
+     pub secs: Option<f64>,
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub last: Option<Last>,
++    /// What it read the last time is on record, and nothing of that has changed since.
++    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
++    pub as_read: bool,
+ }
+ 
+ /// A machine work may go to. The base lists only those that may be used.
+@@ -255,6 +258,7 @@ mod tests {
+                     tree: Some("t".into()),
+                     env: None,
+                 }),
++                as_read: false,
+             }],
+             changed: vec![],
+             hosts: vec![],
+diff --git a/crates/aib-timesave-plugins/knives/knives-01-plugins.sh b/crates/aib-timesave-plugins/knives/knives-01-plugins.sh
+index 29032951fbf052ab42480ef9384703538412a37b..ac24ec26428183c8fb4aa3fad2bfc16797e3e0e4 100644
+--- a/crates/aib-timesave-plugins/knives/knives-01-plugins.sh
++++ b/crates/aib-timesave-plugins/knives/knives-01-plugins.sh
+@@ -20,10 +20,10 @@ pg '                RankWhy::Touched => 0,' '                RankWhy::Touched =>
+ pp '                    .is_some_and(|t| t.matches(text.as_str()).count() != 1),' '                    .is_some_and(|t| t.matches(text.as_str()).count() == 0), // knife' \
+    what_is_missing_is_said_by_its_place_and_what_is_not_known_is_not
+ # TP3 a run that failed is named as the same again
+-ps_ '            (l.state == "bit" && l.tree.as_ref() == Some(tree) && l.env.as_ref() == Some(env))' '            (l.tree.as_ref() == Some(tree) && l.env.as_ref() == Some(env))' \
++ps_ '(l.state == "bit" && (all || i.as_read))' '(all || i.as_read)' \
+    only_a_pass_on_the_very_same_everything_is_named
+ # TP4 other settings are named as the same
+-ps_ '            (l.state == "bit" && l.tree.as_ref() == Some(tree) && l.env.as_ref() == Some(env))' '            (l.state == "bit" && l.tree.as_ref() == Some(tree) && !env.is_empty())' \
++ps_ 'same(&l.tree, &ask.tree) && same(&l.env, &ask.env)' 'same(&l.tree, &ask.tree)' \
+    only_a_pass_on_the_very_same_everything_is_named
+ # TP5 with one machine it still sends things about
+ ph '    if hosts.len() < 2 {' '    if hosts.is_empty() { // knife' \
+@@ -31,3 +31,6 @@ ph '    if hosts.len() < 2 {' '    if hosts.is_empty() { // knife' \
+ # TP6 an opinion may carry a field of its own (a command)
+ pa $'#[serde(deny_unknown_fields)]\npub struct Rank {' $'// knife\npub struct Rank {' \
+    an_answer_with_anything_more_than_its_form_does_not_read
++# TP7 what it read did not change, and it is not named
++ps_ '(all || i.as_read)' '(all)' \
++   only_a_pass_on_the_very_same_everything_is_named
+diff --git a/crates/aib-timesave-plugins/src/bin/timesave-grade.rs b/crates/aib-timesave-plugins/src/bin/timesave-grade.rs
+index 6d4f2c3873d8af9c192d2d356c71d9b7ef95ffdf..c8f852748dfcc04987b5758816a8d1bbfc296286 100644
+--- a/crates/aib-timesave-plugins/src/bin/timesave-grade.rs
++++ b/crates/aib-timesave-plugins/src/bin/timesave-grade.rs
+@@ -66,6 +66,7 @@ mod tests {
+                 tree: None,
+                 env: None,
+             }),
++            as_read: false,
+         }
+     }
+ 
+diff --git a/crates/aib-timesave-plugins/src/bin/timesave-hosts.rs b/crates/aib-timesave-plugins/src/bin/timesave-hosts.rs
+index 17194665aeea6acfeffd1e4749665e437ea3919a..b04b303d6d10dbde71cffe919283c21602e7f613 100644
+--- a/crates/aib-timesave-plugins/src/bin/timesave-hosts.rs
++++ b/crates/aib-timesave-plugins/src/bin/timesave-hosts.rs
+@@ -62,6 +62,7 @@ mod tests {
+             needs: vec![],
+             secs,
+             last: None,
++            as_read: false,
+         };
+         let host = |name: &str, slots| Host {
+             name: name.into(),
+diff --git a/crates/aib-timesave-plugins/src/bin/timesave-precheck.rs b/crates/aib-timesave-plugins/src/bin/timesave-precheck.rs
+index 8e4cd5779ec6def73e9650a8107032a0ae642541..9b3ed88c0b6a0401bcfb32993a194777aaae6eb4 100644
+--- a/crates/aib-timesave-plugins/src/bin/timesave-precheck.rs
++++ b/crates/aib-timesave-plugins/src/bin/timesave-precheck.rs
+@@ -101,6 +101,7 @@ mod tests {
+             needs,
+             secs: None,
+             last: None,
++            as_read: false,
+         };
+         let ask = Ask {
+             v: V,
+diff --git a/crates/aib-timesave-plugins/src/bin/timesave-shadow.rs b/crates/aib-timesave-plugins/src/bin/timesave-shadow.rs
+index ab7590abca9a1de228fecd6b32749614ce3b14a9..938b3089dfa4ebca9a9aa4e7c380cd13a61c52e5 100644
+--- a/crates/aib-timesave-plugins/src/bin/timesave-shadow.rs
++++ b/crates/aib-timesave-plugins/src/bin/timesave-shadow.rs
+@@ -1,7 +1,10 @@
+-//! ③ timesave-shadow: which items would say the same again. This version knows one reason only:
+-//! **nothing at all changed** since a run that passed (the whole project, the toolchain, the
+-//! system and the settings are the same). What a test really read is not written down yet; until
+-//! it is, "one other file changed" is "not known", and what is not known is not named.
++//! ③ timesave-shadow: which items would say the same again. This version knows two reasons:
++//! - **nothing at all changed** since a run that passed (the whole project, the toolchain, the
++//!   system and the settings are the same);
++//! - what it read then is on record, and **nothing of that changed**, though something else did.
++//!   Only a test file run by itself has such a record; the base holds it and says so.
++//!
++//! What is not known is not named.
+ //!
+ //! It names; it does not decide. The base judges each one again and, in this version, runs it
+ //! anyway and compares.
+@@ -13,19 +16,16 @@ fn main() {
+ }
+ 
+ fn think(ask: &Ask) -> Vec<Same> {
+-    let (Some(tree), Some(env)) = (&ask.tree, &ask.env) else {
+-        return Vec::new();
+-    };
++    let same = |a: &Option<String>, b: &Option<String>| a.is_some() && a == b;
+     ask.items
+         .iter()
+         .filter_map(|i| {
+             let l = i.last.as_ref()?;
+-            (l.state == "bit" && l.tree.as_ref() == Some(tree) && l.env.as_ref() == Some(env)).then(
+-                || Same {
+-                    id: i.id.clone(),
+-                    row: l.row.clone(),
+-                },
+-            )
++            let all = same(&l.tree, &ask.tree) && same(&l.env, &ask.env);
++            (l.state == "bit" && (all || i.as_read)).then(|| Same {
++                id: i.id.clone(),
++                row: l.row.clone(),
++            })
+         })
+         .collect()
+ }
+@@ -49,6 +49,7 @@ mod tests {
+                 tree: tree.map(Into::into),
+                 env: env.map(Into::into),
+             }),
++            as_read: false,
+         };
+         let mut never = item("never", "bit", None, None);
+         never.last = None;
+@@ -78,5 +79,12 @@ mod tests {
+         // the project itself is not known now: nothing, also where the last one was not known
+         ask.tree = None;
+         assert!(think(&ask).is_empty());
++        // by what they read: also then, and only one that passed
++        for i in &mut ask.items {
++            i.as_read = true;
++        }
++        let said: Vec<String> = think(&ask).into_iter().map(|s| s.id).collect();
++        let all = ["same", "other-tree", "other-env", "no-tree"];
++        assert_eq!(said, all, "reason: record_not_used");
+     }
+ }
+diff --git a/crates/aib-timesave-plugins/tests/together.rs b/crates/aib-timesave-plugins/tests/together.rs
+index 427151b51fbb25a52656fcc38cd1285c5c959842..098b0a593c6ff0290ce46e28ac0e1d658e57a6d8 100644
+--- a/crates/aib-timesave-plugins/tests/together.rs
++++ b/crates/aib-timesave-plugins/tests/together.rs
+@@ -609,6 +609,68 @@ fn a_plugin_that_guessed_wrong_is_named_with_the_check() {
+     assert_eq!(s.wrong, ["a", "gone"]);
+ }
+ 
++/// ③ goes by the record of what a test file read: something else changed, and it is named; it runs
++/// all the same, and what that would have saved is written down.
++#[test]
++fn a_test_file_whose_reads_did_not_change_is_named_and_runs() {
++    let w = world();
++    w.install(&[SHADOW]);
++    let list = |by_record: bool| {
++        let mut own = w.check("own", 2, "pass", 0);
++        own.split = true;
++        let mut all = vec![own];
++        for n in ["a.test.js", "b.test.js"] {
++            let mut i = Item::test_file(3, "", n.into());
++            i.guess = Some(aib_timesave::item::Guess {
++                by_record: by_record && n == "a.test.js",
++                ..Default::default()
++            });
++            all.push(i);
++        }
++        all
++    };
++    let go = |by_record, ends: [(State, f64); 3]| {
++        let names = ["own", "a.test.js", "b.test.js"];
++        let ends = names.into_iter().zip(ends).map(|(n, (s, t))| (n, s, t));
++        let e = Fixed {
++            ends: ends.collect(),
++            single: true,
++        };
++        w.go_with(list(by_record), &World::opts(), &e).0
++    };
++    let well = [(State::Bit, 9.0), (State::Bit, 5.0), (State::Bit, 1.0)];
++    let s = go(false, well);
++    assert_eq!((s.trust.rounds, s.same_wrong), (0, 0));
++    std::fs::write(w.root.join("src/a.txt"), "other\n").unwrap();
++    let s = go(true, well);
++    assert_eq!(heard(&s, SHADOW), &Heard::Taken(1), "reason: not_named");
++    assert_eq!(s.count(State::Bit), 3, "reason: not_run");
++    assert_eq!(of(&s, SHADOW).saves, Some(5.0));
++    let i = s.instead.unwrap();
++    // the command's 9 seconds, or 6 for both files, or 1 for the one that has to run
++    assert_eq!(
++        (i.own, i.files, i.rest, i.guess),
++        (9.0, 6.0, 1.0, Some(8.0))
++    );
++    assert_eq!((s.trust.rounds, s.trust.files), (1, 1));
++    // it was wrong: said so, and the count is gone
++    std::fs::write(w.root.join("src/a.txt"), "another\n").unwrap();
++    let mut ill = well;
++    ill[1].0 = State::Miss;
++    let s = go(true, ill);
++    assert_eq!((s.same_wrong, s.guess_wrong), (1, 1));
++    assert_eq!(s.trust.rounds, 0, "reason: wrong_counts");
++    assert_eq!(s.trust.wrong, ["a.test.js"]);
++    assert_eq!(s.instead.unwrap().rest, 6.0, "reason: wrong_saves");
++    // from there anew, and what was wrong is still said
++    std::fs::write(w.root.join("src/a.txt"), "one more\n").unwrap();
++    go(false, well);
++    std::fs::write(w.root.join("src/a.txt"), "and more\n").unwrap();
++    let s = go(true, well);
++    assert_eq!(s.trust.rounds, 1);
++    assert_eq!(s.trust.wrong, ["a.test.js"], "reason: wrong_forgotten");
++}
++
+ #[test]
+ fn an_engine_that_broke_is_never_all_well_whatever_the_items_say() {
+     let w = world();
+diff --git a/crates/aib-timesave/knives/knives-01-base.sh b/crates/aib-timesave/knives/knives-01-base.sh
+index ee132b5edb99e2e3143c1ba2381d205d6231535a..b7745a126b83ac4e1738afc26f1e83e408654a60 100644
+--- a/crates/aib-timesave/knives/knives-01-base.sh
++++ b/crates/aib-timesave/knives/knives-01-base.sh
+@@ -54,6 +54,8 @@ rc() { python3 -I scripts/knife.py crates/aib-timesave/src/round.rs "$1" "$2" --
+          -- cargo test -p aib-timesave --locked --test cli "$3"; }
+ sv() { python3 -I scripts/knife.py crates/aib-timesave/src/saved.rs "$1" "$2" --expect-fail "$3" \
+          -- cargo test -p aib-timesave --locked --lib "$3"; }
++tu() { python3 -I scripts/knife.py crates/aib-timesave/src/trust.rs "$1" "$2" --expect-fail "$3" \
++         -- cargo test -p aib-timesave --locked --lib "$3"; }
+ # TB1 what ② would hold back is not run
+ ro '        .filter(|n| state(*n) == State::Wait)' \
+    '        .filter(|n| state(*n) == State::Wait && !said.cannot.contains_key(items[*n].id())) // knife' \
+@@ -752,8 +754,8 @@ cl 'let after = items.iter().map(|i| i.ask.stage).max().unwrap_or(0) + 1;' \
+    'let after = 0;' \
+    a_file_by_itself_never_helps_the_projects_own_command
+ # TB240 a file is not told that this is no place to write
+-bc $'        let _told = Told::now();\n        let done = p' \
+-   '        let done = p' \
++bc $'        let _told = Told::now();\n        let own: Vec' \
++   '        let own: Vec' \
+    a_file_by_itself_never_helps_the_projects_own_command
+ # TB241 a file of two parts is two items
+ bc 'files.retain(|i| taken.insert(i.label.clone()));' \
+@@ -1077,3 +1079,87 @@ se 'if low.contains("cookie") && after.contains' \
+ se '|| quoted && jar(v)' \
+    '' \
+    a_value_below_its_name_is_seen
++# TB321 a round that was wrong is counted on
++tu $'if !s.wrong.is_empty() {\n                t.wrong' \
++   $'if s.wrong.len() > 99 {\n                t.wrong' \
++   only_rounds_that_could_have_been_wrong_count_and_one_that_was_ends_them
++# TB322 one that did not run shows that it was right
++tu 'State::Bit => s.right' \
++   'State::Bit | State::NoRun => s.right' \
++   only_rounds_that_could_have_been_wrong_count_and_one_that_was_ends_them
++# TB323 one that is not sure shows that it was right
++tu 'State::Bit => s.right' \
++   'State::Bit | State::Unsure => s.right' \
++   only_rounds_that_could_have_been_wrong_count_and_one_that_was_ends_them
++# TB324 a file that the record did not name counts
++tu 'all.filter(|a| a.1)' \
++   'all.filter(|_| true)' \
++   only_rounds_that_could_have_been_wrong_count_and_one_that_was_ends_them
++# TB325 the same file ten times is ten files
++tu 't.files = files.len();' \
++   't.files = t.checks;' \
++   only_rounds_that_could_have_been_wrong_count_and_one_that_was_ends_them
++# TB326 which file it was wrong of is forgotten
++tu 't.wrong.clone_from(&s.wrong);' \
++   '' \
++   only_rounds_that_could_have_been_wrong_count_and_one_that_was_ends_them
++# TB327 a kept round in which nothing changed counts
++tu 'p.by_record && !p.again' \
++   'p.by_record' \
++   what_a_round_shows_of_the_record_is_only_of_whole_ones
++# TB328 a round broken off shows something
++le 'if w.closed && !w.head.release && !w.moved()' \
++   'if !w.head.release && !w.moved()' \
++   what_a_round_shows_of_the_record_is_only_of_whole_ones
++# TB329 a release shows something
++le 'if w.closed && !w.head.release && !w.moved()' \
++   'if w.closed && !w.moved()' \
++   what_a_round_shows_of_the_record_is_only_of_whole_ones
++# TB330 a round while the files moved shows something
++le 'if w.closed && !w.head.release && !w.moved()' \
++   'if w.closed && !w.head.release' \
++   what_a_round_shows_of_the_record_is_only_of_whole_ones
++# TB331 a round now in which nothing changed counts
++rc 'by_record(i) && !r.again' \
++   'by_record(i)' \
++   rounds_with_a_change_show_whether_the_record_can_be_relied_on
++# TB332 what it was wrong of would have been saved
++sv '!(p.said && p.right)' \
++   '!p.said' \
++   files_in_the_place_of_their_command_are_held_against_it
++# TB333 the estimate knows what nobody could know before
++sv '!(p.file && p.said)' \
++   '!(p.file && p.said && p.right)' \
++   files_in_the_place_of_their_command_are_held_against_it
++# TB334 a time that is not known is nought
++sv 'kept.map(|p| p.usual).sum()' \
++   'Some(kept.map(|p| p.usual.unwrap_or(0.0)).sum())' \
++   files_in_the_place_of_their_command_are_held_against_it
++# TB335 a nought below nought
++sv ' / 1000.0 + 0.0;' \
++   ' / 1000.0;' \
++   files_in_the_place_of_their_command_are_held_against_it
++# TB336 a time of a check that did not run is made up
++rc 'r.secs.filter(|_| r.state != State::NoRun)?' \
++   'r.secs.unwrap_or(0.0)' \
++   a_file_that_two_parts_have_runs_once_and_says_what_it_can
++# TB337 the files stand for the test line of another part too
++bc '!own.is_empty() && is_plain(argv, dir)' \
++   '!own.is_empty() && (is_plain(argv, dir) || true)' \
++   asking_for_files_changes_nothing_of_a_build
++# TB338 one that did not pass is named by its record
++as 'if l.state == "bit" && (all ||' \
++   'if (l.state == "bit" && all ||' \
++   the_record_of_what_a_test_read_is_the_bases_own_word
++# TB339 the record of what it read is not used
++as '(all || self.items[s.id.as_str()].as_read)' \
++   'all' \
++   the_record_of_what_a_test_read_is_the_bases_own_word
++# TB340 ③ is not told what was read
++ro 'i.ask.as_read = i.guess.as_ref().is_some_and(Guess::passes);' \
++   'i.ask.as_read = false;' \
++   a_test_file_whose_reads_did_not_change_is_named_and_runs
++# TB341 files given together do not stop at a red one
++bc 'if how.stop_at_red && red ||' \
++   'if how.stop_at_red && red && dir == "?" ||' \
++   files_given_together_stop_at_a_red_one_and_go_on
+diff --git a/crates/aib-timesave/src/ask.rs b/crates/aib-timesave/src/ask.rs
+index cda5a7dce628a3a4b8036b1a56ef52d80af59684..c97dda8a79e27952e71c0dfa6aa8c9f2da2a7de1 100644
+--- a/crates/aib-timesave/src/ask.rs
++++ b/crates/aib-timesave/src/ask.rs
+@@ -300,7 +300,8 @@ impl<'a> List<'a> {
+     }
+ 
+     /// ③ judged again from the start: a row that is not this item's last drops the answer; the
+-    /// last run must have passed, on this very project, with these very settings.
++    /// last run must have passed, on this very project with these very settings, or nothing that
++    /// it read may have changed since.
+     pub fn same(&self, a: Vec<Same>) -> Result<BTreeMap<String, String>, Bad> {
+         let mut out = BTreeMap::new();
+         for s in a {
+@@ -308,10 +309,9 @@ impl<'a> List<'a> {
+             let Some(l) = last.filter(|l| l.row == s.row) else {
+                 return Err(("not-its-row", short(&s.id)));
+             };
+-            if l.state == "bit"
+-                && known_same(&l.tree, &self.ask.tree)
+-                && known_same(&l.env, &self.ask.env)
+-            {
++            let all = known_same(&l.tree, &self.ask.tree) && known_same(&l.env, &self.ask.env);
++            // or by the record of what it read, which is the base's own and not the plugin's word
++            if l.state == "bit" && (all || self.items[s.id.as_str()].as_read) {
+                 out.insert(s.id, s.row);
+             }
+         }
+@@ -506,6 +506,29 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn the_record_of_what_a_test_read_is_the_bases_own_word() {
++        let mut items = two();
++        let a = items[0].id().to_owned();
++        let row = vec![Same {
++            id: a.clone(),
++            row: "r:1".into(),
++        }];
++        let mut other = ask(&items);
++        other.tree = Some("another".into());
++        assert!(List::of(&other, &items)
++            .same(row.clone())
++            .unwrap()
++            .is_empty());
++        items[0].ask.as_read = true;
++        let got = List::of(&other, &items).same(row.clone()).unwrap();
++        assert_eq!(got.len(), 1, "reason: record_not_used");
++        // what was red then is red now
++        items[0].ask.last.as_mut().unwrap().state = "miss".into();
++        let got = List::of(&other, &items).same(row).unwrap();
++        assert!(got.is_empty(), "reason: red_stands_for_green");
++    }
++
+     #[test]
+     fn a_need_is_looked_at_again() {
+         let d = tempfile::tempdir().unwrap();
+diff --git a/crates/aib-timesave/src/bin/aib-timesave.rs b/crates/aib-timesave/src/bin/aib-timesave.rs
+index c2621c467e2195bf08a8ae65628b5b4263069d2f..9061ae56e887c0f0c23bdee0aec3c8d3c69f7d9d 100644
+--- a/crates/aib-timesave/src/bin/aib-timesave.rs
++++ b/crates/aib-timesave/src/bin/aib-timesave.rs
+@@ -18,7 +18,7 @@
+ //! 4 nothing red, and something did not run or is not sure.
+ 
+ use aib_timesave::ask::{program, Area, Heard, HOSTS};
+-use aib_timesave::by_file::{Files, WithFiles};
++use aib_timesave::by_file::{split, Files, WithFiles};
+ use aib_timesave::card::{self, About, Card, Red};
+ use aib_timesave::detect::{detect, items, settings, sum, untested, Seen};
+ use aib_timesave::engines::{Commands, Knives};
+@@ -29,6 +29,7 @@ use aib_timesave::round::{
+     Summary,
+ };
+ use aib_timesave::secret::Known;
++use aib_timesave::trust::ROUNDS;
+ use aib_timesave::words::{known as known_word, say, say_with, Lang};
+ use aib_timesave::{aib_home, pack, project_dir, tree};
+ use aib_timesave_api::{Host, Need};
+@@ -456,7 +457,9 @@ fn cmd_check(a: &Args) -> Result<u8, String> {
+             (w, true) => line(&json!({"v": 1, "kind": "note", "note": w}).to_string()),
+             (w, false) => line(say(l, w)),
+         }
+-        items.extend(own.unwrap_or_default());
++        let own = own.unwrap_or_default();
++        split(&mut items, &seen, &own);
++        items.extend(own);
+     }
+     let engine = WithFiles {
+         commands: engine,
+@@ -939,6 +942,23 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
+         }
+         line(&t);
+     }
++    if s.trust.rounds > 0 || !s.trust.wrong.is_empty() {
++        let t = &s.trust;
++        let n = [t.rounds, ROUNDS, t.checks, t.files].map(|n| n.to_string());
++        line(&say_with(l, "trust", &[&n[0], &n[1], &n[2], &n[3]]));
++        if !t.wrong.is_empty() {
++            let some: Vec<String> = t.wrong.iter().take(5).map(|f| clean(f)).collect();
++            line(&say_with(l, "trust-wrong", &[&some.join(", ")]));
++        }
++    }
++    if let Some(i) = &s.instead {
++        let n = [i.own, i.files, i.rest].map(|s| format!("{s:.1}"));
++        line(&say_with(l, "instead", &[&n[0], &n[1], &n[2]]));
++        if let Some(g) = i.guess {
++            let n = [g, i.saves()].map(|s| format!("{s:.1}"));
++            line(&say_with(l, "instead-guess", &[&n[0], &n[1]]));
++        }
++    }
+     line(say(l, "not-release"));
+     let none = s.heard.iter().all(|(_, h)| *h == Heard::NotInstalled);
+     if none {
+diff --git a/crates/aib-timesave/src/by_file.rs b/crates/aib-timesave/src/by_file.rs
+index d403d746d7623f4a2293537164b409120c167b7a..e3a278fa8b9e70aceffd124c5a65528c124fe652 100644
+--- a/crates/aib-timesave/src/by_file.rs
++++ b/crates/aib-timesave/src/by_file.rs
+@@ -19,6 +19,7 @@ use aib_test::run::StateEvent;
+ use aib_test::{Event, Level, Opts, Project, Runner};
+ use std::collections::{BTreeMap, BTreeSet};
+ use std::path::Path;
++use std::sync::atomic::Ordering::Relaxed;
+ use std::sync::Mutex;
+ use std::time::Duration;
+ 
+@@ -57,6 +58,33 @@ fn found_by_node(file: &str) -> bool {
+     matches!(end, "js" | "cjs" | "mjs") && (own || way.contains(&"test"))
+ }
+ 
++/// The test commands of `items` whose files stand in `own` too: with them the command says nothing
++/// that they do not ([`crate::saved::Instead`]).
++pub fn split(items: &mut [Item], seen: &Seen, own: &[Item]) {
++    let is_plain = |argv: &[String], dir: &str| {
++        let part = |f: &&crate::detect::Found| f.kind == Kind::Node && f.dir == dir;
++        let mut checks = seen.found.iter().filter(part).flat_map(|f| &f.checks);
++        checks.any(|c| c.argv == argv && plain(c))
++    };
++    for i in items {
++        if let What::Command {
++            argv,
++            dir,
++            test: true,
++            ..
++        } = &i.what
++        {
++            i.split = !own.is_empty() && is_plain(argv, dir);
++        }
++    }
++}
++
++/// Is it `node --test` and nothing beside it?
++fn plain(c: &crate::detect::Check) -> bool {
++    let line = c.script.as_deref().is_some_and(plain_node);
++    c.job == Job::Test && line && c.around.is_empty() && c.hidden.is_none()
++}
++
+ impl Files {
+     /// The files of every part whose test line is plainly `node --test`, as items of `stage`; no
+     /// such part: none. `state`: where `aib-test` keeps its records. `release`: it is not asked
+@@ -79,11 +107,7 @@ impl Files {
+         let mut out = Vec::new();
+         let mut any = false;
+         for (n, f) in parts {
+-            let plain = |c: &&crate::detect::Check| {
+-                let line = c.script.as_deref().is_some_and(plain_node);
+-                c.job == Job::Test && line && c.around.is_empty() && c.hidden.is_none()
+-            };
+-            if !f.checks.iter().any(|c| plain(&c)) {
++            if !f.checks.iter().any(plain) {
+                 continue;
+             }
+             any = true;
+@@ -160,36 +184,83 @@ impl Files {
+         (take(&self.notes), take(&self.trouble))
+     }
+ 
+-    fn one(&self, dir: &str, file: &str, limit: Duration, release: bool) -> Now {
+-        let no = |why: &str, e: String| Now {
+-            why: Some(why.into()),
+-            output: Some(e),
+-            ..Now::at(State::NoRun)
+-        };
++    /// The files `these` of the part `dir`, one after another, with the project looked at once and
++    /// not anew for each. `before`: asked before each of them; its word is the end of that file.
++    fn run(
++        &self,
++        dir: &str,
++        these: &[(&Item, &str)],
++        how: &How,
++        before: &dyn Fn() -> Result<(), String>,
++        tell: Tell<'_>,
++    ) {
+         let mut all = lock(&self.projects);
+         let Some(p) = all.get_mut(dir) else {
+-            return no("not-started", format!("{dir}: {file}"));
++            for (i, file) in these {
++                tell(i.id(), no("not-started", format!("{dir}: {file}")));
++            }
++            return;
++        };
++        let level = if how.release {
++            Level::Release
++        } else {
++            Level::Dev
+         };
+         let opts = Opts {
+             fresh: true,
+-            timeout: limit,
+-            ..Opts::new(if release { Level::Release } else { Level::Dev })
+-        };
+-        let mut last: Option<StateEvent> = None;
+-        let mut hear = |e: &Event| match e {
+-            Event::State(s) if s.file == file => last = Some((**s).clone()),
+-            Event::Note { text } => lock(&self.notes).push(text.clone()),
+-            _ => {}
++            timeout: how.limit,
++            ..Opts::new(level)
+         };
+         let _told = Told::now();
+-        let done = p
+-            .item(file, Runner::Node)
+-            .and_then(|i| p.run_one(&i, &opts, &mut hear));
+-        if let Err(e) = done {
+-            // the answer stands, if there is one: what is lost is the record of it
+-            self.trouble(e.to_string());
++        let own: Vec<_> = these
++            .iter()
++            .map(|(_, file)| p.item(file, Runner::Node))
++            .collect();
++        let mut round = p.round();
++        for ((i, file), own) in these.iter().zip(own) {
++            if let Err(files) = before() {
++                tell(i.id(), crate::engines::changed(files));
++                continue;
++            }
++            tell(i.id(), Now::at(State::Run));
++            let mut last: Option<StateEvent> = None;
++            let mut hear = |e: &Event| match e {
++                Event::State(s) if s.file == *file => last = Some((**s).clone()),
++                Event::Note { text } => lock(&self.notes).push(text.clone()),
++                _ => {}
++            };
++            if let Err(e) = own.and_then(|o| round.one(&o, &opts, &mut hear)) {
++                // the answer stands, if there is one: what is lost is the record of it
++                self.trouble(e.to_string());
++            }
++            let now = last.map_or_else(|| no("engine-stopped", String::new()), |s| ended(s, dir));
++            let red = now.state.red();
++            tell(i.id(), now);
++            if how.stop_at_red && red || aib_sys::stop::asked() {
++                break;
++            }
++        }
++        // all were really run, so there is none to run again: with it their record is closed
++        if !round.end().is_empty() {
++            self.trouble(format!(
++                "{dir}: a last green was used, and it was told not to"
++            ));
+         }
+-        last.map_or_else(|| no("engine-stopped", String::new()), |s| ended(s, dir))
++    }
++}
++
++/// How files are run.
++struct How {
++    limit: Duration,
++    release: bool,
++    stop_at_red: bool,
++}
++
++fn no(why: &str, e: String) -> Now {
++    Now {
++        why: Some(why.into()),
++        output: Some(e),
++        ..Now::at(State::NoRun)
+     }
+ }
+ 
+@@ -295,19 +366,45 @@ impl Engine for WithFiles<'_> {
+     fn one_by_one(&self) -> bool {
+         true
+     }
++    /// Files of one part are given together, so that the project is looked at once for them.
++    fn together(&self, item: &Item) -> bool {
++        matches!(item.what, What::TestFile { .. })
++    }
+     fn run(&self, items: &[&Item], stop_at_red: bool, tell: Tell<'_>) -> Result<(), String> {
+-        for i in items {
+-            let What::TestFile { dir, file } = &i.what else {
+-                self.commands.run(&[i], stop_at_red, tell)?;
++        let how = How {
++            limit: self.commands.limit,
++            release: self.release,
++            stop_at_red,
++        };
++        let part = |i: &Item| match &i.what {
++            What::TestFile { dir, .. } => Some(dir.clone()),
++            _ => None,
++        };
++        let red = std::sync::atomic::AtomicBool::new(false);
++        let tell = |id: &str, now: Now| {
++            red.fetch_or(now.state.red(), Relaxed);
++            tell(id, now);
++        };
++        for all in items.chunk_by(|a, b| part(a) == part(b)) {
++            let Some(dir) = part(all[0]) else {
++                self.commands.run(all, stop_at_red, &tell)?;
+                 continue;
+             };
+-            if let Err(files) = (self.commands.agreed)() {
+-                tell(i.id(), crate::engines::changed(files));
+-                continue;
++            let file = |i: &&Item| match &i.what {
++                What::TestFile { file, .. } => file.clone(),
++                _ => String::new(),
++            };
++            let names: Vec<String> = all.iter().map(file).collect();
++            let these: Vec<(&Item, &str)> = all
++                .iter()
++                .zip(&names)
++                .map(|(i, f)| (*i, f.as_str()))
++                .collect();
++            self.files
++                .run(&dir, &these, &how, &*self.commands.agreed, &tell);
++            if stop_at_red && red.load(Relaxed) || aib_sys::stop::asked() {
++                break;
+             }
+-            tell(i.id(), Now::at(State::Run));
+-            let now = self.files.one(dir, file, self.commands.limit, self.release);
+-            tell(i.id(), now);
+         }
+         Ok(())
+     }
+diff --git a/crates/aib-timesave/src/item.rs b/crates/aib-timesave/src/item.rs
+index 7c8f7880f40f664cf60fa4bc444fa6b018098faf..465bfe5a4e68d052a1ff4518f20f67777a5fbdb3 100644
+--- a/crates/aib-timesave/src/item.rs
++++ b/crates/aib-timesave/src/item.rs
+@@ -118,6 +118,8 @@ pub struct Item {
+     pub cached: bool,
+     /// Only for a test file.
+     pub guess: Option<Guess>,
++    /// A test command whose files stand in the list too, each by itself.
++    pub split: bool,
+ }
+ 
+ /// Tools that build, and keep what they built.
+@@ -178,11 +180,13 @@ impl Item {
+                 needs,
+                 secs: None,
+                 last: None,
++                as_read: false,
+             },
+             label,
+             // types and builds, and tests that build first
+             cached: !test || argv.iter().any(|a| keeps(a)),
+             guess: None,
++            split: false,
+             what: What::Command {
+                 argv,
+                 dir,
+@@ -209,6 +213,7 @@ impl Item {
+                 }],
+                 secs: None,
+                 last: None,
++                as_read: false,
+             },
+             label: whole,
+             what: What::TestFile {
+@@ -217,6 +222,7 @@ impl Item {
+             },
+             cached: false,
+             guess: None,
++            split: false,
+         }
+     }
+ 
+@@ -234,11 +240,13 @@ impl Item {
+                 needs: Vec::new(),
+                 secs: None,
+                 last: None,
++                as_read: false,
+             },
+             label,
+             what: What::Cannot { why, text },
+             cached: false,
+             guess: None,
++            split: false,
+         }
+     }
+ 
+@@ -263,11 +271,13 @@ impl Item {
+                 needs,
+                 secs: None,
+                 last: None,
++                as_read: false,
+             },
+             label: k.name.clone(),
+             what: What::Knife(Box::new(k)),
+             cached: false,
+             guess: None,
++            split: false,
+         }
+     }
+ }
+diff --git a/crates/aib-timesave/src/ledger.rs b/crates/aib-timesave/src/ledger.rs
+index 9cc6698e2dc2c45c2bc401d1cd6760554b3a727f..0afd9cf2f7d6b0cf53580e76e525efc719cac652 100644
+--- a/crates/aib-timesave/src/ledger.rs
++++ b/crates/aib-timesave/src/ledger.rs
+@@ -9,6 +9,7 @@
+ 
+ use crate::item::State;
+ use crate::tree::{hash_parts, Mark};
++use crate::trust::Shown;
+ use crate::wrong::Spot;
+ use aib_ledger::envelope::{parse_rfc3339_ms, rfc3339_ms};
+ use serde_json::{json, Map, Value};
+@@ -94,6 +95,8 @@ pub struct Past {
+     pub knife: Option<[String; 3]>,
+     /// And where; line 0: not known.
+     pub knife_at: Option<Spot>,
++    /// Something changed, and by the record of what it reads it was named to pass again.
++    pub by_record: bool,
+ }
+ 
+ /// What the kept rounds say.
+@@ -107,6 +110,8 @@ pub struct History {
+     /// How long each item took when it ran to its end, newest first, and whether nothing had
+     /// changed since its run before.
+     pub took: BTreeMap<String, Vec<(f64, bool)>>,
++    /// What rounds that came to their end showed of [`crate::trust`], newest first.
++    pub shown: Vec<Shown>,
+ }
+ 
+ /// `<milliseconds, 15 digits>-<process>.jsonl`; anything else in the folder is not ours.
+@@ -281,6 +286,11 @@ fn read_round(p: &Path, now: i64) -> Option<Round> {
+                         dir: text(o, "dir").unwrap_or_default(),
+                         knife: words("knife").try_into().ok(),
+                         knife_at: o.get("knife_at").and_then(spot),
++                        by_record: o
++                            .get("guess")
++                            .and_then(|g| g.get("by_record"))
++                            .and_then(Value::as_bool)
++                            == Some(true),
+                         file: o.get("one_file").and_then(Value::as_bool) == Some(true),
+                         again: o.get("again").and_then(Value::as_bool) == Some(true),
+                     };
+@@ -290,7 +300,7 @@ fn read_round(p: &Path, now: i64) -> Option<Round> {
+                 }
+                 "close" => w.closed = true,
+                 "go-on" => w.closed = false,
+-                "asked" | "mended" | "saved" => {}
++                "asked" | "mended" | "saved" | "instead" => {}
+                 _ => return None,
+             }
+             Some(())
+@@ -336,6 +346,9 @@ pub fn history(dir: &Path, now: i64) -> History {
+                 h.took.entry(id.clone()).or_default().push((s, past.again));
+             }
+         }
++        if w.closed && !w.head.release && !w.moved() {
++            h.shown.extend(Shown::read(w.items.values()));
++        }
+         if n == 0 {
+             h.newest = Some(w);
+         }
+@@ -612,6 +625,43 @@ mod tests {
+         );
+     }
+ 
++    /// Whether the record can be relied on: only of whole rounds, on a project that held still,
++    /// that were no release, and only of files that something had changed for.
++    #[test]
++    fn what_a_round_shows_of_the_record_is_only_of_whole_ones() {
++        let mark = |s: &str| Mark {
++            source: s.into(),
++            built: "b".into(),
++            whole: true,
++        };
++        let shown = |close: bool, release: bool, after: &str, again: bool| {
++            let d = tempfile::tempdir().unwrap();
++            let h = Head {
++                release,
++                ..head(Some("t"))
++            };
++            let mut l = Ledger::open(d.path(), lock(d.path()).unwrap(), &h, AB).unwrap();
++            l.mark(Some(&mark("s"))).unwrap();
++            for (id, state, named) in [("a", "bit", true), ("b", "miss", false)] {
++                let guess = json!({"by_record": named});
++                let row = json!({"id": id, "state": state, "guess": guess, "again": again});
++                l.row("state", row).unwrap();
++            }
++            l.mark(Some(&mark(after))).unwrap();
++            if close {
++                l.row("close", json!({})).unwrap();
++            }
++            drop(l);
++            history(d.path(), now_ms()).shown
++        };
++        let a = shown(true, false, "s", false);
++        assert_eq!((a.len(), a[0].right.len(), a[0].wrong.len()), (1, 1, 0));
++        assert!(shown(false, false, "s", false).is_empty(), "reason: open");
++        assert!(shown(true, true, "s", false).is_empty(), "reason: release");
++        assert!(shown(true, false, "x", false).is_empty(), "reason: moved");
++        assert!(shown(true, false, "s", true).is_empty(), "reason: idle");
++    }
++
+     /// Many items fit, a name in the folder that is not a round's is left alone, and a round that
+     /// runs is known to run.
+     #[test]
+diff --git a/crates/aib-timesave/src/lib.rs b/crates/aib-timesave/src/lib.rs
+index 9916f962477aaee29a4bc9ce57199891b7fea40e..221d6641c29cb911219113fa9f0b0c02fd674ea4 100644
+--- a/crates/aib-timesave/src/lib.rs
++++ b/crates/aib-timesave/src/lib.rs
+@@ -37,6 +37,7 @@ pub mod saved;
+ pub mod secret;
+ pub mod shell;
+ pub mod tree;
++pub mod trust;
+ pub mod words;
+ pub mod wrong;
+ 
+diff --git a/crates/aib-timesave/src/round.rs b/crates/aib-timesave/src/round.rs
+index 795f47a14b9d97d9fa1f4bd96296520534bf1645..73b8804857742d969779ba92e14c50793199ceb0 100644
+--- a/crates/aib-timesave/src/round.rs
++++ b/crates/aib-timesave/src/round.rs
+@@ -9,12 +9,13 @@
+ use crate::ask::{Area, Heard, Opinions};
+ use crate::card::faults;
+ use crate::decide::without_command;
+-use crate::item::{twice, Item, State, What, STATES};
++use crate::item::{twice, Guess, Item, State, What, STATES};
+ use crate::ledger::{history, lock, now_ms, Head, Ledger, Past, Round, GO_ON_MS};
+ use crate::said::{is_sum, own_line, without_logs};
+-use crate::saved::{sooner, tell, usual, Day, Job, Red, Saved, Told};
++use crate::saved::{sooner, tell, usual, Day, Instead, Job, Part, Red, Saved, Told};
+ use crate::secret::{seen, Known};
+ use crate::tree::{look, look_again, Mark};
++use crate::trust::{Shown, Trust};
+ use crate::wrong::{in_project, spots, Spot, SPOTS_MAX};
+ use aib_timesave_api as api;
+ use serde_json::{json, Value};
+@@ -58,6 +59,10 @@ pub trait Engine {
+     fn run(&self, items: &[&Item], stop_at_red: bool, tell: Tell<'_>) -> Result<(), String>;
+     /// It is quick to start: given one at a time, so the round can stop after any of them.
+     fn one_by_one(&self) -> bool;
++    /// Of an engine that is given one at a time: this one may be given with others like it.
++    fn together(&self, _item: &Item) -> bool {
++        !self.one_by_one()
++    }
+     /// How many of a batch run at the same time.
+     fn at_once(&self) -> usize {
+         1
+@@ -158,6 +163,10 @@ pub struct Summary {
+     pub guess_wrong: usize,
+     /// The names of those it was wrong of.
+     pub guess_missed: Vec<String>,
++    /// How long it has been right.
++    pub trust: Trust,
++    /// How long this round would have been with the files in the place of their commands.
++    pub instead: Option<Instead>,
+     /// Test files each by itself: all, passed, failed.
+     pub files: [usize; 3],
+     /// Of those, the ones that failed though their part's own test command passed.
+@@ -206,6 +215,7 @@ impl Summary {
+             "release_ok": false,
+             "exit": self.exit(),
+             "guess_held": self.guess_held, "guess_wrong": self.guess_wrong,
++            "trust": self.trust.json(), "instead": self.instead.map(|i| i.json()),
+             "guess_missed": self.guess_missed, "alone": self.alone, "left": self.left,
+             "files": {"total": self.files[0], "bit": self.files[1], "miss": self.files[2]},
+             "saved": self.saved.iter().map(Saved::json).collect::<Vec<_>>(),
+@@ -392,6 +402,7 @@ pub fn run(
+             tree: p.tree.clone(),
+             env: p.env.clone(),
+         });
++        i.ask.as_read = i.guess.as_ref().is_some_and(Guess::passes);
+     }
+     let (ids, count) = Head::items_of(items.iter().map(|i| i.id().to_owned()));
+     let head = Head {
+@@ -513,7 +524,7 @@ pub fn run(
+         .into_iter()
+         .filter(|n| state(*n) == State::Wait)
+         .collect();
+-    let planned = batches(&items, &run_order, engine.one_by_one());
++    let planned = batches(&items, &run_order, engine);
+     let mut failed: Option<String> = None;
+     let mut moved: Vec<String> = Vec::new();
+     // what a link leads to outside is not looked at: whether it changed is not known
+@@ -623,6 +634,20 @@ pub fn run(
+         let row = json!({"plugins": v, "at_once": engine.at_once(), "not_counted": not_counted});
+         let _ = g.ledger.row("saved", row);
+     }
++    let instead = (complete && failed.is_none())
++        .then(|| of.instead())
++        .flatten();
++    if let Some(i) = &instead {
++        let _ = g.ledger.row("instead", i.json());
++    }
++    // what this round showed, and those before it
++    let whole = complete && !opts.release && moved.is_empty() && !unwatched && failed.is_none();
++    let by_record = |i: &Item| i.guess.as_ref().is_some_and(|g| g.by_record);
++    let shown = items.iter().zip(&g.rows);
++    let shown =
++        Shown::of(shown.map(|(i, r)| (i.label.as_str(), by_record(i) && !r.again, r.state)));
++    let shown = shown.filter(|_| whole);
++    let trust = Trust::of(shown.iter().chain(&past.shown));
+     let ran = |r: &Row| r.state.ended() && r.why.as_deref() != Some("this-round");
+     // it went red: for want of just that, as likely as not
+     let cannot_wrong = |r: &Row| ran(r) && r.cannot.is_some() && r.state == State::Bit;
+@@ -665,6 +690,8 @@ pub fn run(
+         guess_held,
+         guess_wrong: guess_missed.len(),
+         guess_missed,
++        trust,
++        instead,
+         files,
+         alone,
+         twice,
+@@ -717,6 +744,26 @@ struct Over<'a> {
+ }
+ 
+ impl Over<'_> {
++    /// Only of a round in which each one ran: a check that did not has no time.
++    fn instead(&self) -> Option<Instead> {
++        let mut all = Vec::new();
++        for (i, r) in self.items.iter().zip(self.rows) {
++            if matches!(i.what, What::Cannot { .. }) {
++                continue;
++            }
++            let past = self.past.get(i.id()).map_or(&[][..], Vec::as_slice);
++            all.push(Part {
++                split: i.split,
++                file: matches!(i.what, What::TestFile { .. }),
++                said: i.guess.as_ref().is_some_and(Guess::passes),
++                right: r.state == State::Bit,
++                secs: r.secs.filter(|_| r.state != State::NoRun)?,
++                usual: usual(past, false),
++            });
++        }
++        Instead::of(&all)
++    }
++
+     fn saved(&self) -> Vec<Saved> {
+         let asked: Vec<(&'static str, f64, bool)> = self
+             .heard
+@@ -778,7 +825,7 @@ impl Over<'_> {
+             // not those taken over from before it broke off
+             .filter(|n| had.contains(n))
+             .collect();
+-        let own = batches(self.items, &own, self.engine.one_by_one());
++        let own = batches(self.items, &own, self.engine);
+         let red = |n: usize| match self.rows[n].state {
+             // red already the last time: the base runs those first by itself
+             _ if self.items[n].red_before() => Red::No,
+@@ -810,12 +857,13 @@ impl Over<'_> {
+ /// The order cut into what the engine is given at once. Those
+ /// red last time are a batch of their own at the front of their stage; a stage is never mixed
+ /// with the next.
+-fn batches(items: &[Item], order: &[usize], single: bool) -> Vec<Vec<usize>> {
++fn batches(items: &[Item], order: &[usize], engine: &dyn Engine) -> Vec<Vec<usize>> {
+     let key = |n: usize| (items[n].ask.stage, items[n].red_before());
++    let both = |a: usize, b: usize| engine.together(&items[a]) && engine.together(&items[b]);
+     let mut out: Vec<Vec<usize>> = Vec::new();
+     for n in order {
+         match out.last_mut() {
+-            Some(b) if !single && key(b[0]) == key(*n) => b.push(*n),
++            Some(b) if both(b[0], *n) && key(b[0]) == key(*n) => b.push(*n),
+             _ => out.push(vec![*n]),
+         }
+     }
+@@ -1207,6 +1255,17 @@ pub fn changed(root: &Path) -> Vec<String> {
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++
++    /// One at a time, or not; nothing runs.
++    struct Given(bool);
++    impl Engine for Given {
++        fn run(&self, _: &[&Item], _: bool, _: Tell<'_>) -> Result<(), String> {
++            Ok(())
++        }
++        fn one_by_one(&self) -> bool {
++            self.0
++        }
++    }
+     use crate::ledger::Past;
+ 
+     fn item(name: &str, stage: u32) -> Item {
+@@ -1275,12 +1334,12 @@ mod tests {
+         }
+         // with no plugin at all, and whatever ranks one gave
+         let own = order(&items, &Opinions::default());
+-        assert_eq!(batches(&items, &own, false)[0], [1, 3]);
++        assert_eq!(batches(&items, &own, &Given(false))[0], [1, 3]);
+         let mut o = Opinions::default();
+         o.rank.insert(items[0].id().into(), 0);
+         o.rank.insert(items[3].id().into(), 9);
+         let order = order(&items, &o);
+-        assert_eq!(batches(&items, &order, false)[0], [1, 3]);
++        assert_eq!(batches(&items, &order, &Given(false))[0], [1, 3]);
+     }
+ 
+     #[test]
+@@ -1362,6 +1421,7 @@ mod tests {
+             file: false,
+             knife: None,
+             knife_at: None,
++            by_record: false,
+             again: false,
+         };
+         let now = here(Some("t"), "e");
+@@ -1416,8 +1476,8 @@ mod tests {
+     fn a_batch_never_mixes_stages_nor_red_first_with_the_rest() {
+         let mut items = [item("a", 0), item("b", 0), item("c", 0), item("d", 1)];
+         red_last_time(&mut items[0]);
+-        let b = batches(&items, &[0, 1, 2, 3], false);
++        let b = batches(&items, &[0, 1, 2, 3], &Given(false));
+         assert_eq!(b, [vec![0], vec![1, 2], vec![3]]);
+-        assert_eq!(batches(&items, &[0, 1, 2, 3], true).len(), 4);
++        assert_eq!(batches(&items, &[0, 1, 2, 3], &Given(true)).len(), 4);
+     }
+ }
+diff --git a/crates/aib-timesave/src/saved.rs b/crates/aib-timesave/src/saved.rs
+index 6707a7e427ea1b182fd074f2053a60ca86b38ad0..de19df10817dceead1abc0651554b19e32a3da59 100644
+--- a/crates/aib-timesave/src/saved.rs
++++ b/crates/aib-timesave/src/saved.rs
+@@ -194,6 +194,78 @@ impl Saved {
+     }
+ }
+ 
++/// If the test files stood in the place of the command that runs them all, and those that would
++/// say the same again did not run (step 5 of the order): how long the round would have been. In
++/// this version both run, so nothing of it is real yet, and all of it can be held against what
++/// was really measured.
++#[derive(Debug, Clone, Copy, PartialEq)]
++pub struct Instead {
++    /// The project's own commands: what is waited for without us.
++    pub own: f64,
++    /// The files in the place of their commands, every one run.
++    pub files: f64,
++    /// And without those that were said to pass again and did.
++    pub rest: f64,
++    /// `own` less `rest` by the times of earlier rounds, as it would have been said before this one
++    /// began. None = one of them was never timed.
++    pub guess: Option<f64>,
++}
++
++/// One check for [`Instead`].
++#[derive(Debug, Clone, Copy, PartialEq)]
++pub struct Part {
++    /// A command whose files are here too, each by itself.
++    pub split: bool,
++    /// One of these files.
++    pub file: bool,
++    /// It was said that it would pass again,
++    pub said: bool,
++    /// and it did.
++    pub right: bool,
++    pub secs: f64,
++    /// What it takes, by earlier rounds.
++    pub usual: Option<f64>,
++}
++
++impl Instead {
++    /// `None`: no file stands for a command here.
++    pub fn of(all: &[Part]) -> Option<Instead> {
++        all.iter().any(|p| p.split).then_some(())?;
++        all.iter().any(|p| p.file).then_some(())?;
++        // one after another, as they ran
++        let sum = |keep: &dyn Fn(&Part) -> bool| -> f64 {
++            let kept = all.iter().filter(|p| keep(p));
++            kept.map(|p| p.secs.max(0.0)).sum()
++        };
++        let usual = |keep: &dyn Fn(&Part) -> bool| -> Option<f64> {
++            let kept = all.iter().filter(|p| keep(p));
++            kept.map(|p| p.usual).sum()
++        };
++        // nobody knows before whether it is right
++        let guess = usual(&|p| !p.file)
++            .zip(usual(&|p| !p.split && !(p.file && p.said)))
++            .map(|(own, rest)| own - rest);
++        Some(Instead {
++            own: sum(&|p| !p.file),
++            files: sum(&|p| !p.split),
++            rest: sum(&|p| !p.split && !(p.said && p.right)),
++            guess,
++        })
++    }
++
++    /// Seconds that would have been saved; below 0: it would have taken longer.
++    pub fn saves(&self) -> f64 {
++        self.own - self.rest
++    }
++
++    pub fn json(&self) -> Value {
++        // no "-0"
++        let r = |s: f64| (s * 1000.0).round() / 1000.0 + 0.0;
++        json!({"own": r(self.own), "files": r(self.files), "rest": r(self.rest),
++            "saves": r(self.saves()), "by_earlier_times": self.guess.map(r)})
++    }
++}
++
+ /// What a round knows of itself when it is over.
+ pub struct Told<'a> {
+     pub day: &'a Day,
+@@ -273,6 +345,39 @@ mod tests {
+         assert_eq!(day(jobs, 1, None).saves()[0], (6.0, 6.0));
+     }
+ 
++    #[test]
++    fn files_in_the_place_of_their_command_are_held_against_it() {
++        let one = |split, file, said, right, secs, usual| Part {
++            split,
++            file,
++            said,
++            right,
++            secs,
++            usual,
++        };
++        let mut all = vec![
++            // a type check, and the command that runs the three files
++            one(false, false, false, false, 2.0, Some(3.0)),
++            one(true, false, false, false, 10.0, Some(12.0)),
++            one(false, true, true, true, 5.0, Some(6.0)),
++            // said, and wrong: it had to run
++            one(false, true, true, false, 4.0, Some(4.0)),
++            one(false, true, false, false, 1.0, Some(2.0)),
++        ];
++        let i = Instead::of(&all).unwrap();
++        assert_eq!((i.own, i.files, i.rest), (12.0, 12.0, 7.0));
++        assert_eq!(i.saves(), 5.0, "reason: saved_wrongly");
++        // before the round: 15, and of the files only the last would run: 5
++        assert_eq!(i.guess, Some(10.0), "reason: guessed_wrongly");
++        // nothing left to run: nought, and no "-0"
++        let none = Instead::of(&[all[1], all[2]]).unwrap().json();
++        assert_eq!(none["rest"].to_string(), "0.0", "{none}");
++        all[4].usual = None;
++        assert_eq!(Instead::of(&all).unwrap().guess, None, "reason: made_up");
++        assert_eq!(Instead::of(&all[..2]), None);
++        assert_eq!(Instead::of(&all[2..]), None);
++    }
++
+     /// The table of its §3: 120, 30, 40 and 10 seconds.
+     #[test]
+     fn two_that_help_each_other_are_not_counted_twice() {
+diff --git a/crates/aib-timesave/src/trust.rs b/crates/aib-timesave/src/trust.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c4b345e4989eee957e2e2564b63506c989ac9cc
+--- /dev/null
++++ b/crates/aib-timesave/src/trust.rs
+@@ -0,0 +1,107 @@
++//! How often was it right that a test file would pass again? (step 4 of the order: *only written
++//! down, three rounds and none wrong*). Every one of them ran all the same, so it is known.
++//!
++//! A round counts only when **something changed and a file was named although it did**: that nothing
++//! changes where nothing changed proves nothing. One that was wrong and the count begins anew.
++//! This opens nothing by itself: whether it may count is for a person to say (step 5).
++
++use crate::item::State;
++use crate::ledger::Past;
++use serde_json::{json, Value};
++use std::collections::BTreeSet;
++
++/// So many rounds in a row are asked for.
++pub const ROUNDS: usize = 3;
++
++/// What one round showed: of the files named by their record, those that passed and those that did
++/// not. `None`: it shows nothing.
++#[derive(Debug, Clone, PartialEq, Eq, Default)]
++pub struct Shown {
++    pub right: Vec<String>,
++    pub wrong: Vec<String>,
++}
++
++impl Shown {
++    /// `all`: the label of each file, whether its record named it, and how it ended.
++    pub fn of<'a>(all: impl Iterator<Item = (&'a str, bool, State)>) -> Option<Shown> {
++        let mut s = Shown::default();
++        for (label, named, state) in all.filter(|a| a.1) {
++            debug_assert!(named);
++            match state {
++                State::Bit => s.right.push(label.to_owned()),
++                State::Miss | State::Wrong => s.wrong.push(label.to_owned()),
++                // did not run, or not sure: it shows nothing
++                _ => {}
++            }
++        }
++        (!s.right.is_empty() || !s.wrong.is_empty()).then_some(s)
++    }
++
++    /// Of a round that was read back.
++    pub fn read<'a>(all: impl Iterator<Item = &'a Past>) -> Option<Shown> {
++        // nothing had changed since its run before: that proves nothing
++        Shown::of(all.map(|p| (p.label.as_str(), p.by_record && !p.again, p.state)))
++    }
++}
++
++/// The rounds in a row, up to the newest, in which none was wrong.
++#[derive(Debug, Clone, PartialEq, Eq, Default)]
++pub struct Trust {
++    pub rounds: usize,
++    /// Times a file was named in them and passed,
++    pub checks: usize,
++    /// and how many different files these were: the same one ten times is not ten proofs.
++    pub files: usize,
++    /// Those that were wrong in the round before them, if there is one on record.
++    pub wrong: Vec<String>,
++}
++
++impl Trust {
++    /// `rounds`: the newest first.
++    pub fn of<'a>(rounds: impl Iterator<Item = &'a Shown>) -> Trust {
++        let mut t = Trust::default();
++        let mut files = BTreeSet::new();
++        for s in rounds {
++            if !s.wrong.is_empty() {
++                t.wrong.clone_from(&s.wrong);
++                break;
++            }
++            t.rounds += 1;
++            t.checks += s.right.len();
++            files.extend(&s.right);
++        }
++        t.files = files.len();
++        t
++    }
++
++    pub fn json(&self) -> Value {
++        json!({"rounds": self.rounds, "of": ROUNDS, "checks": self.checks, "files": self.files,
++            "wrong_before": self.wrong})
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn only_rounds_that_could_have_been_wrong_count_and_one_that_was_ends_them() {
++        let one = |v: &[(&'static str, bool, State)]| Shown::of(v.iter().copied());
++        use State::{Bit, Miss, NoRun, Unsure};
++        // not named, or it says nothing
++        assert_eq!(one(&[("a", false, Bit), ("b", false, Miss)]), None);
++        assert_eq!(
++            one(&[("a", true, NoRun), ("b", true, Unsure)]),
++            None,
++            "reason: nothing_counts"
++        );
++        let ab = one(&[("a", true, Bit), ("b", true, Bit), ("c", false, Miss)]).unwrap();
++        let a = one(&[("a", true, Bit)]).unwrap();
++        let bad = one(&[("a", true, Bit), ("b", true, Miss)]).unwrap();
++        let t = Trust::of([&a, &ab, &bad, &a].into_iter());
++        assert_eq!((t.rounds, t.checks, t.files), (2, 3, 2), "{t:?}");
++        assert_eq!(t.wrong, ["b"], "reason: wrong_forgotten");
++        let t = Trust::of([&bad, &a].into_iter());
++        assert_eq!((t.rounds, t.checks), (0, 0), "reason: wrong_counts");
++    }
++}
+diff --git a/crates/aib-timesave/src/words.rs b/crates/aib-timesave/src/words.rs
+index ed620eb8d0ff26853638cec516a463c80e9dc17d..904af0c6a00b0c8cbfc34e13e96d58dba7aac228 100644
+--- a/crates/aib-timesave/src/words.rs
++++ b/crates/aib-timesave/src/words.rs
+@@ -65,6 +65,10 @@ const LINES: &[Line] = &[
+     ("guess-record", ["the test tool: nothing it reads changed (it runs all the same)", "測試工具說：它讀的檔案都沒改（這次照樣真跑）", "テストツール: 読むファイルに変更なし（今回は実行する）", "테스트 도구: 읽는 파일에 변경 없음 (이번에는 실행함)"]),
+     ("guess-not", ["the test tool: it has to run: {}", "測試工具說：這個要跑，因為{}", "テストツール: 実行が必要: {}", "테스트 도구: 실행해야 함: {}"]),
+     ("guess-count", ["Of the files the test tool said need not run, {} ran all the same: right {}, wrong {}", "測試工具說不用跑、這次照樣跑了的檔案有 {} 個：說對 {} 個，說錯 {} 個", "テストツールが不要とし、それでも実行したファイル {} 個: 正 {}、誤 {}", "테스트 도구가 불필요하다고 했지만 실행한 파일 {}개: 맞음 {}, 틀림 {}"]),
++    ("trust", ["Comparing what the test tool would leave out with what really happened: right in {} rounds in a row (at least {} are asked for), {} times in {} different files. Nothing is left out yet", "正在比對「不用跑」說得準不準：連續 {} 輪都說對（至少要 {} 輪），共 {} 次、{} 個不同的檔案。現在還沒有真的省，全部照跑", "「実行不要」の判断を実際の結果と比較中: {} 回連続で正しい（最低 {} 回必要）、のべ {} 回、異なるファイル {} 個。まだ何も省いていない", "'실행 불필요' 판단을 실제 결과와 비교 중: {}번 연속 맞음 (최소 {}번 필요), 모두 {}회, 서로 다른 파일 {}개. 아직 아무것도 생략하지 않음"]),
++    ("trust-wrong", ["Before these it was wrong once, so the count began anew: {}", "在這之前說錯過，所以重新數：{}", "その前に一度誤りがあり、数え直した: {}", "그 전에 틀린 적이 있어 다시 셈: {}"]),
++    ("instead", ["If the test files stood for the project's own test command: {} s now, {} s with every file run by itself, {} s without those that need not run", "如果用一個一個的測試檔代替專案自己的測試指令：現在 {} 秒；每個檔都單獨跑要 {} 秒；不用跑的不跑，剩 {} 秒", "テストファイルを個別に実行してプロジェクトのテストコマンドの代わりにした場合: 現在 {} 秒、全ファイル個別で {} 秒、不要な分を省くと {} 秒", "테스트 파일을 하나씩 실행해 프로젝트 테스트 명령을 대신한다면: 지금 {}초, 모두 하나씩 {}초, 불필요한 것을 빼면 {}초"]),
++    ("instead-guess", ["By earlier times that would have saved {} s; by this round's, {} s (below 0: slower)", "照以前的秒數估，會省 {} 秒；照這次真的花的算，是 {} 秒（負的就是變慢）", "以前の時間による見積もりでは {} 秒の節約、今回の実測では {} 秒（負なら遅くなる）", "이전 시간으로 추정하면 {}초 절약, 이번 실측으로는 {}초 (음수면 더 느림)"]),
+     ("files-count", ["Of these, test files each by itself: {}, passed {}, failed {}, the rest did not run, are not sure or still wait: {}", "其中單獨跑的測試檔有 {} 個：過了 {}，沒過 {}，其他（沒跑成、不確定、還沒跑）{}", "うち個別に実行するテストファイル {} 個: 合格 {}、不合格 {}、その他（未実行・不明・待機中）{}", "그중 하나씩 실행하는 테스트 파일 {}개: 통과 {}, 실패 {}, 그 밖(실행 못 함, 불확실, 대기) {}"]),
+     ("files-twice", ["A mistake in a test file is counted there and once more in the project's own test command.", "同一個錯，在那個測試檔和專案自己的測試指令裡會各算一次。", "同じ誤りは、そのファイルとプロジェクト自身のテストコマンドで一度ずつ数える。", "같은 오류는 그 파일과 프로젝트 자체 테스트 명령에서 한 번씩 셈."]),
+     ("files-left", ["The test files run by themselves left or wrote files in the project (ones that git does not follow, or that a build makes): the project's own command may end otherwise the next time", "單獨跑的測試檔在專案裡留下或改寫了檔案（git 不管的、或編譯產生的）；下一次專案自己的指令，結果可能因此不同", "個別に実行したテストがプロジェクト内にファイルを残したか書き換えた（git 管理外、またはビルド生成物）。次回、プロジェクト自身のコマンドの結果が変わるかもしれない", "하나씩 실행한 테스트가 프로젝트에 파일을 남기거나 다시 씀 (git이 관리하지 않거나 빌드가 만드는 것). 다음번 프로젝트 자체 명령의 결과가 달라질 수 있음"]),
+diff --git a/crates/aib-timesave/tests/cli.rs b/crates/aib-timesave/tests/cli.rs
+index 81d1a128d50c74aff17f4e662b0ff60daeb94b0d..eb7cd998ed208f4ab95043043054d4f7fb2a3ae6 100644
+--- a/crates/aib-timesave/tests/cli.rs
++++ b/crates/aib-timesave/tests/cli.rs
+@@ -667,6 +667,171 @@ fn what_the_test_tool_would_have_left_out_is_counted_against_what_happened() {
+     assert!(text.contains("說對 2 個，說錯 0 個"), "{text}");
+ }
+ 
++/// Step 4 of the order: rounds in which something changed, each file run all the same, and what the
++/// record said of it held against that; what it would save by earlier times and by this one's.
++#[test]
++fn rounds_with_a_change_show_whether_the_record_can_be_relied_on() {
++    let d = tempfile::tempdir().unwrap();
++    let test = |body: &str| {
++        format!("const t=require('node:test');const e=require('node:assert').equal;t('t',()=>{{{body}}});")
++    };
++    let files = [
++        ("package.json", NODE_TEST.to_owned()),
++        ("src/a.js", "module.exports=1".into()),
++        ("src/both.js", "module.exports=2".into()),
++        ("data/x.json", "{\"n\":3}".into()),
++        ("a.test.js", test("e(require('./src/a'),1)")),
++        ("b.test.js", test("e(require('./src/both'),2)")),
++        ("c.test.js", test("e(require('./src/both'),2)")),
++        // read, not required
++        (
++            "d.test.js",
++            test("e(JSON.parse(require('fs').readFileSync('data/x.json')).n,3)"),
++        ),
++        ("e.test.js", test("e(1,1)")),
++    ];
++    let files: Vec<(&str, &str)> = files.iter().map(|(f, t)| (*f, t.as_str())).collect();
++    let Some((root, r, rows)) = by_file_project(d.path(), &files) else {
++        return;
++    };
++    let last = rows.last().unwrap();
++    assert_eq!(last["trust"]["rounds"], 0, "reason: first_round_counts");
++    assert!(last["instead"]["own"].as_f64().unwrap() > 0.0, "{last}");
++    assert!(
++        last["instead"]["by_earlier_times"].is_null(),
++        "reason: made_up {last}"
++    );
++    let check = || {
++        let (_, text) = ts(d.path(), &["check", "--root", &r, "--by-file", "--json"]);
++        let rows = text.lines().map(|l| serde_json::from_str(l).unwrap());
++        let rows: Vec<serde_json::Value> = rows.collect();
++        let named = ["a", "b", "c", "d", "e"].map(|n| {
++            let label = format!("{n}.test.js");
++            rows.iter()
++                .any(|x| x["label"] == label.as_str() && x["guess"]["by_record"] == true)
++        });
++        (named, rows.last().unwrap().clone())
++    };
++    let trust = |s: &serde_json::Value| {
++        ["rounds", "checks", "files"].map(|k| s["trust"][k].as_u64().unwrap())
++    };
++    let put = |f: &str, t: &str| std::fs::write(root.join(f), t).unwrap();
++    // only a reads it, and it breaks
++    put("src/a.js", "module.exports=10");
++    let (named, s) = check();
++    assert_eq!(named, [false, true, true, true, true], "reason: named");
++    assert_eq!((trust(&s), s["miss"].as_u64()), ([1, 4, 4], Some(2)), "{s}");
++    // a file two of them read
++    put("src/a.js", "module.exports=1");
++    put("src/both.js", "module.exports=1+1");
++    let (named, s) = check();
++    assert_eq!(named, [false, false, false, true, true], "reason: named");
++    assert_eq!((trust(&s), s["miss"].as_u64()), ([2, 6, 4], Some(0)), "{s}");
++    // and one that is read as a file
++    put("data/x.json", "{\"n\":4}");
++    let (named, s) = check();
++    assert_eq!(named, [true, true, true, false, true], "reason: named");
++    assert_eq!(
++        (trust(&s), s["miss"].as_u64()),
++        ([3, 10, 5], Some(2)),
++        "{s}"
++    );
++    let i = |k: &str| s["instead"][k].as_f64().unwrap();
++    assert!(i("rest") < i("files"), "reason: nothing_left_out {s}");
++    assert!((i("own") - i("rest") - i("saves")).abs() < 0.01, "{s}");
++    assert!(
++        s["instead"]["by_earlier_times"].is_f64(),
++        "reason: not_guessed {s}"
++    );
++    // nothing changed: that it says the same is no proof
++    let (_, s) = check();
++    assert_eq!(trust(&s), [3, 10, 5], "reason: idle_round_counts");
++    // for people
++    let (_, text) = ts(
++        d.path(),
++        &["check", "--root", &r, "--by-file", "--lang", "zh-TW"],
++    );
++    assert!(text.contains("連續 3 輪都說對（至少要 3 輪）"), "{text}");
++    assert!(text.contains("照以前的秒數估，會省"), "{text}");
++}
++
++/// Files of one part are given together. A red one among them stops the round there, a stop by
++/// hand too, and it goes on with those that had no turn: none twice, none left out.
++#[test]
++fn files_given_together_stop_at_a_red_one_and_go_on() {
++    let d = tempfile::tempdir().unwrap();
++    let out = |n: &str| serde_json::to_string(&d.path().join(n)).unwrap();
++    // `b` alone does something else when the flag is there: is red, or waits
++    let test = |n: &str| {
++        let (mark, flag) = (out(&format!("ran-{n}")), out("flag"));
++        let odd = match n {
++            "b" => format!(
++                "if(f.existsSync({flag})){{if(f.readFileSync({flag},'utf8')=='red')throw 1;\
++                 f.writeFileSync({}, '');await new Promise(r=>setTimeout(r,60000))}}",
++                out("here")
++            ),
++            _ => String::new(),
++        };
++        format!(
++            "const f=require('fs');require('node:test')('t',async()=>{{\
++             if(process.env.npm_package_name)return;f.appendFileSync({mark},'x');{odd}}})"
++        )
++    };
++    let all = ["a", "b", "c", "d"].map(|n| (format!("{n}.test.js"), test(n)));
++    let mut files = vec![("package.json", NODE_TEST)];
++    files.extend(all.iter().map(|(f, t)| (f.as_str(), t.as_str())));
++    let Some((_, r, _)) = by_file_project(d.path(), &files) else {
++        return;
++    };
++    let ran = || {
++        ["a", "b", "c", "d"].map(|n| {
++            let f = d.path().join(format!("ran-{n}"));
++            std::fs::read_to_string(f).unwrap().len()
++        })
++    };
++    assert_eq!(ran(), [1, 1, 1, 1]);
++    let by = ["check", "--root", &r, "--by-file", "--json"];
++    let check = |more: &[&str]| {
++        let (code, text) = ts(d.path(), &[&by[..], more].concat());
++        let last = text.lines().last().unwrap();
++        (
++            code,
++            serde_json::from_str::<serde_json::Value>(last).unwrap(),
++        )
++    };
++    let flag = d.path().join("flag");
++    std::fs::write(&flag, "red").unwrap();
++    let (code, s) = check(&["--stop-at-red"]);
++    assert_eq!((code, ran()), (1, [2, 2, 1, 1]), "reason: not_stopped {s}");
++    assert_eq!((&s["miss"], &s["wait"]), (&1.into(), &2.into()), "{s}");
++    assert!(s["instead"].is_null(), "reason: made_up {s}");
++    std::fs::remove_file(&flag).unwrap();
++    let (code, s) = check(&["--continue"]);
++    assert_eq!((code, ran()), (0, [2, 3, 2, 2]), "reason: not_gone_on {s}");
++    #[cfg(unix)]
++    {
++        std::fs::write(&flag, "wait").unwrap();
++        let mut c = command(d.path(), &by)
++            .stdout(std::process::Stdio::null())
++            .spawn()
++            .unwrap();
++        let t = std::time::Instant::now();
++        while !d.path().join("here").exists() {
++            assert!(t.elapsed().as_secs() < 60, "the test did not start");
++            std::thread::yield_now();
++        }
++        let pid = c.id().to_string();
++        let kill = Command::new("kill").args(["-INT", &pid]).status();
++        assert!(kill.unwrap().success());
++        assert_eq!(c.wait().unwrap().code(), Some(4));
++        assert!(t.elapsed().as_secs() < 30, "reason: waited_for_it");
++        assert_eq!(ran(), [3, 4, 2, 2], "reason: not_stopped");
++        std::fs::remove_file(&flag).unwrap();
++        let (code, s) = check(&["--continue"]);
++        assert_eq!((code, ran()), (0, [3, 5, 3, 3]), "reason: not_gone_on {s}");
++    }
++}
++
+ /// A project of Node to run by its files, agreed to; `None`: there is no Node here.
+ fn by_file_project(
+     d: &Path,
+@@ -797,6 +962,8 @@ fn a_file_that_two_parts_have_runs_once_and_says_what_it_can() {
+     assert_eq!(sum["files"]["miss"], 1, "reason: not_run_is_failed {sum}");
+     assert_eq!(sum["alone"], 0, "reason: untrue_reason {sum}");
+     assert_eq!(sum["left"], false, "{sum}");
++    // one did not run: how long it takes is not known, and no total is
++    assert!(sum["instead"].is_null(), "reason: made_up {sum}");
+     // how to go on asks for the same list
+     let more = ["--stop-at-red", "--timeout", "90", "--lang", "en"];
+     let all = [&["check", "--root", &r, "--by-file"], &more[..]].concat();
+@@ -878,6 +1045,12 @@ fn asking_for_files_changes_nothing_of_a_build() {
+     let two = r#"{"name":"x","scripts":{"build":"node build.js","test":"node --test"}}"#;
+     let files = [
+         ("package.json", two),
++        // a part with a test line of its own, which is not run by its files
++        (
++            "q/package.json",
++            r#"{"name":"q","scripts":{"test":"node --test c.test.js"}}"#,
++        ),
++        ("q/c.test.js", "require('node:test')('c',()=>{})"),
+         (
+             "build.js",
+             "process.exitCode=process.env.CI===undefined?0:1",
+@@ -900,7 +1073,18 @@ fn asking_for_files_changes_nothing_of_a_build() {
+         "reason: build_told_otherwise {build}"
+     );
+     assert_eq!(end_of(&rows, "a.test.js")["state"], "bit");
+-    assert_eq!(rows.last().unwrap()["exit"], 0);
++    let last = rows.last().unwrap();
++    assert_eq!(last["exit"], 0, "{last}");
++    // the files stand for their own test command, and not for the build or another part's
++    let secs = |r: &serde_json::Value| r["seconds"].as_f64().unwrap();
++    let one = |l: &str| secs(end_of(&rows, l));
++    let own = one("a.test.js") + one("q/c.test.js");
++    let with = secs(build) + one("q: npm run test") + own;
++    let files = last["instead"]["files"].as_f64().unwrap();
++    assert!(
++        (files - with).abs() < 0.01,
++        "reason: other_left_out {files} {with}"
++    );
+     let (code, _) = ts(d.path(), &["check", "--root", &r]);
+     assert_eq!(code, 0);
+ }
