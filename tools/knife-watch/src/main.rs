@@ -43,8 +43,11 @@ fn main() {
         Some("other") => cut::other(&a[1..]),
         Some("go") => go::go(&a[1..]),
         Some("status") => go::status(&a[1..]),
+        Some("rest-look") if a.len() == 2 => rest::look(Path::new(&a[1])),
         Some("rest") => rest::rest(&a[1..]),
-        _ => Err("用法看檔頭:run / same / total / cut / other / go / status / rest".into()),
+        _ => Err(
+            "用法看檔頭:run / same / total / cut / other / go / status / rest / rest-look".into(),
+        ),
     };
     std::process::exit(r.unwrap_or_else(|e| {
         eprintln!("STOP {e}");
@@ -782,10 +785,18 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
             && b[1..].bytes().all(|c| c.is_ascii_hexdigit())
             && n.parse::<u32>().is_ok()
     };
-    let want: BTreeSet<String> = read(Path::new(ids))?
-        .lines()
-        .filter_map(|l| l.split_whitespace().find(id).map(str::to_owned))
-        .collect();
+    let mut want: BTreeSet<String> = BTreeSet::new();
+    // 沒有編號的刀(名單上寫 -):照分類數,不能靜靜跳過
+    let mut bare: BTreeMap<String, usize> = BTreeMap::new();
+    for (n, l) in read(Path::new(ids))?.lines().enumerate() {
+        if let Some(k) = l.split_whitespace().find(id) {
+            want.insert(k.to_owned());
+        } else if let Some(w) = l.strip_prefix("-\t") {
+            *bare.entry(w.to_owned()).or_default() += 1;
+        } else if !(l.trim().is_empty() || l.starts_with('#')) {
+            return Err(format!("{ids} 第 {} 行沒有編號,看不懂:{l}", n + 1));
+        }
+    }
     if want.is_empty() {
         return Err(format!("{ids} 裡沒有編號"));
     }
@@ -821,9 +832,10 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
             }
             if read(&d.join("same.txt"))?.lines().nth(3) == Some("rest") {
                 // 引擎不排的那個夾:自己跑的刀檔也要都過
-                for (n, ok) in rest::scripts(d)? {
-                    if !ok {
-                        println!("自己跑的刀檔還沒過 {n}");
+                bare.remove("刀檔自己跑");
+                for (n, st) in rest::scripts(d)? {
+                    if st != rest::Script::Ok {
+                        println!("自己跑的刀檔 {n}:{}", st.word());
                         scripts = false;
                     }
                 }
@@ -885,6 +897,9 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
     let extra: Vec<_> = ok.keys().filter(|k| !want.contains(*k)).collect();
     let twice = ok.values().filter(|n| **n > 1).count();
     miss.iter().for_each(|k| println!("還沒有 {k}"));
+    for (w, n) in &bare {
+        println!("沒點名:{w} {n} 把沒有編號,這裡看不到跑了沒");
+    }
     extra.iter().for_each(|k| println!("單子上沒有 {k}"));
     println!(
         "總單子 {},算數的 {},還沒有 {},多出來 {},咬到不只一次 {twice}",
@@ -894,6 +909,6 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
         extra.len()
     );
     Ok(i32::from(
-        wrong || !scripts || !miss.is_empty() || !extra.is_empty(),
+        wrong || !scripts || !bare.is_empty() || !miss.is_empty() || !extra.is_empty(),
     ))
 }

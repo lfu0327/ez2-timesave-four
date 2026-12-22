@@ -8,9 +8,16 @@ C=$1; B=$2; V=$3; AIB=$4; X=$(realpath "$5"); K=$(realpath "$6"); cd "$(dirname 
 [[ $C =~ ^[0-9a-f]{40}$ && $V =~ ^[0-9]+$ && $V != 27 ]] || { echo "提交要 40 碼,版號要數字,而且不是 27"; exit 2; }
 S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
 for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
-trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"' EXIT
+OK=0
+trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"
+  [ $OK = 1 ] || rm -f -- "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-rest.sh"' EXIT   # 中途失敗不留半套
 git -C "$AIB" worktree add -q --detach "$T/w" "$C"
 ( cd "$T/w" && "$X" knife-spec > "$T/spec.json" 2> "$T/spec.err" && "$X" knife-fleet plan --commit "$C" --hosts mac1:macos --os macos --out "$T/plan.json" > "$T/plan.out" 2>&1 ) || { tail -5 "$T"/*.err "$T"/plan.out; exit 1; }
+# 自己跑的刀檔不在 knife-spec 裡:多了一支要有人先看,不能靜靜漏掉
+( cd "$T/w" && "$X" knife-spec --list > "$T/list" 2> "$T/list.err" )
+{ git -C "$T/w" ls-files '*.sh' '*.py' | grep -iE '(^|/)[^/]*kni(fe|ves)[^/]*$' | grep -vE '(^|/)(knife|knife-build|run-knives|knife-affected-(gate|shadow))\.(py|sh)$' | while read -r f; do grep -qF "$f" "$T/list" || echo "$f"; done
+  cat "$T/list" "$T/list.err" | sed -n 's/^# not converted[^:]*: //p' | tr ', ' '\n\n' | sed '/^$/d'; } | sort -u > "$T/own"
+NEW=$(comm -23 "$T/own" <(sort -u $L/own-scripts.txt)); [ -z "$NEW" ] || { echo "停:這些刀檔不在引擎的列表裡,也不在 $L/own-scripts.txt。先看要怎麼跑,寫進去再重來:"; echo "$NEW"; exit 1; }
 "$K" other --plan "$T/plan.json" --spec "$T/spec.json" --old $L/other-$O.tsv --out $L/other-$S.tsv
 "$K" cut --plan "$T/plan.json" --old $L/order-$O.tsv --other $L/other-$S.tsv --out $L/order-$S.tsv
 grep -Ff <(cut -f2 $L/order-$S.tsv) $L/try-$O.tsv > $L/try-$S.tsv || true
@@ -30,3 +37,4 @@ for f in $L/controls/*.sh; do t=$(sed -n "s/^python3 -I scripts\/knife.py [^ ]* 
 for f in scripts/release/mainline-green-knives.sh scripts/knives-errorcode.sh scripts/check-win-job-knives.sh; do
   git -C "$AIB" diff --quiet 68167a1f2823292ea7acaaa8d7278bca0df49e15 "$C" -- "$f" && echo "$f 沒變" || echo "$f 變了:把數要重數(knife-watch 的 SCRIPTS)"; done
 echo "好了。還沒做:寫 words-$S.txt、看上面「新的」分類、請一席審、推上 git、換執行單的提交和 sha256"
+OK=1

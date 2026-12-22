@@ -115,7 +115,7 @@ start() {
   [ ! -e "$W" ] || no "已經有 ${W}。看進度用 look,接著跑用 go-on"
   if [ -f "$BIG/pid" ] && ps -ww -o args= -p "$(cat "$BIG/pid")" 2>/dev/null | grep -qF "$BIG/knives.sh"; then no "這台的大跑還在(可能在等時段),等它跑完"; fi
   big || no "這台沒有大跑那一份引擎(${BIG}/bin)。先跑大跑,這些刀要用同一份"
-  tail -n 1 "$BIG/log.txt" 2>/dev/null | grep -qE '這台全部算數|這台跑完' || no "這台的大跑還沒跑完(看 bash ${BIG}/knives.sh look)"
+  tail -n 1 "$BIG/log.txt" 2>/dev/null | grep -qE '這台全部算數|這台跑完' && [ "$(cat "$BIG/phase" 2>/dev/null)" = full ] || no "這台的大跑還沒跑完(看 bash ${BIG}/knives.sh look)"
   B=$(busy); [ -z "$B" ] || { echo "$B"; no "有人在用,等它跑完再來,不要關它"; }
   G=$(gb); [ "$G" -ge "$NEED_GB" ] || no "只剩 ${G} GB,要 ${NEED_GB} GB"
   [ -x "$TC/cargo" ] || no "少 Rust 1.99.1"
@@ -166,8 +166,7 @@ look() {
   mine || { echo "還沒開跑過。"; return 0; }
   R="$W/run"; echo "引擎不排的刀,$(alive && echo 在跑 || echo 沒在跑),剩 $(gb) GB"
   tail -n 2 "$W/log.txt"; tail -n 4 "$R/progress.txt" 2>/dev/null
-  echo "762 把裡算數 $(cut -f1 "$R/valid.tsv" 2>/dev/null | sort -u | wc -l | tr -d ' '),要人看 $(cut -f1 "$R/parked.tsv" 2>/dev/null | sort -u | wc -l | tr -d ' ');自己跑的刀檔:"
-  cut -f1,2 "$R/scripts.tsv" 2>/dev/null
+  if [ -f "$R/order.tsv" ]; then "$W/bin/knife-watch" rest-look "$R"; else echo "還在準備,一把都還沒跑"; fi
   [ ! -f "$R/STOPPED" ] || echo "停的原因:$(cat "$R/STOPPED")"
 }
 case "${1:-}" in
