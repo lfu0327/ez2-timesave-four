@@ -23,8 +23,18 @@
 有人在用就等,不搶;空間不夠、租約在別人手上、原始碼不乾淨、跑完家目錄裡 aib 的夾有變、launchctl 多出小工作、開檔上限調不到 4096,都停。沒咬到一把就停那台,等人看。
 第 1 台上有舊的 aib,它會自己寫 `logs/auto-update.log` 和 `state/auto-update-status.json`,這兩個照列、不算。
 
-## 這支不管的(要另外跑)
-`--spec` 690、整份刀檔 72、自己跑的 41、Windows 66、Linux 26、要人在場的 18。編號和種類在 `other-68167a1f.tsv`。
+## 引擎不排的 913 把
+凍結的大跑程式(`a0e29eab`)不管這些。編號和種類在 `other-68167a1f.tsv`。
+
+**789 把在 Mac 一鍵跑:`tools/aib27-rest.sh`。** 只在一台、那台的大跑跑完以後:`start <本倉提交>`,看 `look`,停 `stop`,接著跑 `go-on`。引擎用大跑那一份,不重編。每趟 40 把,規矩和大跑一樣:沒咬到就停、離綠的基準超過 10 分鐘不算、沒咬到過一次之後咬到也不算。
+- 工作流程裡的 690 把、指令兩個字黏在一起的 72 把(把黏的字照空白拆開,和 shell 跑刀檔時一樣)。
+- 自己跑的刀檔 2 支 27 把:`scripts/release/mainline-green-knives.sh` 25 把(要 `jq`、`perl`),`scripts/knives-errorcode.sh` 2 把(另 2 把也在大跑裡)。
+- 同一份基準兩次都紅、或兩次都沒結果的,留給人看,不一直重跑。
+
+**另外 124 把不在這裡跑,還沒排人:**
+- **Windows 80 把,要兩台 Windows。** 含 `scripts/check-win-job-knives.sh` 14 把(原來標成「自己跑」,其實只能在 Windows 跑)。它會改專案裡的檔再還原,要在另外抓的一份原始碼裡跑。
+- **Linux 26 把,要真的 Linux。** 主要是 `knives-linux-reaper-08de5.sh` 17 把和 `knives-cloud-host-sitecode-linux-001c4.sh` 5 把。
+- **要人在場 18 把。** `knives-by-hand-devflow-walk.sh` 15 把(要一個真的瀏覽器)、`knives-by-hand-presence-se.sh` 2 把(要按指紋)、`knives-by-hand-foreground-child.sh` 1 把。
 
 ## 收據一定要有
 提交和樹、引擎提交、三台同一份工具包的 sha256、開檔上限、三把對照的結果、每把的紅因、作廢和補跑的名單、`fips204` 的兩則公告、GitHub 的結果只能寫「GitHub 的 Linux 上咬到」、「維護者這次的例外,安全席不同意」。

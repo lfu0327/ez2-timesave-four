@@ -32,18 +32,18 @@ const WORDS: &str = "維護者這次的例外(Andy 12-23 00:17「可以,換版�
 這個提交的 cargo-audit 是紅的:fips204 0.5.0,RUSTSEC-2026-0682(中 6.5)、RUSTSEC-2026-0707(低 3.7),aib-login-ticket 用到;處理方式由負責的人寫。\n\
 擋不到:換家目錄擋不到鑰匙圈和 launchctl。\n";
 
-struct Go {
-    j: Job,
-    knife: PathBuf,
-    order: Order,
-    lane: usize,
-    controls: PathBuf,
-    hook: PathBuf,
-    f01: String,
-    plan: V,
+pub struct Go {
+    pub j: Job,
+    pub knife: PathBuf,
+    pub order: Order,
+    pub lane: usize,
+    pub controls: PathBuf,
+    pub hook: PathBuf,
+    pub f01: String,
+    pub plan: V,
 }
 
-fn opts<'a>(a: &'a [String], known: &[&str]) -> R<BTreeMap<&'a str, &'a str>> {
+pub fn opts<'a>(a: &'a [String], known: &[&str]) -> R<BTreeMap<&'a str, &'a str>> {
     let mut o = BTreeMap::new();
     for p in a.chunks(2) {
         match p {
@@ -55,7 +55,7 @@ fn opts<'a>(a: &'a [String], known: &[&str]) -> R<BTreeMap<&'a str, &'a str>> {
 }
 
 /// 一行一筆,第一欄是編號。
-fn table(p: &Path) -> R<Vec<Vec<String>>> {
+pub fn table(p: &Path) -> R<Vec<Vec<String>>> {
     if !p.exists() {
         return Ok(Vec::new());
     }
@@ -270,14 +270,14 @@ fn whole(ks: &[String]) -> Vec<String> {
 }
 
 impl Go {
-    fn p(&self, n: &str) -> PathBuf {
+    pub fn p(&self, n: &str) -> PathBuf {
         self.j.out.join(n)
     }
-    fn say(&self, t: &str) {
+    pub fn say(&self, t: &str) {
         println!("{} {t}", clock());
         let _ = append(&self.p("progress.txt"), &format!("{} {t}\n", stamp()));
     }
-    fn halt(&self, why: &str) -> R<i32> {
+    pub fn halt(&self, why: &str) -> R<i32> {
         self.say(&format!("停:{why}"));
         append(&self.p("STOPPED"), &format!("{} {why}\n", stamp()))?;
         Ok(3)
@@ -298,7 +298,7 @@ impl Go {
     }
 
     /// 回結束碼;75 = 現在不行,等。
-    fn hook(&self, when: &str, dir: &Path) -> R<i32> {
+    pub fn hook(&self, when: &str, dir: &Path) -> R<i32> {
         let o = Command::new("bash")
             .arg(&self.hook)
             .args(["__hook", when])
@@ -312,7 +312,7 @@ impl Go {
     }
 
     /// 開跑前:等到沒有人在用。false = 有人要求停。
-    fn ready(&self, dir: &Path) -> R<Option<String>> {
+    pub fn ready(&self, dir: &Path) -> R<Option<String>> {
         let (mut told, t0) = (false, now());
         loop {
             if let Some(w) = self.asked() {
@@ -346,7 +346,7 @@ impl Go {
             std::thread::sleep(Duration::from_secs(2));
         }
     }
-    fn asked(&self) -> Option<String> {
+    pub fn asked(&self) -> Option<String> {
         let t = fs::read_to_string(self.j.stop.as_ref()?).ok()?;
         Some(if t.trim().is_empty() {
             "有人要求停".into()
@@ -355,7 +355,7 @@ impl Go {
         })
     }
 
-    fn dir(&self, name: &str) -> R<PathBuf> {
+    pub fn dir(&self, name: &str) -> R<PathBuf> {
         let base = self.p("passes");
         fs::create_dir_all(&base).map_err(|e| e.to_string())?;
         let n = fs::read_dir(&base).map_err(|e| e.to_string())?.count() + 1;
@@ -567,7 +567,7 @@ impl Go {
         Ok(())
     }
 
-    fn receipt(
+    pub fn receipt(
         &self,
         d: &Path,
         name: &str,
@@ -616,7 +616,7 @@ impl Go {
 
     /// 上次斷電或被砍掉的那一趟:要編譯的,離綠的基準夠近的照收;頁面的沒有批尾,整趟重跑。
     /// 沒咬到、紅在別處的一定留給人看,不能重跑成咬到就沒事。回 Some = 要停的原因。
-    fn pick_up(&self) -> R<Option<String>> {
+    pub fn pick_up(&self) -> R<Option<String>> {
         let mut halt = None;
         for d in subs(&self.p("passes"))
             .iter()
@@ -694,9 +694,16 @@ impl Go {
     }
 
     /// 不在單子上的刀(對照、先試)用 aib-knife 跑,一個檔一個,同時開。
+    /// `spec`:檔是 JSON,不是刀檔。`look`:每印一整行就看一次,回 Some 就停。
     /// 回:(有人要求停, 每個檔印的字和結束碼是不是 0)。
     #[allow(clippy::type_complexity)]
-    fn knives(&self, d: &Path, files: &[PathBuf]) -> R<(Option<String>, Vec<(String, bool)>)> {
+    pub fn knives(
+        &self,
+        d: &Path,
+        files: &[PathBuf],
+        spec: bool,
+        look: &mut dyn FnMut(&str) -> Option<String>,
+    ) -> R<(Option<String>, Vec<(String, bool)>)> {
         let mut kids = Vec::new();
         let mut j = self.j.clone();
         j.out = d.to_path_buf();
@@ -715,6 +722,7 @@ impl Go {
                 .arg("--repo")
                 .arg(&self.j.repo)
                 .args(["--from-commit", &self.j.commit])
+                .args(spec.then_some("--spec"))
                 .arg(f)
                 .stdout(log.try_clone().map_err(|e| e.to_string())?)
                 .stderr(log)
@@ -726,6 +734,7 @@ impl Go {
             kids.push((kid, out, None));
         }
         let mut stop = None;
+        let mut read_to = vec![0usize; kids.len()];
         while kids.iter().any(|k| k.2.is_none()) {
             crate::note_roots(&j, &sh)?;
             for (k, _, st) in &mut kids {
@@ -735,6 +744,15 @@ impl Go {
             }
             if stop.is_none() {
                 stop = self.asked();
+                for (i, (_, p, _)) in kids.iter().enumerate() {
+                    let t = fs::read(p).unwrap_or_default();
+                    let end = t.iter().rposition(|b| *b == b'\n').map_or(0, |n| n + 1);
+                    let new = String::from_utf8_lossy(t.get(read_to[i]..end).unwrap_or(&[]));
+                    for l in new.lines() {
+                        stop = stop.or_else(|| look(l));
+                    }
+                    read_to[i] = end;
+                }
                 if stop.is_some() {
                     for (k, _, _) in kids.iter().filter(|k| k.2.is_none()) {
                         crate::kill_tree(k.id());
@@ -758,7 +776,7 @@ impl Go {
     }
 
     /// 三把對照。回 Some = 停的原因。頁面那把只在能跑頁面的時段跑。
-    fn controls(&self, page_ok: bool) -> R<Option<String>> {
+    pub fn controls(&self, page_ok: bool) -> R<Option<String>> {
         self.controls_from(page_ok, 0)
     }
     fn controls_from(&self, page_ok: bool, again: usize) -> R<Option<String>> {
@@ -785,7 +803,7 @@ impl Go {
             let t0 = now();
             self.say(&format!("對照 {n}:應該是 {want}"));
             let f = self.controls.join(format!("{n}.sh"));
-            let (stop, out) = self.knives(&d, &[f])?;
+            let (stop, out) = self.knives(&d, &[f], false, &mut |_| None)?;
             let (t, ok) = &out[0];
             let all = rules::said(t);
             let got: Vec<&str> = all.iter().map(|x| x.0.as_str()).collect();
@@ -897,7 +915,7 @@ impl Go {
                 streams * 20
             ));
             let t0 = now();
-            let (stop, out) = self.knives(&d, &fs_)?;
+            let (stop, out) = self.knives(&d, &fs_, false, &mut |_| None)?;
             let all: Vec<_> = out.iter().flat_map(|x| rules::said(&x.0)).collect();
             let slow = all
                 .iter()
@@ -1212,7 +1230,7 @@ impl Go {
 }
 
 /// 底下的夾,照名字排。
-fn subs(d: &Path) -> Vec<PathBuf> {
+pub fn subs(d: &Path) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = fs::read_dir(d)
         .into_iter()
         .flatten()
@@ -1225,7 +1243,7 @@ fn subs(d: &Path) -> Vec<PathBuf> {
 }
 
 /// 一批裡沒咬到、紅在別處的。帳本壞了也要撈得到:一行一行讀,再看引擎印的字。
-fn not_bitten(s: &Path) -> Vec<(String, &'static str)> {
+pub fn not_bitten(s: &Path) -> Vec<(String, &'static str)> {
     let mut out = Vec::new();
     let mut add = |k: &str, st: &str| {
         let w = match st {
@@ -1253,7 +1271,7 @@ fn not_bitten(s: &Path) -> Vec<(String, &'static str)> {
     out
 }
 
-fn tail(d: &Path) -> String {
+pub fn tail(d: &Path) -> String {
     d.file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("?")

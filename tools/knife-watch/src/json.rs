@@ -41,6 +41,20 @@ impl V {
     }
 }
 
+/// 寫成 JSON 的字串。
+pub fn quote(s: &str) -> String {
+    let mut o = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => o += "\\\"",
+            '\\' => o += "\\\\",
+            c if (c as u32) < 0x20 => o += &format!("\\u{:04x}", c as u32),
+            c => o.push(c),
+        }
+    }
+    o + "\""
+}
+
 pub fn parse(t: &str) -> Result<V, String> {
     let mut p = P {
         b: t.as_bytes(),

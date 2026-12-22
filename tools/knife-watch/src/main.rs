@@ -14,6 +14,7 @@
 mod cut;
 mod go;
 mod json;
+mod rest;
 mod rules;
 
 use rules::{Live, Stop};
@@ -41,7 +42,8 @@ fn main() {
         Some("cut") => cut::cut(&a[1..]),
         Some("go") => go::go(&a[1..]),
         Some("status") => go::status(&a[1..]),
-        _ => Err("用法看檔頭:run / same / total / cut / go / status".into()),
+        Some("rest") => rest::rest(&a[1..]),
+        _ => Err("用法看檔頭:run / same / total / cut / go / status / rest".into()),
     };
     std::process::exit(r.unwrap_or_else(|e| {
         eprintln!("STOP {e}");
@@ -66,7 +68,7 @@ fn clock() -> String {
 }
 
 #[derive(Clone)]
-struct Job {
+pub struct Job {
     xtask: PathBuf,
     repo: PathBuf,
     commit: String,
