@@ -18,6 +18,8 @@ use std::path::Path;
 #[derive(Default)]
 pub struct Reds {
     pub cmd: BTreeMap<String, Vec<String>>,
+    /// 每把刀要紅的那支測試
+    test: BTreeMap<String, String>,
     pub red: BTreeSet<Vec<String>>,
     /// 在頁面批裡算數的
     pub paged: BTreeSet<String>,
@@ -38,15 +40,12 @@ pub struct Reds {
 }
 impl Reds {
     pub fn new(plan: Option<&BTreeMap<String, Knife>>) -> Self {
-        let cmd = plan
-            .into_iter()
-            .flatten()
-            .map(|(k, v)| (k.clone(), v.cmd.clone()))
-            .collect();
-        Reds {
-            cmd,
-            ..Reds::default()
+        let mut s = Reds::default();
+        for (k, v) in plan.into_iter().flatten() {
+            s.cmd.insert(k.clone(), v.cmd.clone());
+            s.test.insert(k.clone(), v.test.clone());
         }
+        s
     }
     /// 讀一個 run 夾。大跑先試的 20 把在旁邊的 try 夾(重試過的叫 try.日期),紅過也算;找不到就記下來。
     pub fn read(&mut self, d: &Path) -> R<()> {
@@ -104,6 +103,8 @@ impl Reds {
                     for k in ks {
                         if let Some(n) = k.get("name").str() {
                             self.cmd.insert(n.to_owned(), k.get("cmd").strs());
+                            let t = k.get("expect_fail").str().unwrap_or("");
+                            self.test.insert(n.to_owned(), t.to_owned());
                         }
                     }
                 }
@@ -189,7 +190,7 @@ impl Reds {
         }
         Ok(ok)
     }
-    /// 列過的補跑名單,每一張都要有跑它的那個夾:那裡面可能有沒咬到的。
+    /// 列過的補跑名單(第一行是自己的名字,所以兩張不會一樣),每一張都要有跑它的那個夾:那裡面可能有沒咬到的。
     pub fn forgot(&self, lists: &Path) -> R<Vec<String>> {
         let mut out = Vec::new();
         for e in fs::read_dir(lists).map_err(|e| format!("{}:{e}", lists.display()))? {
@@ -229,10 +230,44 @@ impl Reds {
     /// 頁面批的 node 和 cargo 的 page_static 是同一支測試:一個紅過,兩個都算。
     fn was_red(&self, k: &str) -> bool {
         let page = [vec!["page".to_owned()], after(PAGE)];
+        let test = self.test.get(k).map_or("", String::as_str);
         self.cmd.get(k).is_some_and(|c| {
-            self.red.contains(c) || page.contains(c) && page.iter().any(|p| self.red.contains(p))
+            self.red.iter().any(|r| ran(r, c, test))
+                || page.contains(c) && page.iter().any(|p| self.red.contains(p))
         })
     }
+}
+
+/// `cargo test` 的指令:套件、哪個執行檔(沒寫就是全部)、測試名要含什麼字(沒寫就是全部)。
+fn target(c: &[String]) -> Option<(&str, Option<String>, &str)> {
+    let mut w = c.iter().map(String::as_str);
+    if (w.next()?, w.next()?) != ("cargo", "test") {
+        return None;
+    }
+    let (mut p, mut exe, mut name) = ("", None, "");
+    while let Some(x) = w.next() {
+        match x {
+            "-p" => p = w.next()?,
+            "--lib" => exe = Some("lib".to_owned()),
+            "--test" | "--bin" => exe = Some(format!("{x}={}", w.next()?)),
+            _ if x.starts_with("--test=") || x.starts_with("--bin=") => exe = Some(x.to_owned()),
+            _ if x.starts_with('-') => {}
+            _ => name = x,
+        }
+    }
+    Some((p, exe, name))
+}
+/// 紅過的指令 `red` 有沒有跑到這把刀的測試。同一支測試有短名、全名、整個模組幾種寫法。
+fn ran(red: &[String], cmd: &[String], test: &str) -> bool {
+    if red == cmd {
+        return true;
+    }
+    let (Some((p, e, n)), Some((q, f, _))) = (target(red), target(cmd)) else {
+        return false;
+    };
+    p == q
+        && (e.is_none() || f.is_none() || e == f)
+        && (test.is_empty() || test.contains(n) || n.ends_with(test))
 }
 
 fn is_rest(d: &Path) -> R<bool> {
@@ -358,6 +393,12 @@ pub fn more(a: &[String]) -> R<i32> {
     if out.exists() {
         return Err(format!("{} 已經有,不蓋", out.display()));
     }
+    // 兩次列出一樣的刀也要是兩張不同的名單,少給一個夾才看得出來
+    let t = if t.is_empty() {
+        t
+    } else {
+        format!("# {}\n{t}", tail(out))
+    };
     fs::write(out, &t).map_err(|e| format!("{}:{e}", out.display()))?;
     println!(
         "要補跑 {} 把:還沒有結果 {},基準紅過要再跑一次 {}\n頁面刀不在裡面:還沒有結果 {},基準紅過 {}\n要人看、不在裡面的 {}",
@@ -436,6 +477,29 @@ mod tests {
         for c in [vec!["page".to_owned()], after(PAGE)] {
             red.red = BTreeSet::from([c]);
             assert!(red.once_red("k1") && red.once_red("k2") && !red.once_red("k3"));
+        }
+    }
+
+    #[test]
+    fn one_test_has_a_short_name_a_full_name_and_a_module() {
+        let c = |s: &str| -> Vec<String> { s.split(' ').map(str::to_owned).collect() };
+        let full = c("cargo test -p a --locked --lib m::tests::x");
+        for red in [
+            "cargo test -p a --locked --lib x",
+            "cargo test --locked -p a --lib m::",
+            "cargo test -p a --locked m::tests::x",
+            "cargo test -p a --locked",
+        ] {
+            assert!(ran(&c(red), &full, "m::tests::x"), "{red}");
+            assert!(ran(&full, &c(red), "x"), "{red}");
+        }
+        for red in [
+            "cargo test -p a --locked --lib y",
+            "cargo test -p b --locked --lib x",
+            "cargo test -p a --locked --test t x",
+            "page",
+        ] {
+            assert!(!ran(&c(red), &full, "m::tests::x"), "{red}");
         }
     }
 
