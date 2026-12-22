@@ -1,0 +1,332 @@
+{
+ "v": 1,
+ "kind": "timesave-page",
+ "last_ms": 1797959466479,
+ "unreachable": [],
+ "detail": null,
+ "plugins": [
+  {
+   "name": "grade",
+   "on": true,
+   "say": null
+  },
+  {
+   "name": "precheck",
+   "on": true,
+   "say": null
+  },
+  {
+   "name": "shadow",
+   "on": true,
+   "say": "照做會省 0.1 秒"
+  },
+  {
+   "name": "hosts",
+   "on": true,
+   "say": null
+  }
+ ],
+ "totals": {
+  "estimated": null,
+  "unknown_rounds": 2,
+  "steady_rounds": null
+ },
+ "days": [],
+ "items": [
+  {
+   "label": "npm run build",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959461551,
+   "to_ms": 1797959461894,
+   "saved": null,
+   "spent": 0.343793867,
+   "count": 1
+  },
+  {
+   "label": "npm run test",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959461894,
+   "to_ms": 1797959462158,
+   "saved": null,
+   "spent": 0.263215799,
+   "count": 1
+  },
+  {
+   "label": "cart.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959462158,
+   "to_ms": 1797959462300,
+   "saved": null,
+   "spent": 0.142,
+   "count": 1
+  },
+  {
+   "label": "coupon.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959462300,
+   "to_ms": 1797959462442,
+   "saved": null,
+   "spent": 0.142,
+   "count": 1
+  },
+  {
+   "label": "tax.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959462442,
+   "to_ms": 1797959462564,
+   "saved": null,
+   "spent": 0.122,
+   "count": 1
+  },
+  {
+   "label": "npm run build",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959463295,
+   "to_ms": 1797959463456,
+   "saved": null,
+   "spent": 0.161644571,
+   "count": 1
+  },
+  {
+   "label": "npm run test",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959463456,
+   "to_ms": 1797959463720,
+   "saved": null,
+   "spent": 0.263702189,
+   "count": 1
+  },
+  {
+   "label": "cart.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959463862,
+   "to_ms": 1797959464004,
+   "saved": null,
+   "spent": 0.142,
+   "count": 1
+  },
+  {
+   "label": "coupon.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959464004,
+   "to_ms": 1797959464146,
+   "saved": null,
+   "spent": 0.142,
+   "count": 1
+  },
+  {
+   "label": "tax.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959463720,
+   "to_ms": 1797959463862,
+   "saved": null,
+   "spent": 0.142,
+   "count": 1
+  },
+  {
+   "label": "npm run build",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959464845,
+   "to_ms": 1797959465007,
+   "saved": null,
+   "spent": 0.162429891,
+   "count": 1
+  },
+  {
+   "label": "npm run test",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959465007,
+   "to_ms": 1797959465271,
+   "saved": null,
+   "spent": 0.263710521,
+   "count": 1
+  },
+  {
+   "label": "npm run build",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959465644,
+   "to_ms": 1797959465806,
+   "saved": null,
+   "spent": 0.162028514,
+   "count": 1
+  },
+  {
+   "label": "npm run test",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959465806,
+   "to_ms": 1797959466073,
+   "saved": null,
+   "spent": 0.266993178,
+   "count": 1
+  },
+  {
+   "label": "cart.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959466215,
+   "to_ms": 1797959466337,
+   "saved": null,
+   "spent": 0.122,
+   "count": 1
+  },
+  {
+   "label": "coupon.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959466073,
+   "to_ms": 1797959466215,
+   "saved": null,
+   "spent": 0.142,
+   "count": 1
+  },
+  {
+   "label": "tax.test.js",
+   "round": "17:11 那一輪",
+   "plugin": "shadow",
+   "from_ms": 1797959466337,
+   "to_ms": 1797959466479,
+   "saved": null,
+   "spent": 0.142,
+   "count": 1
+  }
+ ],
+ "shadow": {
+  "checked": 4,
+  "right": 4
+ },
+ "round": {
+  "name": "17:11 那一輪",
+  "kind": "test",
+  "reuse": false,
+  "runs": [
+   {
+    "label": "npm run build",
+    "secs": 0.162028514,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "npm run test",
+    "secs": 0.266993178,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "coupon.test.js",
+    "secs": 0.142,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "cart.test.js",
+    "secs": 0.122,
+    "reused": false,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "tax.test.js",
+    "secs": 0.142,
+    "reused": false,
+    "can_reuse": true,
+    "result": null
+   }
+  ]
+ },
+ "hosts_round": {
+  "name": "17:11 那一輪",
+  "hosts": [
+   {
+    "name": "這台",
+    "runs": [
+     {
+      "end_ms": 1797959465806,
+      "secs": 0.162028514
+     },
+     {
+      "end_ms": 1797959466073,
+      "secs": 0.266993178
+     },
+     {
+      "end_ms": 1797959466215,
+      "secs": 0.142
+     },
+     {
+      "end_ms": 1797959466337,
+      "secs": 0.122
+     },
+     {
+      "end_ms": 1797959466479,
+      "secs": 0.142
+     }
+    ]
+   }
+  ]
+ },
+ "precheck": {
+  "rounds_seen": 4,
+  "ran": 5,
+  "waited_less": null,
+  "blocked": null,
+  "warned": 0,
+  "missed": 0,
+  "blocked_saved": null,
+  "missed_wasted": null,
+  "checked": 0,
+  "right": 0,
+  "stops": null,
+  "rounds": [],
+  "by_file": [],
+  "list": []
+ },
+ "now": [
+  {
+   "name": "平常檢查",
+   "host": "這台",
+   "state": "跑完",
+   "running": false,
+   "done": 5,
+   "total": 5,
+   "ok": 5,
+   "look": 0
+  }
+ ],
+ "grade": {
+  "round": "17:11 那一輪",
+  "items": [],
+  "total": 5,
+  "touched": null,
+  "ran_already": null,
+  "rest": null,
+  "always": null,
+  "must": null,
+  "not_here": null,
+  "idle": null,
+  "after": null,
+  "avg_hours": null,
+  "wrong": null,
+  "wrong_fixed": false,
+  "sooner": null,
+  "sample": null
+ },
+ "release": null,
+ "hosts": null,
+ "learn": null
+}

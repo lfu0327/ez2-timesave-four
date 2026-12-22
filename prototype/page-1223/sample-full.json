@@ -1,0 +1,1069 @@
+{
+ "v": 1,
+ "kind": "timesave-page",
+ "last_ms": 1797959445250,
+ "detail": "/timesave/list",
+ "unreachable": [
+  "丙機"
+ ],
+ "plugins": [
+  {
+   "name": "grade",
+   "on": true,
+   "say": null
+  },
+  {
+   "name": "precheck",
+   "on": true,
+   "say": null
+  },
+  {
+   "name": "shadow",
+   "on": true,
+   "say": null
+  },
+  {
+   "name": "hosts",
+   "on": true,
+   "say": null
+  }
+ ],
+ "totals": {
+  "estimated": 100,
+  "unknown_rounds": 2,
+  "steady_rounds": 1
+ },
+ "days": [
+  {
+   "date": "2026-12-22",
+   "shadow": {
+    "saved": 300,
+    "spent": 1000
+   },
+   "precheck": {
+    "saved": 200,
+    "spent": 400
+   },
+   "hosts": {
+    "saved": 900,
+    "spent": 800
+   }
+  },
+  {
+   "date": "2026-12-21",
+   "shadow": {
+    "saved": 301,
+    "spent": 1000
+   },
+   "precheck": {
+    "saved": 200,
+    "spent": 400
+   },
+   "hosts": {
+    "saved": 900,
+    "spent": 800
+   }
+  },
+  {
+   "date": "2026-12-20",
+   "shadow": {
+    "saved": 302,
+    "spent": 1000
+   },
+   "precheck": {
+    "saved": 200,
+    "spent": 400
+   },
+   "hosts": {
+    "saved": 900,
+    "spent": 800
+   }
+  },
+  {
+   "date": "2026-12-17",
+   "shadow": {
+    "saved": 303,
+    "spent": 1000
+   },
+   "precheck": {
+    "saved": 200,
+    "spent": 400
+   },
+   "hosts": {
+    "saved": 900,
+    "spent": 800
+   }
+  },
+  {
+   "date": "2026-12-13",
+   "shadow": {
+    "saved": 304,
+    "spent": 1000
+   },
+   "precheck": {
+    "saved": 200,
+    "spent": 400
+   },
+   "hosts": {
+    "saved": 900,
+    "spent": 800
+   }
+  }
+ ],
+ "items": [
+  {
+   "label": "zz-cart.dart",
+   "round": "甲輪0",
+   "plugin": "shadow",
+   "from_ms": 1797959385250,
+   "to_ms": 1797959445250,
+   "saved": 150,
+   "spent": 40,
+   "count": 3
+  },
+  {
+   "label": "zz-money.dart",
+   "round": "甲輪0",
+   "plugin": "precheck",
+   "from_ms": 1797959355250,
+   "to_ms": 1797959445250,
+   "saved": 80,
+   "spent": 20,
+   "count": 2
+  },
+  {
+   "label": "zz-shop.kt",
+   "round": "乙輪0",
+   "plugin": "hosts",
+   "from_ms": 1797959045250,
+   "to_ms": 1797959445250,
+   "saved": 300,
+   "spent": 100,
+   "count": 5
+  },
+  {
+   "label": "zz-cart.dart",
+   "round": "甲輪1",
+   "plugin": "shadow",
+   "from_ms": 1797872985250,
+   "to_ms": 1797873045250,
+   "saved": 151,
+   "spent": 40,
+   "count": 3
+  },
+  {
+   "label": "zz-money.dart",
+   "round": "甲輪1",
+   "plugin": "precheck",
+   "from_ms": 1797872955250,
+   "to_ms": 1797873045250,
+   "saved": 80,
+   "spent": 20,
+   "count": 2
+  },
+  {
+   "label": "zz-shop.kt",
+   "round": "乙輪1",
+   "plugin": "hosts",
+   "from_ms": 1797872645250,
+   "to_ms": 1797873045250,
+   "saved": 300,
+   "spent": 100,
+   "count": 5
+  },
+  {
+   "label": "zz-cart.dart",
+   "round": "甲輪2",
+   "plugin": "shadow",
+   "from_ms": 1797786585250,
+   "to_ms": 1797786645250,
+   "saved": 152,
+   "spent": 40,
+   "count": 3
+  },
+  {
+   "label": "zz-money.dart",
+   "round": "甲輪2",
+   "plugin": "precheck",
+   "from_ms": 1797786555250,
+   "to_ms": 1797786645250,
+   "saved": 80,
+   "spent": 20,
+   "count": 2
+  },
+  {
+   "label": "zz-shop.kt",
+   "round": "乙輪2",
+   "plugin": "hosts",
+   "from_ms": 1797786245250,
+   "to_ms": 1797786645250,
+   "saved": 300,
+   "spent": 100,
+   "count": 5
+  },
+  {
+   "label": "zz-cart.dart",
+   "round": "甲輪3",
+   "plugin": "shadow",
+   "from_ms": 1797527385250,
+   "to_ms": 1797527445250,
+   "saved": 153,
+   "spent": 40,
+   "count": 3
+  },
+  {
+   "label": "zz-money.dart",
+   "round": "甲輪3",
+   "plugin": "precheck",
+   "from_ms": 1797527355250,
+   "to_ms": 1797527445250,
+   "saved": 80,
+   "spent": 20,
+   "count": 2
+  },
+  {
+   "label": "zz-shop.kt",
+   "round": "乙輪3",
+   "plugin": "hosts",
+   "from_ms": 1797527045250,
+   "to_ms": 1797527445250,
+   "saved": 300,
+   "spent": 100,
+   "count": 5
+  },
+  {
+   "label": "zz-cart.dart",
+   "round": "甲輪4",
+   "plugin": "shadow",
+   "from_ms": 1797181785250,
+   "to_ms": 1797181845250,
+   "saved": 154,
+   "spent": 40,
+   "count": 3
+  },
+  {
+   "label": "zz-money.dart",
+   "round": "甲輪4",
+   "plugin": "precheck",
+   "from_ms": 1797181755250,
+   "to_ms": 1797181845250,
+   "saved": 80,
+   "spent": 20,
+   "count": 2
+  },
+  {
+   "label": "zz-shop.kt",
+   "round": "乙輪4",
+   "plugin": "hosts",
+   "from_ms": 1797181445250,
+   "to_ms": 1797181845250,
+   "saved": 300,
+   "spent": 100,
+   "count": 5
+  }
+ ],
+ "round": {
+  "name": "甲輪0",
+  "kind": "knife",
+  "reuse": true,
+  "runs": [
+   {
+    "label": "zz-cart.dart",
+    "secs": 2,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 3,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 4,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 5,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 6,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 2,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 3,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 4,
+    "reused": true,
+    "can_reuse": true,
+    "result": "沒過：zz-cart.dart 第 12 行"
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 5,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 6,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 2,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 3,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 4,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 5,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 6,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 2,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 3,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 4,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 5,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 6,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 2,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 3,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 4,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 5,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 6,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 2,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 3,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 4,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 5,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 6,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 2,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 3,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 4,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 5,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 6,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 2,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 3,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 4,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 5,
+    "reused": true,
+    "can_reuse": true,
+    "result": null
+   },
+   {
+    "label": "zz-cart.dart",
+    "secs": 6,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   },
+   {
+    "label": "zz-odd.dart",
+    "secs": null,
+    "reused": false,
+    "can_reuse": false,
+    "result": null
+   }
+  ]
+ },
+ "shadow": {
+  "checked": 120,
+  "right": 120
+ },
+ "hosts_round": {
+  "name": "乙輪0",
+  "hosts": [
+   {
+    "name": "甲機",
+    "runs": [
+     {
+      "end_ms": 1797956445250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956505250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956565250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956625250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956685250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956745250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956805250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956865250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956925250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797956985250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957045250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957105250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957165250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957225250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957285250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957345250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957405250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957465250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957525250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957585250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957645250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957705250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957765250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957825250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957885250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797957945250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797958005250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797958065250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797958125250,
+      "secs": 50
+     },
+     {
+      "end_ms": 1797958185250,
+      "secs": 50
+     }
+    ]
+   },
+   {
+    "name": "乙機",
+    "runs": [
+     {
+      "end_ms": 1797956445250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797956515250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797956585250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797956655250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797956725250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797956795250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797956865250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797956935250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957005250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957075250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957145250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957215250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957285250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957355250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957425250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957495250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957565250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957635250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957705250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957775250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957845250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957915250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797957985250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797958055250,
+      "secs": 60
+     },
+     {
+      "end_ms": 1797958125250,
+      "secs": 60
+     },
+     {
+      "end_ms": null,
+      "secs": 5
+     }
+    ]
+   }
+  ]
+ },
+ "precheck": {
+  "rounds_seen": 3,
+  "ran": 77,
+  "waited_less": 150,
+  "blocked": 6,
+  "warned": null,
+  "missed": 1,
+  "blocked_saved": 180,
+  "missed_wasted": 66,
+  "checked": 9,
+  "right": 9,
+  "stops": 2,
+  "rounds": [
+   {
+    "name": "甲",
+    "saved": 120,
+    "count": 3
+   },
+   {
+    "name": "乙",
+    "saved": 60,
+    "count": 1
+   },
+   {
+    "name": "丙",
+    "saved": 30,
+    "count": 2
+   }
+  ],
+  "by_file": [
+   {
+    "label": "zz-cart.dart",
+    "saved": 90
+   },
+   {
+    "label": "zz-money.dart",
+    "saved": 70
+   },
+   {
+    "label": "zz-shop.kt",
+    "saved": 50
+   }
+  ],
+  "list": [
+   {
+    "title": "甲時間，擋下 6",
+    "caught": true,
+    "result": "省下 3 分",
+    "why": "乙說明",
+    "note": "甲說明",
+    "rows": [
+     {
+      "host": "甲機",
+      "place": "35",
+      "of": "60",
+      "before": "3 分",
+      "cost": "3 分",
+      "kept": "0 分"
+     }
+    ]
+   },
+   {
+    "title": "乙時間，漏掉 1",
+    "caught": false,
+    "result": "白跑 1 分",
+    "why": "丁說明",
+    "note": "丙說明",
+    "rows": [
+     {
+      "host": "乙機",
+      "place": "5",
+      "of": "60",
+      "before": "1 分",
+      "cost": null,
+      "kept": "0 分"
+     }
+    ]
+   }
+  ]
+ },
+ "now": [
+  {
+   "name": "甲份",
+   "host": "甲機",
+   "state": "跑刀中",
+   "running": true,
+   "done": 12,
+   "total": 40,
+   "ok": 11,
+   "look": 1
+  },
+  {
+   "name": "乙份",
+   "host": "乙機",
+   "state": "停在第 9 把，還有 3 把沒跑",
+   "running": false,
+   "done": 9,
+   "total": 12,
+   "ok": 9,
+   "look": 0
+  }
+ ],
+ "grade": {
+  "round": "甲輪0",
+  "items": [
+   {
+    "label": "zz-cart.dart",
+    "group": "touched"
+   },
+   {
+    "label": "zz-money.dart",
+    "group": "rest"
+   }
+  ],
+  "total": 60,
+  "touched": 25,
+  "ran_already": 5,
+  "rest": 27,
+  "always": 4,
+  "must": 8,
+  "not_here": 3,
+  "idle": 7,
+  "after": 2,
+  "avg_hours": 1.5,
+  "wrong": 0,
+  "wrong_fixed": false,
+  "sooner": 95,
+  "sample": "甲抽查字"
+ },
+ "release": {
+  "title": "甲發佈",
+  "sub": "甲副標",
+  "at_ms": 1797959445250,
+  "waiting": "甲等誰",
+  "notes": [
+   "甲註記"
+  ],
+  "steps": [
+   {
+    "name": "平常檢查",
+    "text": "甲細節",
+    "state": "done"
+   },
+   {
+    "name": "跑刀",
+    "text": "乙細節",
+    "state": "now"
+   },
+   {
+    "name": "你點頭",
+    "text": "",
+    "state": "todo"
+   }
+  ]
+ },
+ "hosts": {
+  "at_ms": 1797959445250,
+  "stale": false,
+  "list": [
+   {
+    "name": "甲機",
+    "state": "busy",
+    "text": "甲工作",
+    "last_ms": 1797959445250,
+    "compiler": "9.1",
+    "git": "9.2",
+    "free_gb": 45
+   },
+   {
+    "name": "乙機",
+    "state": "free",
+    "text": "乙工作",
+    "last_ms": 1797959445250,
+    "compiler": "9.0",
+    "git": "9.2",
+    "free_gb": 12
+   },
+   {
+    "name": "丙機",
+    "state": "off",
+    "text": "連不上",
+    "last_ms": 1796231445250,
+    "compiler": null,
+    "git": null,
+    "free_gb": null
+   }
+  ]
+ },
+ "learn": {
+  "at": "甲更新",
+  "round": "甲輪0",
+  "note": "甲備註",
+  "rows": [
+   {
+    "plugin": "grade",
+    "weight": "urgent",
+    "title": "甲標題0",
+    "saw": "甲現象",
+    "advice": "甲建議",
+    "result": "甲結論",
+    "step": 2
+   },
+   {
+    "plugin": "grade",
+    "weight": "normal",
+    "title": "乙標題0",
+    "saw": "乙現象",
+    "advice": "乙建議",
+    "result": null,
+    "step": 0.5
+   },
+   {
+    "plugin": "precheck",
+    "weight": "urgent",
+    "title": "甲標題1",
+    "saw": "甲現象",
+    "advice": "甲建議",
+    "result": "甲結論",
+    "step": 2
+   },
+   {
+    "plugin": "precheck",
+    "weight": "normal",
+    "title": "乙標題1",
+    "saw": "乙現象",
+    "advice": "乙建議",
+    "result": null,
+    "step": 0.5
+   },
+   {
+    "plugin": "shadow",
+    "weight": "urgent",
+    "title": "甲標題2",
+    "saw": "甲現象",
+    "advice": "甲建議",
+    "result": "甲結論",
+    "step": 2
+   },
+   {
+    "plugin": "shadow",
+    "weight": "normal",
+    "title": "乙標題2",
+    "saw": "乙現象",
+    "advice": "乙建議",
+    "result": null,
+    "step": 0.5
+   },
+   {
+    "plugin": "hosts",
+    "weight": "urgent",
+    "title": "甲標題3",
+    "saw": "甲現象",
+    "advice": "甲建議",
+    "result": "甲結論",
+    "step": 2
+   },
+   {
+    "plugin": "hosts",
+    "weight": "normal",
+    "title": "乙標題3",
+    "saw": "乙現象",
+    "advice": "乙建議",
+    "result": null,
+    "step": 0.5
+   }
+  ]
+ }
+}

@@ -1,0 +1,1250 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "省時四外掛公版頁的資料 v1",
+ "type": "object",
+ "required": [
+  "v",
+  "kind"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "v": {
+   "const": 1
+  },
+  "kind": {
+   "const": "timesave-page"
+  },
+  "last_ms": {
+   "type": [
+    "number",
+    "null"
+   ],
+   "description": "最後一筆紀錄的時間(1970 起的毫秒)"
+  },
+  "detail": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "明細頁,只收 / 或 # 開頭的位置"
+  },
+  "unreachable": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "description": "連不上的主機名",
+   "items": {
+    "type": "string"
+   }
+  },
+  "plugins": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "description": "裝了哪些、開著沒",
+   "items": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "description": "",
+    "properties": {
+     "name": {
+      "enum": [
+       "grade",
+       "precheck",
+       "shadow",
+       "hosts"
+      ]
+     },
+     "on": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "開著"
+     },
+     "say": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "右邊小字要改成的一句,例:還在比對,第 2 / 3 輪"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "totals": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "整頁共用的數",
+   "properties": {
+    "estimated": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "總省時裡有幾秒是推算的"
+    },
+    "unknown_rounds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "有幾輪算不出省多少"
+    },
+    "steady_rounds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "連續幾輪沒人出手救、都對、Mac 和 Windows 都跑過"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "days": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "description": "一天一列,本機時區的日期。只放真的省過的日子",
+   "items": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "description": "",
+    "properties": {
+     "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+     },
+     "shadow": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "影子續跑",
+      "properties": {
+       "saved": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "真的省下幾秒,可以是負的(多花)。還沒真的省過 = null,不是 0"
+       },
+       "spent": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "這天真的花幾秒",
+        "minimum": 0
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     },
+     "precheck": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "快掃除雷",
+      "properties": {
+       "saved": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "真的省下幾秒,可以是負的(多花)。還沒真的省過 = null,不是 0"
+       },
+       "spent": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "這天真的花幾秒",
+        "minimum": 0
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     },
+     "hosts": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "多機智配",
+      "properties": {
+       "saved": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "真的省下幾秒,可以是負的(多花)。還沒真的省過 = null,不是 0"
+       },
+       "spent": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "這天真的花幾秒",
+        "minimum": 0
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "date"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "items": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "description": "每個項目在每一輪花多少、省多少",
+   "items": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "description": "",
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "round": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "哪一輪,給人看的"
+     },
+     "plugin": {
+      "enum": [
+       "shadow",
+       "precheck",
+       "hosts"
+      ]
+     },
+     "from_ms": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "最早"
+     },
+     "to_ms": {
+      "type": "number"
+     },
+     "saved": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "省下幾秒"
+     },
+     "spent": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "花了幾秒"
+     },
+     "count": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "幾筆"
+     }
+    },
+    "required": [
+     "label",
+     "plugin",
+     "to_ms"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "round": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "最近一輪的每一項",
+   "properties": {
+    "name": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "給人看的名字"
+    },
+    "kind": {
+     "enum": [
+      "test",
+      "knife",
+      null
+     ],
+     "description": "test 寫「項、過了」,knife 寫「把、抓到」"
+    },
+    "reuse": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "真的開始沿用了"
+    },
+    "runs": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "照完成順序",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "secs": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "幾秒;沒跑成 = null"
+       },
+       "reused": {
+        "type": [
+         "boolean",
+         "null"
+        ],
+        "description": "這次真的沿用"
+       },
+       "can_reuse": {
+        "type": [
+         "boolean",
+         "null"
+        ],
+        "description": "可以沿用,照樣跑了"
+       },
+       "result": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "「表」的結果欄。過了 = null"
+       }
+      },
+      "required": [
+       "label"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "shadow": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "說可以沿用的,真跑之後對不對",
+   "properties": {
+    "checked": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "比了幾次"
+    },
+    "right": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "對幾次"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "hosts_round": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "最近一輪在哪幾台跑",
+   "properties": {
+    "name": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "給人看的名字"
+    },
+    "hosts": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "一台一列",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "runs": {
+        "type": [
+         "array",
+         "null"
+        ],
+        "description": "",
+        "items": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "description": "",
+         "properties": {
+          "end_ms": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "做完的時間"
+          },
+          "secs": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "幾秒"
+          }
+         },
+         "required": [],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "precheck": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "快掃除雷",
+   "properties": {
+    "rounds_seen": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "看了幾輪"
+    },
+    "ran": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "這一輪跑了幾項"
+    },
+    "waited_less": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "人少等幾秒"
+    },
+    "blocked": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "真的擋下、沒跑"
+    },
+    "warned": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "只提醒、照跑"
+    },
+    "missed": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "沒先說、結果沒跑成"
+    },
+    "blocked_saved": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "擋下省幾秒"
+    },
+    "missed_wasted": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "漏掉白跑幾秒"
+    },
+    "checked": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "對了幾次"
+    },
+    "right": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "說對幾次"
+    },
+    "stops": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "提早攔下壞的改動"
+    },
+    "rounds": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "有真的省的每一輪",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "saved": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "秒"
+       },
+       "count": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "幾項"
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
+    },
+    "by_file": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "哪個程式省最多",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "saved": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "秒"
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
+    },
+    "list": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "雷清單",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "title": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "標題"
+       },
+       "caught": {
+        "type": [
+         "boolean",
+         "null"
+        ],
+        "description": "有先說"
+       },
+       "result": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "右邊那句"
+       },
+       "why": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "原因"
+       },
+       "note": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "補一句"
+       },
+       "rows": {
+        "type": [
+         "array",
+         "null"
+        ],
+        "description": "",
+        "items": {
+         "type": [
+          "object",
+          "null"
+         ],
+         "description": "",
+         "properties": {
+          "host": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "description": "哪一台"
+          },
+          "place": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "description": "第幾項"
+          },
+          "of": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "description": "一共"
+          },
+          "before": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "description": "前面跑了"
+          },
+          "cost": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "description": "省下或白跑"
+          },
+          "kept": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "description": "前面的還能用"
+          }
+         },
+         "required": [],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "now": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "description": "「現在這一輪」一份一列",
+   "items": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "description": "",
+    "properties": {
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "名字"
+     },
+     "host": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "哪台"
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "狀態字,由 Rust 給"
+     },
+     "running": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "正在跑"
+     },
+     "done": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "做完幾項"
+     },
+     "total": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "一共"
+     },
+     "ok": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "過了;不確定不算"
+     },
+     "look": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "要看:沒過 + 紅錯地方 + 沒跑成 + 不確定"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  "grade": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "預檢分級",
+   "properties": {
+    "round": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "哪一輪"
+    },
+    "items": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "group": {
+        "enum": [
+         "touched",
+         "rest",
+         "before",
+         null
+        ],
+        "description": "touched 有動到或新的;rest 沒動到;before 以前的"
+       }
+      },
+      "required": [
+       "label"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "total": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "一共"
+    },
+    "touched": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "有動到、先跑"
+    },
+    "ran_already": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "這一輪中斷前跑過的"
+    },
+    "rest": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "沒動到、後面接著跑"
+    },
+    "always": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "永遠要跑的"
+    },
+    "must": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "一定要先跑的"
+    },
+    "not_here": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "這台不能跑的"
+    },
+    "idle": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "空檔再補"
+    },
+    "after": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "之後再補"
+    },
+    "avg_hours": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "用平均秒數算幾小時"
+    },
+    "wrong": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "分錯幾項"
+    },
+    "wrong_fixed": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "分錯的補跑過了"
+    },
+    "sooner": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "早幾秒看到錯(至少)"
+    },
+    "sample": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "抽查的結果"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "release": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "發版總進度",
+   "properties": {
+    "title": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": ""
+    },
+    "sub": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": ""
+    },
+    "at_ms": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": ""
+    },
+    "waiting": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "卡在誰"
+    },
+    "notes": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "",
+     "items": {
+      "type": "string"
+     }
+    },
+    "steps": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "text": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "state": {
+        "enum": [
+         "done",
+         "now",
+         "stop",
+         "todo",
+         null
+        ]
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "hosts": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "點名",
+   "properties": {
+    "at_ms": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": ""
+    },
+    "stale": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "舊了"
+    },
+    "list": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "state": {
+        "enum": [
+         "busy",
+         "free",
+         "un",
+         "wait",
+         "off",
+         null
+        ]
+       },
+       "text": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "在做什麼"
+       },
+       "last_ms": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "最後上線"
+       },
+       "compiler": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "編譯工具版本"
+       },
+       "git": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "free_gb": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "空間"
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "learn": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "這次實跑學到什麼(用戶版還沒有來源)",
+   "properties": {
+    "at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": ""
+    },
+    "round": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": ""
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": ""
+    },
+    "rows": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "",
+      "properties": {
+       "plugin": {
+        "enum": [
+         "grade",
+         "precheck",
+         "shadow",
+         "hosts"
+        ]
+       },
+       "weight": {
+        "enum": [
+         "urgent",
+         "important",
+         "normal",
+         null
+        ]
+       },
+       "title": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "saw": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "advice": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "result": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": ""
+       },
+       "step": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "0–4"
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ }
+}
