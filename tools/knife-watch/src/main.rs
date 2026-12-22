@@ -6,7 +6,7 @@
 //!
 //!   knife-watch run --xtask X --repo R --commit C --host H --out 夾 [--pages] [--streams 3] 批.sh…
 //!   knife-watch same A.jsonl B.jsonl          兩種跑法逐把一樣嗎
-//!   knife-watch total 全部編號.txt 夾…         以總單子逐把對
+//!   knife-watch total [--plan 計畫.json] 全部編號.txt 夾…   以總單子逐把對;基準紅過的要咬到兩次才算
 //!   knife-watch cut …                         換了提交,照舊單子重排(看 cut.rs)
 //!   knife-watch go / status …                 一台 Mac 的整串(看 go.rs)
 //!
@@ -39,7 +39,8 @@ fn main() {
     let r = match a.first().map(String::as_str) {
         Some("run") => run(&a[1..]),
         Some("same") if a.len() == 3 => same(&a[1], &a[2]),
-        Some("total") if a.len() >= 3 => total(&a[1], &a[2..]),
+        Some("total") if a.len() >= 5 && a[1] == "--plan" => total(&a[3], &a[4..], Some(&a[2])),
+        Some("total") if a.len() >= 3 => total(&a[1], &a[2..], None),
         Some("cut") => cut::cut(&a[1..]),
         Some("other") => cut::other(&a[1..]),
         Some("first") => cut::first(&a[1..]),
@@ -780,7 +781,7 @@ fn same(a: &str, b: &str) -> R<i32> {
 }
 
 /// 以總單子逐把對。每一把要剛好有一次算數的 BIT;todo 名單裡的那一次不算。
-fn total(ids: &str, dirs: &[String]) -> R<i32> {
+fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
     // 一行一把,編號在哪一欄都可以(領批表在最後,引擎不排的名單在最前);沒有編號的行跳過
     let id = |w: &&str| {
         let (b, n) = w.split_once('-').unwrap_or((w, "2"));
@@ -809,6 +810,12 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
     let (mut sheet, mut gave) = (None, Vec::new());
     let mut parked: BTreeSet<String> = BTreeSet::new();
     let mut ok: BTreeMap<String, usize> = BTreeMap::new();
+    // 補跑(rest)的夾:名單上的,和在那裡面算數的
+    let (mut again, mut good) = (BTreeSet::new(), BTreeSet::new());
+    let plan = plan
+        .map(|p| rules::read_plan(&read(Path::new(p))?))
+        .transpose()?;
+    let mut red = more::Reds::new(plan.as_ref());
     for d in dirs {
         let d = Path::new(d);
         // go 的夾:它自己記了哪幾把算數
@@ -834,20 +841,29 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
                     ));
                 }
             }
-            if read(&d.join("same.txt"))?.lines().nth(3) == Some("rest") {
+            red.read(d)?;
+            // 每個夾要跑的,總單子上一把都不能少
+            let own = read(&d.join("order.tsv"))?;
+            let is_rest = read(&d.join("same.txt"))?.lines().nth(3) == Some("rest");
+            let todo: BTreeSet<String> = if is_rest {
+                rest::mine(&own)
+            } else {
+                own.lines()
+                    .filter_map(|l| l.split_whitespace().find(id).map(str::to_owned))
+                    .collect()
+            };
+            for k in todo.iter().filter(|k| !want.contains(*k)) {
+                println!("總單子少了 {k}");
+                short = true;
+            }
+            if is_rest {
                 // 引擎不排的那個夾:自己跑的刀檔也要都過
-                let own = read(&d.join("order.tsv"))?;
                 if rest::own_rows(&own)? && bare.get(rest::OWN) == Some(&rest::rows()) {
                     bare.remove(rest::OWN);
                 }
                 parked.extend(rest::seen_bad(d).0);
-                // 那個夾要跑的,總單子上一把都不能少
-                for k in rest::mine(&own) {
-                    if !want.contains(&k) {
-                        println!("總單子少了 {k}");
-                        short = true;
-                    }
-                }
+                again.extend(todo);
+                good.extend(go::valid(d)?);
                 for (n, st) in rest::scripts(d)? {
                     if st != rest::Script::Ok {
                         println!("自己跑的刀檔 {n}:{}", st.word());
@@ -904,6 +920,26 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
     // 有一台沒咬到過,就算別台咬到也要人看
     ok.retain(|k, _| !parked.contains(k));
     parked.iter().for_each(|k| println!("要人看 {k}"));
+    // 排進補跑的,要在補跑那邊也咬到;基準紅過的指令,要在兩個夾各咬到一次
+    let (mut weak, mut pages) = (Vec::new(), 0);
+    ok.retain(|k, n| {
+        let not = again.contains(k) && !good.contains(k);
+        let red_once = red.once_red(k) && *n < 2;
+        pages += usize::from(red.page_red(k));
+        if not {
+            weak.push(format!("補跑沒過 {k}"));
+        } else if red_once {
+            weak.push(format!("基準紅過、只咬到一次 {k}"));
+        }
+        !not && !red_once
+    });
+    weak.iter().for_each(|l| println!("{l}"));
+    red.lost
+        .iter()
+        .for_each(|k| println!("基準紅過、不知道是哪個指令(要給 --plan)的 {k}"));
+    if pages > 0 {
+        println!("頁面刀有 {pages} 把的基準紅過:算數的那次前後基準都綠,但沒有另外再跑一次");
+    }
     let miss: Vec<_> = want.iter().filter(|k| !ok.contains_key(*k)).collect();
     let wrong = gave.iter().any(|g| Some(g) != sheet.as_ref());
     if wrong {
@@ -927,6 +963,7 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
         wrong
             || short
             || !parked.is_empty()
+            || !red.lost.is_empty()
             || !scripts
             || !bare.is_empty()
             || !miss.is_empty()
