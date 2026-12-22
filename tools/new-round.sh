@@ -2,15 +2,21 @@
 # 換一個提交,重出整份刀單和兩支開跑程式。只列、只排,不跑刀、不編產品。在 Linux 雲端跑。
 #   bash tools/new-round.sh 提交40碼 分支 版號(例 28) ez2-aib的倉 引擎的aib-xtask knife-watch
 #   引擎:在 743dd662f2 上 cargo build --locked -p aib-xtask;knife-watch:在 tools/knife-watch 上 cargo build --locked
+#   產品不從 GitHub 抓時,多給一個送檔夾(空的、本倉外面):產品打成檔放進去,開跑程式改吃送檔,分支寫有 68167a1f 的那條。
+#   要在另外複製、推不出去的一份本倉裡跑(git remote set-url --push origin no-push);接著 local-carry.sh pack。做法看 design/RUN-local-in-1223-r1.md
 # 寫出:lists/after-swap/{order,other,try,first,words}-<提交前8碼>、tools/aib<版號>-knives.sh、tools/aib<版號>-rest.sh。已經有就停,不蓋。
 set -euo pipefail
-C=$1; B=$2; V=$3; AIB=$4; X=$(realpath "$5"); K=$(realpath "$6"); cd "$(dirname "$0")/.."
+C=$1; B=$2; V=$3; AIB=$(realpath "$4"); X=$(realpath "$5"); K=$(realpath "$6"); O2=${7:+$(realpath "$7")}; cd "$(dirname "$0")/.."
 [[ $C =~ ^[0-9a-f]{40}$ && $V =~ ^[0-9]+$ && $V != 27 ]] || { echo "提交要 40 碼,版號要數字,而且不是 27"; exit 2; }
+if [ -n "$O2" ]; then
+  [ "$(git remote get-url --push origin)" = no-push ] || { echo "這一份本倉推得出去,送檔的刀單不放這裡"; exit 2; }
+  [ -d "$O2" ] && [ -z "$(ls -A "$O2")" ] || { echo "送檔夾要先建好,而且是空的"; exit 2; }
+fi
 S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
 for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
 OK=0
 trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"
-  [ $OK = 1 ] || rm -f -- "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-rest.sh"' EXIT   # 中途失敗不留半套
+  [ $OK = 1 ] || rm -f -- "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-rest.sh"; [ $OK = 1 ] || [ -z "$O2" ] || rm -f -- "$O2/src-$S.bundle"' EXIT   # 中途失敗不留半套
 git -C "$AIB" worktree add -q --detach "$T/w" "$C"
 ( cd "$T/w" && "$X" knife-spec > "$T/spec.json" 2> "$T/spec.err" && "$X" knife-fleet plan --commit "$C" --hosts mac1:macos --os macos --out "$T/plan.json" > "$T/plan.out" 2>&1 ) || { tail -5 "$T"/*.err "$T"/plan.out; exit 1; }
 # 自己跑的刀檔不在 knife-spec 裡:多了一支要有人先看,不能靜靜漏掉
@@ -33,10 +39,19 @@ for j in knives rest; do
     -e "s#--hook \"\$W/knives.sh\"#--words \"\$W/ts/lists/after-swap/words-$S.txt\" &#" tools/aib27-$j.sh > tools/aib$V-$j.sh
   bash -n tools/aib$V-$j.sh
 done
+if [ -n "$O2" ]; then   # 送檔:產品打成檔,兩支改吃送檔
+  git -C "$AIB" update-ref "refs/in/$S" "$C"; git -C "$AIB" bundle create -q "$O2/src-$S.bundle" "refs/in/$S" ^68167a1f2823292ea7acaaa8d7278bca0df49e15; git -C "$AIB" update-ref -d "refs/in/$S"
+  sed -e "s/__V__/$V/g; s/__SB__/$(sha256sum "$O2/src-$S.bundle" | cut -c1-64)/" tools/local-in.sh > "$T/in"
+  for j in knives rest; do f=tools/aib$V-$j.sh
+    awk -v p="$T/in" '/^fetch\(\) \{/{while((getline l < p)>0)print l; cut=1; a++} !cut{print} cut&&/^}/{cut=0} END{exit a!=1}' "$f" > "$T/$j"
+    sed -i -e 's/^  \[ ! -e "\$W" \] || no "已經有/  intake "$C"\n&/' -e 's/^  clean) /  wipe) shift; wipe "$@";;\n&/' -e 's/\(&& \)\(echo "\$P sha256\)/\1chmod 600 "$P" \&\& \2/' "$T/$j"
+    [ "$(grep -cE '^  intake "\$C"$|^  wipe\) shift; wipe |chmod 600 "\$P" && echo' "$T/$j")" = 3 ] || { echo "開跑程式的樣子變了,換不進去"; exit 1; }
+    cat "$T/$j" > "$f"; bash -n "$f"; done
+fi
 # 對照三把和自己跑的刀檔要還能用
 for f in $L/controls/*.sh; do t=$(sed -n "s/^python3 -I scripts\/knife.py [^ ]* \$'\(.*\)' \$'.*' --expect-fail.*/\1/p" "$f"); p=$(sed -n 's/^python3 -I scripts\/knife.py \([^ ]*\) .*/\1/p' "$f")
   n=$(grep -cF -- "$t" "$T/w/$p" || true); echo "對照 $(basename "$f"):要改的字在 $n 行(要 1)"; done
 for f in scripts/release/mainline-green-knives.sh scripts/knives-errorcode.sh scripts/check-win-job-knives.sh; do
   git -C "$AIB" diff --quiet 68167a1f2823292ea7acaaa8d7278bca0df49e15 "$C" -- "$f" && echo "$f 沒變" || echo "$f 變了:把數要重數(knife-watch 的 SCRIPTS)"; done
-echo "好了。還沒做:寫 words-$S.txt、看上面「新的」分類、請一席審、推上 git、換執行單的提交和 sha256"
+echo "好了。還沒做:寫 words-$S.txt、看上面「新的」分類、請一席審、$([ -n "$O2" ] && echo "只在這一份提交(不推)、local-carry.sh pack" || echo "推上 git")、換執行單的提交和 sha256"
 OK=1
