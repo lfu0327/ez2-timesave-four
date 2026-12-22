@@ -4,6 +4,7 @@
 
 Andy 12-22 14:07「尤其是跑每一把小刀，都要能即時知道，能不能延用、或錯在那？修完之後能從錯的地再續跑，然後五件都排」。
 做法:`DESIGN-per-knife-live-resume-1222-r3.md`(設計 A)、`DESIGN-five-for-users-1222-r3.md`、`DESIGN-four-plugins-alone-together-1222-r2.md`(四顆各自用、合用、三平台)、`DESIGN-page-data-map-1222-r1.md`。數字:`MEASURE-smallsite-1222-r1.md`。
+四顆分工和寫程式那條的 `DESIGN-four-plugins-delta-1222-r3.md`(分支 `claude/project-thread-aelxka`)不同時,以 delta 為準。
 大小只分小 / 中 / 大,不估幾天。
 
 ## 順序(Andy 12-22 15:30:「照順序做」)
