@@ -1,17 +1,17 @@
-# 交接：寫四外掛（12-23 03:54，台北）
+# 交接：寫四外掛（12-23 05:00，台北）
 
 這份公開版和專案資料夾那份內容一樣。沒有帳號、金鑰、機器名、個人路徑。前一份（第 1、2 步的細節、判定的設計、已知限制）還有效：`HANDOVER-寫四外掛-1222-public.md`。
 
 ## 0. 一分鐘看懂
 - **要做的事**（Andy）：「四個個別的外掛，以rust開發並在aib上協作運行、並能個別在四個外掛獨立使用、或聯合使用取得順暢的應用，當然我是為了讓用戶四個合用有最大的成效」。順序照 `design/PLAN-users-order-1222-r4.md`（15:30 「照順序做」；22:58 「九步做完再出」= 九步全做完才出第一版）。
-- **現在**：第 1、2 步在 GitHub 草稿 #1039（不合併）；第 3、4 步做完；第 5 步做了第一塊「沒省到就自動關」，三次審查的意見都改完，**開關關著，程式現在還是每一項都真跑**；第 6 步的結果頁已經放進 aib（`/timesave.html`），還沒用真的瀏覽器看過，aib 裡也還沒有連到它的按鈕。
+- **現在**：第 1、2 步在 GitHub 草稿 #1039（不合併）；第 3、4 步做完；第 5 步做了第一塊「沒省到就自動關」，三次審查的意見都改完，**開關關著，程式現在還是每一項都真跑**；第 6 步的結果頁已經放進 aib（`/timesave.html`），還沒用真的瀏覽器看過，aib 裡也還沒有連到它的按鈕；第 8 步第一版（提醒哪兩件事會改到同一個檔）寫好、審過一次、照意見重做過，重做後又請一位新的 AI 用 149 種情況量，還有 43 種說錯（見第 4 節第 3 點），正在改第三次。
 - **卡在 Andy**：第 5 步真的少跑、第 3 步用真 AI 試、第 3 步以後的程式要不要放進 ez2-aib（見第 7 節）。
 
 ## 1. 程式在哪
 | 內容 | 倉、分支 | 提交 |
 |---|---|---|
 | 第 1、2 步 | ez2app/ez2-aib `claude/project-thread-aelxka`（草稿 #1039，底 `base/r40-ui-same`） | `02f9ad8cf34299b8324dd6b840e29a9f64b45629` |
-| 第 3 到第 6 步 | 這個倉 `progress/timesave-step5/step3-to-6.patch`，接在上面那個提交 | 套完等於本機 `6b2013bc1db1c68c7aa5e7446dd667a7985905d4`（驗過，一模一樣） |
+| 第 3 到第 6 步、第 8 步第一版 | 這個倉 `progress/timesave-step5/step3-to-6.patch`，接在上面那個提交 | 套完等於本機 `5db26b4939463d0145aed4c672d421910581aea4`（驗過，一模一樣） |
 | 裡面用到的測試工具 aib-test | ez2app/ez2-aib `claude/python-to-rust-80heg2`（別條線的，只能用不能改） | `6e66739e88ca33b18d8926b4e85f7e82d2137edb` |
 
 拿到能編的樣子：
@@ -23,7 +23,7 @@ cargo test --locked -p aib-timesave -p aib-timesave-api -p aib-timesave-plugins
 cargo clippy -p aib-timesave -p aib-timesave-api -p aib-timesave-plugins --all-targets -- -D warnings
 cargo run -q -p aib-xtask -- knife-anchors
 ```
-跑刀：`crates/aib-timesave/knives/knives-01-base.sh`（TB1–TB472）、`knives-02-page.sh`（結果頁，60 把）、`crates/aib-timesave-plugins/knives/knives-01-plugins.sh`（TP1–TP7），用倉裡的 aib-knife `--from-commit`。只在本機、分批跑。Andy：「原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
+跑刀：`crates/aib-timesave/knives/knives-01-base.sh`（TB1–TB538）、`knives-02-page.sh`（結果頁，71 把）、`crates/aibd/knives/knives-timesave-page.sh`（aib 那一支，19 把）、`crates/aib-timesave-plugins/knives/knives-01-plugins.sh`（TP1–TP7），用倉裡的 aib-knife `--from-commit`。只在本機、分批跑。Andy：「原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
 
 看它實際的樣子（在丟掉也沒關係的副本裡）：
 ```
@@ -31,6 +31,9 @@ export EZ2_AIB_HOME=$(mktemp -d)
 cargo run -q -p aib-timesave -- check --root 副本 --lang zh-TW            # 第一次只列指令和確認碼
 cargo run -q -p aib-timesave -- check --root 副本 --by-file --lang zh-TW  # 另外一個一個測試檔跑並比對
 cargo run -q -p aib-timesave -- card  --root 副本                         # 沒過時給 AI 看的短內容
+cargo run -q -p aib-timesave -- plugin --root 副本 shadow off             # 這個專案不問 ③（on、auto 同樣寫）
+cargo run -q -p aib-timesave -- jobs   --root 副本                        # 哪幾件正在做的事會互相影響
+cargo run -q -p aib-timesave -- jobs   --root 副本 清單.json               # 開工前先看清單裡哪幾件要先後做
 cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # 結果頁要的整份 JSON，只讀不寫
 ```
 
@@ -44,6 +47,8 @@ cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # �
 - `crates/aibd/src/timesave_page.rs`：aib 這邊的一支，`POST /api/v1/act {"type":"timesave_page"}`。只給內建頁；同一時間只有一個人在算，別人先回 `busy`；紀錄沒變就用上次的。
 - `apps/web/dist/timesave.{html,css,js}`：由外殼的產生程式做出來（`build-shell.py` → `build-aib.py`，在專案資料夾 `timesave-four/page-r35/shell/work/`），**不要直接改**；`timesave-load.js` 是手寫的，跟 aib 要資料。
 - `page.rs`（第 6 步）把紀錄算成結果頁的一份 JSON。不知道就是 null，絕不寫 0；最後 `tidy` 把密碼、家目錄、會翻轉文字的符號拿掉。
+- `person.rs`（第 5 步）人自己開、關、交回自動：檢查和刀兩邊一起記；關了只是不問它，一項檢查都不會少。③ 說錯過的，要加 `--even-so` 才會再開。
+- `jobs.rs`（第 8 步）只提醒，不擋人。清單寫的和 git 看到的（每個工作資料夾、還沒併回主線的）合在一起比；看不到的會說（別台電腦、沒開資料夾的分支）。
 - `auto.rs`（第 5 步）十輪沒省到就自動關。`Opts.follow` 是空的 ⇒ 不生效。**要打開就是填它，先問 Andy。**
 
 ## 3. 結果
@@ -62,8 +67,9 @@ cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # �
    - aib 裡放一個連過去的按鈕：外掛頁 `r40-plug.js`、工作台 `ws.js` 是別人的檔，要先講好。
    - 明細頁、發版總進度的紀錄（走到第幾步、等誰）：還沒有資料來源。
    - 畫面只有中文；程式給的句子四種語言都有。
-2. 第 5 步打開前還缺：人自己開關的指令（`Auto::person`、`Auto::forgive` 已寫好，沒有指令呼叫）；檔案要能同時跑好幾個；每天一列的加總檔。
-3. 第 8 步：提醒哪兩件事會改到同一個檔。
+2. 第 5 步打開前還缺：檔案要能同時跑好幾個；每天一列的加總檔。
+3. 第 8 步還要改：兩邊都改名或刪掉同一個檔、把主線的東西改回去、每個檔的內容由專案自己的程式轉過（像 git-lfs）、清單裡寫得不像檔名的字、太大的清單；改完再請一位新的 AI 量；aib 裡開兩個 AI 之前先叫它（那是別人的檔，要先講好）。
+4. 第 9 步先量真的 PHP 專案；第 7 步等安全席和 Andy。
 
 已照建議先做、要改回來很容易的選擇：
 - ③ 被自動關掉 30 天後再試一次：`auto.rs` 的 `AGAIN_MS` 改成 `None` 就回到不試。
@@ -82,6 +88,10 @@ cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # �
 - 在別人的專案裡叫 git，要先關掉它自己去抓東西（`GIT_ALLOW_PROTOCOL=none`）。
 - aib 的頁面不准寫 `style="…"` 和 `<style>`：畫面寫 `data-sty`，放進頁面後馬上由程式套上，不然緊接著量高度會量錯。
 - 請審查的 AI 把舊版和新版並排餵同一批例子，最能抓到改壞的。
+- 在別人的專案叫 git，只准它回答：它會自己做的事先關掉（見 `round.rs` 的 `STILL`），也不能動到正在那裡提交的 AI 的檔案清單。
+- 主線不一定叫 main，也可能這台的比 origin 新；兩個都要算進去，不然全部都會被說成互相影響。
+- 鎖要自己說「放」，不能只關檔：另一條線正在開程式時，那個程式會多拿著一下，看起來還在跑。
+- 提醒類的功能，要用真的 `git merge` 對答案：第一版 53 種情況說錯 28 種，重寫後 149 種裡還錯 43 種，兩次自己寫的考題都全過。
 - `cargo fmt` 會動到刀要找的那段字，之後要重跑 `knife-anchors`。
 - 不要在雲端跑 `crates/aib-lease` 的 `tests/run.rs`，它會停掉整台的程式。
 
