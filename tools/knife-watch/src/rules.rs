@@ -129,6 +129,31 @@ pub fn since_green(rows: &[Row], plan: &BTreeMap<String, Knife>, cmd: &[String])
         .collect()
 }
 
+/// 頁面測試裡量時間的那幾項(ws-static 量一行畫多久,超過 50 毫秒就紅)。機器忙就會自己紅,
+/// 和刀無關,前後各查一次基準都綠也看不出來。只紅這幾項的,不當作咬到。
+pub const CLOCKY: [&str; 1] = ["md_no_slow_line"];
+pub fn only_clock(r: &Row, k: &Knife) -> bool {
+    k.cmd == ["page"]
+        && r.status == "BIT"
+        && (r.failed.is_empty() || r.failed.iter().all(|f| CLOCKY.contains(&f.as_str())))
+}
+
+/// aib-knife 印的結果:(結果, 編號, 紅了哪些)。
+pub fn said(t: &str) -> Vec<(String, String, Vec<String>)> {
+    t.lines()
+        .filter_map(|l| {
+            let mut w = l.split_whitespace();
+            let (st, k) = (w.next()?, w.next()?);
+            if !["BIT", "SURVIVED", "NOT-FALLEN", "NOT-RUN"].contains(&st) {
+                return None;
+            }
+            let f = l.split_once("failed=[").map_or("", |x| x.1);
+            let f = f.split('"').skip(1).step_by(2).map(str::to_owned);
+            Some((st.to_owned(), k.to_owned(), f.collect()))
+        })
+        .collect()
+}
+
 /// 引擎印過「基準紅了」的那幾個指令。
 pub fn reds(out: &str, plan: &BTreeMap<String, Knife>) -> BTreeSet<Vec<String>> {
     out.lines()
@@ -170,6 +195,8 @@ impl Live {
         let k = plan.get(name)?;
         match word {
             "SURVIVED" => return Some(Stop::Survived(name.into())),
+            // 頁面的基準忙起來會自己紅:整批不算、之後重跑,連著紅才由趟數擋下
+            "NOT-RUN" if l.contains("reason=baseline") && k.cmd == ["page"] => return None,
             "NOT-RUN" if l.contains("reason=baseline") => {
                 return Some(Stop::BaselineRed(name.into()))
             }
@@ -273,6 +300,28 @@ mod tests {
     }
 
     #[test]
+    fn a_page_that_is_only_slow_did_not_bite() {
+        let p = plan();
+        let f = |k: &str, w: &[&str]| {
+            let mut r = row(k, "BIT", 0.0, 1.0);
+            r.failed = w.iter().map(|s| (*s).to_owned()).collect();
+            only_clock(&r, &p[k])
+        };
+        assert!(f("a", &["md_no_slow_line"]) && f("a", &[]));
+        assert!(!f("a", &["md_no_slow_line", "word_gone"]) && !f("a", &["word_gone"]));
+        assert!(!f("c", &["md_no_slow_line"]), "只管頁面刀");
+    }
+
+    #[test]
+    fn what_the_single_runner_said() {
+        let t = "INPUT x\nBIT ka secs=1.0 state=NEW_KNIFE failed=[\"md_no_slow_line\", \"b\"]\nSURVIVED kb secs=2.0 rc=Some(0) failed=[]\n  REASON x\n";
+        let g = said(t);
+        assert_eq!(g.len(), 2);
+        assert_eq!(g[0].2, ["md_no_slow_line", "b"]);
+        assert_eq!((g[1].0.as_str(), g[1].2.len()), ("SURVIVED", 0));
+    }
+
+    #[test]
     fn page_knives_share_one_command() {
         let p = plan();
         assert_eq!(p["a"].cmd, p["b"].cmd);
@@ -316,9 +365,15 @@ mod tests {
             Some(Stop::Survived("d".into()))
         );
         assert_eq!(
-            l.line("NOT-RUN a reason=baseline(Red) rc=Some(1)", &p),
-            Some(Stop::BaselineRed("a".into()))
+            l.line("NOT-RUN c reason=baseline(Red) rc=Some(1)", &p),
+            Some(Stop::BaselineRed("c".into()))
         );
+        for _ in 0..12 {
+            assert_eq!(
+                l.line("NOT-RUN a reason=baseline(Red) rc=Some(1)", &p),
+                None
+            );
+        }
         let mut l = Live::default();
         assert_eq!(l.line("NOT-RUN c secs=1 timeout", &p), None);
         assert_eq!(l.line("NOT-RUN c secs=1 timeout", &p), None);

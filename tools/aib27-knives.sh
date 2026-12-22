@@ -1,18 +1,20 @@
 #!/bin/bash
 # aib preview.27 換版後的大跑(68167a1f),一台測試 Mac 一份。2026-12-23。27 換好、實測過了才開始。
-#   開始   bash aib27-knives.sh start 1 本倉提交
-#          bash aib27-knives.sh start 2 本倉提交 F-01單子的sha256 工具包的sha256     (第 3 台把 2 改成 3)
-#   看     look            停 stop            停了、查完要接著跑 go-on
+#   先試 20 把  bash aib27-knives.sh start 1 本倉提交
+#               bash aib27-knives.sh start 2 本倉提交 工具包的sha256     (第 3 台把 2 改成 3)
+#   20 把全對,才全跑   第 1 台 full;第 2、3 台 full F-01單子的sha256
+#   看     look            停 stop            停了、查完要接著跑 go-on    20 把沒全對,查完要重試 again
 #   多拿/少拿幾批  take G-19 G-20 / give G-19 G-20
 #   收結果 pack            跑完清 clean(只清編譯和下載的;帳本、收據留著)
-# 第 1 台自己編引擎、跑 F-01,印出兩個 sha256;另一席逐把看過 F-01,第 2、3 台才拿得到那兩個值。
+# 第 1 台自己編引擎,試完印工具包的 sha256,第 2、3 台拿同一份工具包先試。
+# 全跑時第 1 台先跑 F-01(50 把),印單子的 sha256;另一席逐把看過、全對,第 2、3 台才拿得到那個值。
 # 只在自己新建的夾裡做事。不用 sudo、不改設定、不停別人的程式。有人在用就等,不搶。
 # 維護者這次的例外(Andy 12-23 00:17「可以,換版後再跑」),安全席不同意先換版。
 set -u
 F=68167a1f2823292ea7acaaa8d7278bca0df49e15; FB=claude/relay-auto-continue-1222-final
 E=743dd662f24f129fe24110fcce8733391ca35951; EB=feat/knife-fleet-743dd662f2
 AIB=https://github.com/ez2app/ez2-aib.git; TSF=https://github.com/lfu0327/ez2-timesave-four.git; TSB=claude/project-thread-eqqimm
-ORDER=lists/after-swap/order-68167a1f.tsv
+ORDER=lists/after-swap/order-68167a1f.tsv; TRY=lists/after-swap/try-68167a1f.tsv
 NEED_GB=45; START_GB=33; LOW_GB=8       # 引擎開一批要 17 GB,再留 15 GB
 REAL=$HOME; W="$REAL/aib27k"; RID=aib27-knives-68167a1f; KIT="$REAL/aib27k-kit.tgz"
 TC="${RUSTUP_HOME:-$REAL/.rustup}/toolchains/1.99.1-aarch64-apple-darwin/bin"
@@ -22,9 +24,11 @@ LEASE="$REAL/.ez2-aib/state/host-lease.json"
 gb() { df -g "$REAL" | awk 'NR==2{print $4}'; }
 sha() { shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'; }
 is64() { [ "${#1}" = 64 ] && case "$1" in *[!0-9a-f]*) false;; esac; }
+phase() { cat "$W/phase" 2>/dev/null || echo try; }   # try = 先試 20 把;full = 全跑
+at() { [ "$(phase)" = full ] && echo "$W/run" || echo "$W/try"; }   # 這一段的帳本和收據放哪
 mine() { [ -d "$W" ] && [ ! -L "$W" ] && [ "$(cat "$W/.mine" 2>/dev/null)" = "$RID" ]; }
 alive() {  # 編號在,而且真的是這支(重開機後編號可能換成別人的)
-  [ -f "$W/pid" ] && ps -o args= -p "$(cat "$W/pid")" 2>/dev/null | grep -qF "$W/knives.sh"
+  [ -f "$W/pid" ] && ps -ww -o args= -p "$(cat "$W/pid")" 2>/dev/null | grep -qF "$W/knives.sh"
 }
 say() { echo "$(date '+%m-%d %H:%M:%S')  $*" >> "$W/log.txt"; }
 drop() {  # 只刪這支自己建的
@@ -34,8 +38,8 @@ drop() {  # 只刪這支自己建的
   done
 }
 busy() {  # 有刀、測試、編譯、走查、aibd 在跑就印出來;只看程式名字,不比整行字
-  ps -axo pid=,etime=,comm= | awk '{p=$1;e=$2;c=$0;sub(/^ *[0-9]+ +[^ ]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n]}'
-  ps -axo pid=,args= | awk '{p=$1;$1="";sub(/^ +/,"");if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib27-suite[^ ]*\/suite\.sh __run|aib27-release[^ ]*\/release\.sh __run|aib27-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}'
+  ps -axwwo pid=,etime=,comm= | awk '{p=$1;e=$2;c=$0;sub(/^ *[0-9]+ +[^ ]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n]}'
+  ps -axwwo pid=,args= | awk '{p=$1;$1="";sub(/^ +/,"");if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib27-suite[^ ]*\/suite\.sh __run|aib27-release[^ ]*\/release\.sh __run|aib27-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}'
 }
 iso() {  # 乾淨環境:只留下面這些
   env -i PATH="$RP" HOME="$T" USERPROFILE="$T" USER="$(id -un)" LOGNAME="$(id -un)" SHELL=/bin/zsh LANG=en_US.UTF-8 \
@@ -108,7 +112,7 @@ hook() {
 hw() { system_profiler -json SPHardwareDataType 2>/dev/null | sed -n 's/.*"machine_name" *: *"\([^"]*\)".*/\1/p' | head -1; }
 start() {
   no() { echo "沒有開始:$1"; exit 1; }
-  N=${1:-}; C=${2:-}; F1=${3:-}; KS=${4:-}
+  N=${1:-}; C=${2:-}; KS=${3:-}
   [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || no "不是 Apple 晶片的 Mac"
   [ "$(id -u)" != 0 ] || no "不要用 sudo"
   [ -f "$0" ] || no "請先存成檔再跑"
@@ -120,7 +124,7 @@ start() {
     *) no "要說第幾台:1、2 或 3";;
   esac
   if [ "$N" != 1 ]; then
-    is64 "$F1" && is64 "$KS" || no "第 2、3 台要等另一席逐把看過 F-01,拿到兩個 sha256 才開"
+    is64 "$KS" || no "第 2、3 台要給工具包的 sha256(第 1 台試完會印)"
     [ "$(sha "$KIT")" = "$KS" ] || no "工具包(${KIT})不在,或 sha256 不對"
   fi
   [ ! -e "$W" ] || no "已經有 ${W}。看進度用 look,接著跑用 go-on"
@@ -133,8 +137,18 @@ start() {
   ( ulimit -S -n 4096 ) 2>/dev/null || no "開檔上限調不到 4096(現在 $(ulimit -n),最高 $(ulimit -H -n))"
   [ "$(ps -o pri= -p $$ | tr -d ' ')" -gt 4 ] || no "這個視窗在背景層級,請在一般終端機開"
   mkdir "$W" "$W/bin" || no "建不了 ${W}"
-  echo "$RID" > "$W/.mine"; echo "$N" > "$W/lane"; echo "$C" > "$W/ts-commit"; echo "$F1" > "$W/f01"; cp "$0" "$W/knives.sh"; : > "$W/log.txt"
+  echo "$RID" > "$W/.mine"; echo "$N" > "$W/lane"; echo "$C" > "$W/ts-commit"; : > "$W/f01"; echo try > "$W/phase"; cp "$0" "$W/knives.sh"; : > "$W/log.txt"
   spin
+}
+full() {  # 試的 20 把全部咬到、對照也對,才准全跑
+  mine || { echo "還沒試過,先用 start"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }
+  [ "$(phase)" = try ] || { echo "已經在全跑了。停著的話用 go-on"; exit 1; }
+  [ -f "$W/try-ok" ] || { echo "20 把還沒全對,不能全跑。用 look 看"; exit 1; }
+  if [ "$(cat "$W/lane")" != 1 ]; then
+    is64 "${1:-}" || { echo "第 2、3 台要等另一席逐把看過 F-01,給那張單子的 sha256"; exit 1; }
+    echo "$1" > "$W/f01"
+  fi
+  echo full > "$W/phase"; spin
 }
 spin() {
   nohup /usr/bin/caffeinate -i -m -s /bin/bash "$W/knives.sh" __run >> "$W/run.out" 2>&1 < /dev/null &
@@ -168,24 +182,28 @@ run() {
   say "開始"
   fetch "$TSF" "$TSB" "$(cat "$W/ts-commit")" "$W/ts" && fetch "$AIB" "$FB" "$F" "$W/src" || { say "停:原始碼下載不對"; exit 1; }
   tools || { say "停:工具編不過或對不上,看 run.out"; exit 1; }
-  mkdir -p "$W/run"
-  ( while sleep 60; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$W/run/stop"; done ) & G1=$!
-  F1=$(cat "$W/f01"); n=$(cat "$W/lane")
-  iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$n" \
-    --order "$W/ts/$ORDER" --controls "$W/ts/lists/after-swap/controls" --out "$W/run" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
+  R=$(at); mkdir -p "$R"; F1=$(cat "$W/f01"); n=$(cat "$W/lane"); l=$n; o=$ORDER
+  [ "$(phase)" = full ] || { l=1; o=$TRY; }   # 試的那 20 把每台都一樣,不分台
+  ( while sleep 60; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
+  iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
+    --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
+  if [ "$r" = 0 ] && [ "$(phase)" = try ]; then touch "$W/try-ok"; say "20 把全部咬到。人看過單子,就可以 full"; return; fi
+  [ "$(phase)" = full ] || say "20 把沒有全對。先看原因,不要全跑"
   case $r in 0) say "這台全部算數";; 1) say "這台跑完,有要人看的";; 3) say "停著,原因在下面";; *) say "停:代碼 $r,看 run.out 最後幾行";; esac
 }
 look() {
   mine || { echo "還沒開跑過。"; return 0; }
-  echo "第 $(cat "$W/lane") 台,$(alive && echo 在跑 || echo 沒在跑),剩 $(gb) GB"
-  tail -n 2 "$W/log.txt"; tail -n 4 "$W/run/progress.txt" 2>/dev/null
-  [ ! -x "$W/bin/knife-watch" ] || [ ! -f "$W/run/order.tsv" ] || "$W/bin/knife-watch" status --lane "$(cat "$W/lane")" --order "$W/run/order.tsv" --out "$W/run"
-  [ ! -f "$W/run/STOPPED" ] || echo "停的原因:$(cat "$W/run/STOPPED")"
-  [ ! -f "$W/run/F-01-逐把看.tsv" ] || echo "F-01 單子 sha256 $(sha "$W/run/F-01-逐把看.tsv")"
+  R=$(at); l=$(cat "$W/lane"); u="F-01 單子"; [ "$(phase)" = full ] || { l=1; u="試的 20 把,逐把單子"; }
+  echo "第 $(cat "$W/lane") 台,$([ "$(phase)" = full ] && echo 全跑 || echo "先試 20 把"),$(alive && echo 在跑 || echo 沒在跑),剩 $(gb) GB"
+  tail -n 2 "$W/log.txt"; tail -n 4 "$R/progress.txt" 2>/dev/null
+  [ ! -x "$W/bin/knife-watch" ] || [ ! -f "$R/order.tsv" ] || "$W/bin/knife-watch" status --lane "$l" --order "$R/order.tsv" --out "$R"
+  [ ! -f "$R/STOPPED" ] || echo "停的原因:$(cat "$R/STOPPED")"
+  [ ! -f "$R/F-01-逐把看.tsv" ] || echo "${u} sha256 $(sha "$R/F-01-逐把看.tsv"),在 ${R}/F-01-逐把看.tsv"
   [ "$(cat "$W/lane")" != 1 ] || [ ! -f "$KIT" ] || echo "工具包 sha256 $(sha "$KIT")"
 }
 edit() {  # take / give
   mine || exit 1; k=$1; shift
+  [ "$(phase)" = full ] || { echo "全跑以後才能多拿、少拿"; exit 1; }
   for b in "$@"; do case "$b" in [A-Z]*-[0-9]*) case "$b" in *[!A-Z0-9-]*) echo "看不懂 $b"; exit 2;; esac;; *) echo "看不懂 $b"; exit 2;; esac; done
   for b in "$@"; do grep -qx "$b" "$W/run/order.batches" 2>/dev/null || cut -f1 "$W/run/order.tsv" | grep -qx "$b" || { echo "單子上沒有 $b"; exit 2; }; done
   o=take; [ "$k" = give ] || o=give   # 拿回來就從「少拿」劃掉,反過來也一樣
@@ -195,17 +213,21 @@ edit() {  # take / give
   mkdir -p "$W/run"; printf '%s\n' "$@" >> "$W/run/$k"; echo "記下了,下一批開始前生效"
 }
 case "${1:-}" in
-  start) shift; start "$@";; __run) run;; __hook) shift; hook "$@";; look) look;;
-  stop) mine && mkdir -p "$W/run" && echo "有人用 stop 按了停" > "$W/run/stop" && echo "已要求停,只停這支自己開的;幾秒後用 look 看";;
-  go-on) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }
-    [ ! -f "$W/run/STOPPED" ] || { echo "上次停的原因:$(cat "$W/run/STOPPED")"; 
+  start) shift; start "$@";; full) shift; full "$@";; __run) run;; __hook) shift; hook "$@";; look) look;;
+  stop) mine || { echo "還沒開跑過"; exit 1; }; R=$(at); mkdir -p "$R" && echo "有人用 stop 按了停" > "$R/stop" && echo "已要求停,只停這支自己開的;幾秒後用 look 看";;
+  go-on) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }; R=$(at)
+    [ ! -f "$R/STOPPED" ] || { echo "上次停的原因:$(cat "$R/STOPPED")"; 
       # 同一批跑太多趟才停的:看過了、要再試,就重新數
-      if grep -q '趟還有不算的' "$W/run/STOPPED"; then mv "$W/run/tries.tsv" "$W/run/tries.tsv.$(date +%m%d%H%M%S)"; fi
-      mv "$W/run/STOPPED" "$W/run/STOPPED.$(date +%m%d%H%M%S)"; }
-    rm -f -- "${W:?}/run/stop"; spin;;
+      if grep -q '趟還有不算的' "$R/STOPPED"; then mv "$R/tries.tsv" "$R/tries.tsv.$(date +%m%d%H%M%S)"; fi
+      mv "$R/STOPPED" "$R/STOPPED.$(date +%m%d%H%M%S)"; }
+    rm -f -- "${R:?}/stop"; spin;;
+  again) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }
+    [ "$(phase)" = try ] && [ ! -f "$W/try-ok" ] && [ -d "$W/try" ] || { echo "只有 20 把沒全對時才用這個"; exit 1; }
+    mv "$W/try" "$W/try.$(date +%m%d%H%M%S)"; spin;;   # 舊的留著,20 把重新來
   take|give) edit "$@";;
-  pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; tar czf "$P" --exclude run/full --exclude plan.json -C "$W" run log.txt bin/SHA256SUMS && echo "$P sha256 $(sha "$P")";;
+  pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -d run ] || set -- run "$@"
+    tar czf "$P" --exclude '*/full' --exclude plan.json "$@" && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
-    drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run";;
-  *) sed -n 2,9p "$0"; exit 2;;
+    drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run 和 ${W}/try";;
+  *) sed -n 2,11p "$0"; exit 2;;
 esac

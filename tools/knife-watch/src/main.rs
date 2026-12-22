@@ -95,7 +95,7 @@ struct Res {
     knife: String,
     why: &'static str,
 }
-const WHY: [&str; 7] = [
+const WHY: [&str; 8] = [
     "",
     "離綠的基準太久",
     "沒咬到",
@@ -103,6 +103,7 @@ const WHY: [&str; 7] = [
     "逾時",
     "沒跑成",
     "沒有列",
+    "只紅在量時間",
 ];
 
 struct Done {
@@ -504,7 +505,10 @@ fn kill_tree(root: u32) {
     let mut all = BTreeSet::from([root]);
     for _ in 0..20 {
         send("-STOP", &all);
-        let Ok(o) = Command::new("ps").args(["-axo", "pid=,ppid="]).output() else {
+        let Ok(o) = Command::new("ps")
+            .args(["-axww", "-o", "pid=,ppid="])
+            .output()
+        else {
             break;
         };
         let t = String::from_utf8_lossy(&o.stdout).into_owned();
@@ -578,7 +582,7 @@ fn note_roots(j: &Job, sh: &Mutex<Shared>) -> R<()> {
 /// 這台現在跑著的引擎都是自己開的嗎。看不到程序清單就當作不是。
 fn only_ours(kids: &BTreeSet<u32>) -> bool {
     let Ok(o) = Command::new("ps")
-        .args(["-axo", "pid=,ppid=,comm="])
+        .args(["-axww", "-o", "pid=,ppid=,comm="])
         .output()
     else {
         return false;
@@ -655,7 +659,7 @@ fn writable(root: &Path) {
 
 fn report(j: &Job, done: &[Done], why: Option<&str>) -> R<Vec<Res>> {
     let mut t = String::from(
-        "批\t把數\t咬到而且算數\t咬到但不算\t沒咬到\t紅在別處\t逾時\t沒跑成\t沒有列\n",
+        "批\t把數\t咬到而且算數\t咬到但不算\t沒咬到\t紅在別處\t逾時\t沒跑成\t沒有列\t只紅在量時間\n",
     );
     let mut all = Vec::new();
     for d in done {
@@ -669,7 +673,10 @@ fn report(j: &Job, done: &[Done], why: Option<&str>) -> R<Vec<Res>> {
         let mut got: BTreeMap<&str, usize> = BTreeMap::new();
         for r in &rows {
             let c = match r.status.as_str() {
+                "BIT" if plan.get(&r.knife).is_some_and(|k| rules::only_clock(r, k)) => 7,
                 "BIT" => usize::from(v.contains(&r.knife)),
+                // 基準紅了而沒跑的,不是這把刀的結果:下一趟再跑
+                "NOT-RUN" if plan.get(&r.knife).is_some_and(|k| red.contains(&k.cmd)) => 6,
                 "SURVIVED" => 2,
                 "NOT-FALLEN" => 3,
                 "TIMEOUT" => 4,
@@ -679,7 +686,7 @@ fn report(j: &Job, done: &[Done], why: Option<&str>) -> R<Vec<Res>> {
                 return Err(format!("{}:{} 不在計畫裡或有兩列", d.name, r.knife));
             }
         }
-        let mut n = [0usize; 7];
+        let mut n = [0usize; WHY.len()];
         for k in plan.keys() {
             let c = got.get(k.as_str()).copied().unwrap_or(6);
             n[c] += 1;
@@ -733,6 +740,7 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
         .filter_map(|l| l.split_whitespace().last().map(str::to_owned))
         .collect();
     let mut same: Option<(String, &String)> = None;
+    let mut parked: BTreeSet<String> = BTreeSet::new();
     let mut ok: BTreeMap<String, usize> = BTreeMap::new();
     for d in dirs {
         let d = Path::new(d);
@@ -747,6 +755,7 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
                 }
                 _ => same = Some((t, &dirs[0])),
             }
+            parked.extend(go::first(&d.join("parked.tsv"))?);
             for k in go::valid(d)? {
                 *ok.entry(k).or_default() += 1;
             }
@@ -783,6 +792,9 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
             }
         }
     }
+    // 有一台沒咬到過,就算別台咬到也要人看
+    ok.retain(|k, _| !parked.contains(k));
+    parked.iter().for_each(|k| println!("要人看 {k}"));
     let miss: Vec<_> = want.iter().filter(|k| !ok.contains_key(*k)).collect();
     let extra: Vec<_> = ok.keys().filter(|k| !want.contains(*k)).collect();
     let twice = ok.values().filter(|n| **n > 1).count();
