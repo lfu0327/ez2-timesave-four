@@ -1,5 +1,7 @@
 # preview.27 刀單（最後提交 `68167a1f`，r1，12-22 23:46）
 
+**12-23 更正：安全席不同意少跑，Andy 選「換版後再跑」全部 19,359 把。先後和跑前條件看 `RUN-after-swap-68167a1f-1223-r1.md`，錯的地方看 `FIX-knifelist-68167a1f-1223-r1.md`。**
+
 **第二席已併進來，把數、分批、時數改看 `KNIFELIST-final-68167a1f-1222-r2.md`。這份第 2、3 節照用。**
 
 提交：`68167a1f2823292ea7acaaa8d7278bca0df49e15`，分支 `claude/relay-auto-continue-1222-final`。

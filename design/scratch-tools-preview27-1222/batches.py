@@ -1,16 +1,21 @@
 # 把一份引擎計畫切成一批一批(只切單子,不跑刀)。一次性小程式,用完不留。
 # 用法: python3 -I batches.py <PLAN.json> <grade27.tsv> <輸出夾,不能已存在> [每批小時,預設 3;最後面的批自動減半,收尾才不會等很久]
+# 環境變數 GROUPS=<檔>:每行「編號<TAB>第幾組」,照它排先後,不用下面內建的規則;同一組裡先後照刀檔;給了就不讀舊名單、不讀分堆表也可以
+#          PAGE_S、KNIFE_S:頁面刀、其他刀一把幾秒(預設 5.3、22.9)
 # 環境變數 FRONT=<檔>:每行一個編號,全部放第一批先試;PRE=<字首,預設 batch>
 # 之後每批用引擎自己排: aib-xtask knife-fleet plan --commit C --hosts Mac-1:macos --os macos --subset batch-01.sh --out batch-01.plan.json
 import json,sys,re,os,collections
 plan=json.load(open(sys.argv[1]))['knives']; why={l.split('\t')[0]:l.split('\t')[3] for l in open(sys.argv[2],encoding='utf8')}
 out=sys.argv[3]; os.mkdir(out); target=float(sys.argv[4] if len(sys.argv)>4 else 3)*3600
-old={l.split('\t')[0] for l in open('/home/user/ez2-timesave-four/design/LIST-knives-preview27-trial-3373c76-1222-r2.tsv',encoding='utf8')}
+GR={a:int(b) for a,b in (l.rstrip('\n').split('\t') for l in open(os.environ['GROUPS']))} if os.environ.get('GROUPS') else {}
+old=set() if GR else {l.split('\t')[0] for l in open('/home/user/ez2-timesave-four/design/LIST-knives-preview27-trial-3373c76-1222-r2.tsv',encoding='utf8')}
 page=lambda i: plan[i]['file'].startswith('apps/web')
-secs=lambda i: 5.3 if page(i) else 22.9          # GitHub Linux 量到的平均,不是測試機
+PS=float(os.environ.get('PAGE_S',5.3)); KS=float(os.environ.get('KNIFE_S',22.9))
+secs=lambda i: PS if page(i) else KS          # GitHub Linux 量到的平均,不是測試機
 front=set(open(os.environ['FRONT']).read().split()) if os.environ.get('FRONT') else set(); PRE=os.environ.get('PRE','batch')
 def group(i):                                    # RUNPLAN 第 4 節的先後
     if i in front: return -1
+    if GR: return GR[i]
     if page(i): return 0
     if i not in old: return 1
     return 2 if re.search('登入與接力|席位啟動與送字',why.get(i,'')) else 3

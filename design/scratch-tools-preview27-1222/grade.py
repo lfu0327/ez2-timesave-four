@@ -109,7 +109,7 @@ def testsrc(k):
     return ('?',None)
 LOGIN=re.compile(r'(login|account|acct|relay|pair|usage|passphrase|token|sealed_key|cred|consent|quota|host_limits|turn_usage|relogin|guard\.rs|provider)')
 SEAT=re.compile(r'aibd/src/(seats|seat_[a-z_]+|sessions?|session_[a-z_]+|revive|trusted_seats|default_model|messages|threads|alarm|mail_nudge|talk_limit|talk)\.rs|crates/(aib-seatopen|aib-login-ticket|aib-dmq|aib-dmq-store)/')
-SAND=re.compile(r'(_box|\.sb$|allowlist|net_allow|egress|fs_plain|perm_|session_policy|spawn-allow|selfcheck|platform/)')
+SAND=re.compile(r'(_box|work_folder|\.sb$|allowlist|net_allow|egress|fs_plain|perm_|session_policy|spawn-allow|selfcheck|platform/)')
 PAGEL=re.compile(r'apps/web/')
 import functools
 testsrc0=testsrc
