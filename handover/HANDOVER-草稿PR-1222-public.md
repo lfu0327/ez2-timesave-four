@@ -11,16 +11,16 @@
    ```
    gh api "repos/ez2app/ez2-aib/commits/f0da299ef91324199118652aa0b2ca55db2652b7/check-runs?per_page=100" --jq '.check_runs[]|select(.name|test("Linux"))|[.name,.status,.conclusion]|@tsv'
    ```
-3. 看別條線有沒有工作在排隊，要數到格，不能只看整輪的狀態：
+3. 確認 #1038 的最後提交還留著舊測試那一行，要印出帶 `"--"` 的那行：
    ```
-   for s in queued in_progress; do gh api "repos/ez2app/ez2-aib/actions/runs?status=$s&per_page=100" --jq '.workflow_runs[]|select(.head_branch|startswith("claude/project-thread-6dphrc")|not)|[.id,.name,.head_branch]|@tsv'; done | sort -u | while IFS=$'\t' read -r id n b; do c=$(gh api "repos/ez2app/ez2-aib/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[]|select(.status=="queued")]|length' </dev/null); echo "$c 格在排隊  $b  $n"; done
+   git fetch origin claude/relay-auto-continue-1222 && git show FETCH_HEAD:crates/aib-lease/tests/run.rs | grep -n KILL
    ```
-4. #1036 第一批刀格結束，而且 #1027、#1035、#1037、#1038 都沒有格在排隊，才開第二張草稿 PR。#1038 優先。標題用該分支的提交標題，底 `base/r40-ui-same`，一開始就是草稿；內文在完整版的附件。
+4. 第二張草稿 PR 先不開：#1038 已收了一模一樣的修正。分支留著，萬一 #1038 最後沒收才開，底 `base/r40-ui-same`，一開始就是草稿；開之前先看別條線有沒有格在排隊。內文在完整版的附件。
 5. 不推 #1036 的分支（會取消它正在跑的整輪）、不貼標籤、不轉成待審、不合併。
 6. 在 Linux 跑整包測試之前，先有 `-lease` 那條分支的修正。
 
 ## 1. 一句話
-兩份補丁要開成 ez2app/ez2-aib 的草稿 PR。#1036（環境檢查）已開，自己的 Windows 錯都修完，在等 Linux 的刀格；舊測試那一行的分支已推，PR 還沒開。
+兩份補丁要開成 ez2app/ez2-aib 的草稿 PR。#1036（環境檢查）已開，自己的 Windows 錯都修完，在等 Linux 的刀格；舊測試那一行已收進 #1038，自己的 PR 先不開。
 
 ## 2. 分支和提交
 底都是 `base/r40-ui-same` = `902a4b0322d2a2d55efef4e4f63c5b4a033dd9d6`。
@@ -28,7 +28,7 @@
 | 什麼 | 分支 | 提交 | PR |
 |---|---|---|---|
 | 環境檢查 env-check、suite-run | `claude/project-thread-6dphrc` | `f0da299ef91324199118652aa0b2ca55db2652b7` | #1036 草稿 |
-| 舊測試一行 | `claude/project-thread-6dphrc-lease` | `54e869af70d8685e717f878fdc0fa0177ca3ca14` | 還沒開 |
+| 舊測試一行 | `claude/project-thread-6dphrc-lease` | `54e869af70d8685e717f878fdc0fa0177ca3ca14` | 先不開，#1038 已收 |
 | 升 fips204（重複） | `claude/project-thread-6dphrc-fips204` | `46a6d33f4ae764f67aa1b1807a2b5cf1fc9f0a49` | 不開，用 #1037 |
 
 這個倉的 `patches/env-suite-1222-r1` 落後 #1036 兩個提交，以 #1036 為準。`patches/lease-kill-1222-r1` 和舊測試分支內容相同。
