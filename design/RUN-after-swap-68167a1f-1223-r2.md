@@ -31,10 +31,7 @@
 - 自己跑的刀檔 2 支 27 把:`scripts/release/mainline-green-knives.sh` 25 把(要 `jq`、`perl`),`scripts/knives-errorcode.sh` 2 把(另 2 把也在大跑裡)。
 - 同一份基準兩次都紅、或兩次都沒結果的,留給人看,不一直重跑。
 
-**另外 124 把不在這裡跑,還沒排人:**
-- **Windows 80 把,要兩台 Windows。** 含 `scripts/check-win-job-knives.sh` 14 把(原來標成「自己跑」,其實只能在 Windows 跑)。它會改專案裡的檔再還原,要在另外抓的一份原始碼裡跑。
-- **Linux 26 把,要真的 Linux。** 主要是 `knives-linux-reaper-08de5.sh` 17 把和 `knives-cloud-host-sitecode-linux-001c4.sh` 5 把。
-- **要人在場 18 把。** `knives-by-hand-devflow-walk.sh` 15 把(要一個真的瀏覽器)、`knives-by-hand-presence-se.sh` 2 把(要按指紋)、`knives-by-hand-foreground-child.sh` 1 把。
+**另外 124 把不在這裡跑**:Windows 80、Linux 26、標成「要人在場」的 18。哪台、怎麼跑、多久、誰按,寫在 `design/RUN-rest-three-piles-1223-r1.md`。讀過程式,那 18 把跑的時候不用人按,也不用按指紋,只要那台 Mac 登入著、螢幕沒鎖。
 
 ## 收據一定要有
 提交和樹、引擎提交、三台同一份工具包的 sha256、開檔上限、三把對照的結果、每把的紅因、作廢和補跑的名單、`fips204` 的兩則公告、GitHub 的結果只能寫「GitHub 的 Linux 上咬到」、「維護者這次的例外,安全席不同意」。

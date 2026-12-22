@@ -11,7 +11,7 @@
 - `cut`:提交換了,重切領批表;舊的批號和順序留著,消失的拿掉,新的另外成批。
 - `run`、`same`:只看一批;比兩份結果是不是逐把一樣。
 
-試:`cargo test --locked`(24 項)。**到 12-23 為止只用假引擎跑過,沒有跑過任何一把真的刀。**
+試:`cargo test --locked`(27 項)。**到 12-23 為止只用假引擎跑過,沒有跑過任何一把真的刀。**
 怎麼在測試 Mac 上用,看 `tools/aib27-knives.sh`、`tools/aib27-rest.sh` 檔頭和 `design/RUN-after-swap-68167a1f-1223-r2.md`。
 
 ## 換一個提交(例如 28),重出整份刀單
@@ -21,12 +21,15 @@
 bash tools/new-round.sh <提交40碼> <分支> 28 <ez2-aib的倉> <aib-xtask> <knife-watch>
 ```
 
-`aib-xtask` 在引擎提交 `743dd662f2` 上 `cargo build --locked -p aib-xtask`;`knife-watch` 在這個夾 `cargo build --locked`。它會寫出 `lists/after-swap/{order,other,try,words}-<前8碼>` 和 `tools/aib28-knives.sh`、`tools/aib28-rest.sh`。提交、分支、版號、夾名都由它換,不用手改;27 的檔不會動。
+`aib-xtask` 在引擎提交 `743dd662f2` 上 `cargo build --locked -p aib-xtask`;`knife-watch` 在這個夾 `cargo build --locked`。它會寫出 `lists/after-swap/{order,other,try,first,words}-<前8碼>` 和 `tools/aib28-knives.sh`、`tools/aib28-rest.sh`。提交、分支、版號、夾名都由它換,不用手改;27 的檔不會動。
 
 之後人要做的:
 1. 寫 `words-<前8碼>.txt`(這一輪的例外、公告、擋不到的事)。沒寫,程式不開跑。
 2. 看它印的「新的,要人看分類對不對」和「變了」;對照三把要改的字都要是 1 行。
-3. 新的刀排在 `N-` 批,接在 F-01、R-01 後面。F-01 還是舊的 50 把,要不要換成這版動到的,由統籌席定。
-4. 請一席審,推上 git,把執行單的提交和 sha256 換掉。
+3. 看 `first-<前8碼>.tsv`:F-01 換成這版真的改到的 50 把,每把寫了類別和為什麼。
+   - 挑法:先挑新的刀和落在改到那幾行的刀,再挑同一個檔裡的;一樣的照登入、送字、沙盒、接力排,同一支測試不佔滿。類別照檔名分,在 `first-rules.tsv`,28 有新檔要補。
+   - 改到但排不進 50 把的、舊 F-01 剩下的,排在 `N-` 批,接在 R-01 後面。**只換先後,總數不變**,不一樣程式就停。頁面的刀在頁面批跑,不進 F-01。
+4. 如果它停在「不在引擎的列表裡」:有人新增了自己跑的刀檔。看過要怎麼跑,寫進 `own-scripts.txt` 再重來。
+5. 請一席審,推上 git,把執行單的提交和 sha256 換掉。
 
 **舊提交咬到的一把都不能帶過來。** 引擎也要換的話,`aib27-knives.sh` 的 `E`、`EB` 要另外改,而且安全席要重看。

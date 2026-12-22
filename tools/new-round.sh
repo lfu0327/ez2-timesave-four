@@ -2,15 +2,15 @@
 # 換一個提交,重出整份刀單和兩支開跑程式。只列、只排,不跑刀、不編產品。在 Linux 雲端跑。
 #   bash tools/new-round.sh 提交40碼 分支 版號(例 28) ez2-aib的倉 引擎的aib-xtask knife-watch
 #   引擎:在 743dd662f2 上 cargo build --locked -p aib-xtask;knife-watch:在 tools/knife-watch 上 cargo build --locked
-# 寫出:lists/after-swap/{order,other,try,words}-<提交前8碼>、tools/aib<版號>-knives.sh、tools/aib<版號>-rest.sh。已經有就停,不蓋。
+# 寫出:lists/after-swap/{order,other,try,first,words}-<提交前8碼>、tools/aib<版號>-knives.sh、tools/aib<版號>-rest.sh。已經有就停,不蓋。
 set -euo pipefail
 C=$1; B=$2; V=$3; AIB=$4; X=$(realpath "$5"); K=$(realpath "$6"); cd "$(dirname "$0")/.."
 [[ $C =~ ^[0-9a-f]{40}$ && $V =~ ^[0-9]+$ && $V != 27 ]] || { echo "提交要 40 碼,版號要數字,而且不是 27"; exit 2; }
 S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
-for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
+for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
 OK=0
 trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"
-  [ $OK = 1 ] || rm -f -- "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-rest.sh"' EXIT   # 中途失敗不留半套
+  [ $OK = 1 ] || rm -f -- "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-rest.sh"' EXIT   # 中途失敗不留半套
 git -C "$AIB" worktree add -q --detach "$T/w" "$C"
 ( cd "$T/w" && "$X" knife-spec > "$T/spec.json" 2> "$T/spec.err" && "$X" knife-fleet plan --commit "$C" --hosts mac1:macos --os macos --out "$T/plan.json" > "$T/plan.out" 2>&1 ) || { tail -5 "$T"/*.err "$T"/plan.out; exit 1; }
 # 自己跑的刀檔不在 knife-spec 裡:多了一支要有人先看,不能靜靜漏掉
@@ -19,7 +19,9 @@ git -C "$AIB" worktree add -q --detach "$T/w" "$C"
   cat "$T/list" "$T/list.err" | sed -n 's/^# not converted[^:]*: //p' | tr ', ' '\n\n' | sed '/^$/d'; } | sort -u > "$T/own"
 NEW=$(comm -23 "$T/own" <(sort -u $L/own-scripts.txt)); [ -z "$NEW" ] || { echo "停:這些刀檔不在引擎的列表裡,也不在 $L/own-scripts.txt。先看要怎麼跑,寫進去再重來:"; echo "$NEW"; exit 1; }
 "$K" other --plan "$T/plan.json" --spec "$T/spec.json" --old $L/other-$O.tsv --out $L/other-$S.tsv
-"$K" cut --plan "$T/plan.json" --old $L/order-$O.tsv --other $L/other-$S.tsv --out $L/order-$S.tsv
+git -C "$T/w" -c core.quotepath=off diff -U0 --no-renames --no-ext-diff 68167a1f2823292ea7acaaa8d7278bca0df49e15 "$C" > "$T/diff"
+"$K" first --plan "$T/plan.json" --old-order $L/order-$O.tsv --diff "$T/diff" --tree "$T/w" --rules $L/first-rules.tsv --other $L/other-$S.tsv --n 50 --out $L/first-$S.tsv
+"$K" cut --plan "$T/plan.json" --old $L/order-$O.tsv --other $L/other-$S.tsv --first $L/first-$S.tsv --out $L/order-$S.tsv
 grep -Ff <(cut -f2 $L/order-$S.tsv) $L/try-$O.tsv > $L/try-$S.tsv || true
 echo "先試的 20 把還在 $(wc -l < $L/try-$S.tsv) 把,少的要人補"
 cat > $L/words-$S.txt <<W

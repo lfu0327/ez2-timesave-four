@@ -41,12 +41,14 @@ fn main() {
         Some("total") if a.len() >= 3 => total(&a[1], &a[2..]),
         Some("cut") => cut::cut(&a[1..]),
         Some("other") => cut::other(&a[1..]),
+        Some("first") => cut::first(&a[1..]),
         Some("go") => go::go(&a[1..]),
         Some("status") => go::status(&a[1..]),
         Some("rest-look") if a.len() == 2 => rest::look(Path::new(&a[1])),
         Some("rest") => rest::rest(&a[1..]),
         _ => Err(
-            "用法看檔頭:run / same / total / cut / other / go / status / rest / rest-look".into(),
+            "用法看檔頭:run / same / total / cut / other / first / go / status / rest / rest-look"
+                .into(),
         ),
     };
     std::process::exit(r.unwrap_or_else(|e| {
