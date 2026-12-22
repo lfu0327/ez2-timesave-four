@@ -45,7 +45,7 @@
 - `agy_wire::tests::agys_own_time_limit_is_a_cut_turn_not_an_answer`
 - `usage::tests::only_a_failed_turns_own_words_stop_an_account`（原來說的刀 RG50、RG51 已改名，現在叫 SGO 開頭，在 `knives-relay-goes-on-1222.sh`）
 - 新的：`usage::tests::a_codex_turn_that_failed_on_its_limit_is_heard`、`codex_wire::tests::a_turns_end_says_how_it_ended`、流程測試 `tests/codex_goes_on.rs`（**沒有刀跑它**，靠整包測試）
-- 新的刀 34 把：SGO58 到 SGO91。帳號登入接力說這次動到的 122 把裡 28 把已擋住、94 把還在試。
+- 新的刀 34 把：SGO58 到 SGO91。這次動到的 122 把咬不咬得到：**未驗，等補查**。其中 7 把懷疑在 `-D warnings` 下編不過（`SCREEN-warnings-05f4a215-1222-r1.md` 第 1 節）。
 
 ## 4. 交辦第 6 題補一處：可以啟動程式的名單改了三列，不是兩列
 
@@ -102,7 +102,7 @@ aib-開發bot 12-22 16:11 提出，我們對過 `git diff cc0338295e ee91b2e85 -
 
 **F. 改了一把舊刀指的位置：`k11f477f16c22c7a0`（`knives-14-threads.sh` 的 TH8，「讀訊息不會移動已讀位置」）**
 
-- **為什麼改**：它在 #1027 沒咬到。它改壞的是 `crates/aibd/src/threads.rs` 的這一行（`e29037dd` 第 1683 行）：`(false, None) => db.set_read_mark(&tid, &me, &p.message_id)?,`。真正在用的是上面 `(false, Some(a))` 那段的 `move_read_mark`（第 1681 行），所以改壞舊行，測試看不出來。帳號登入接力改成指第 1681 行，`07e4982f` 上看過：新編號 `kade7c175a745baf3`，改壞的正是 `move_read_mark` 那一行，測試不變。他們說會咬到，我們沒有跑。
+- **為什麼改**：它在 #1027 沒咬到。它改壞的是 `crates/aibd/src/threads.rs` 的這一行（`e29037dd` 第 1683 行）：`(false, None) => db.set_read_mark(&tid, &me, &p.message_id)?,`。真正在用的是上面 `(false, Some(a))` 那段的 `move_read_mark`（第 1681 行），所以改壞舊行，測試看不出來。帳號登入接力改成指第 1681 行，`07e4982f` 上看過：新編號 `kade7c175a745baf3`，改壞的正是 `move_read_mark` 那一行，測試不變。咬不咬得到：**未驗，等補查**。
 - **舊行現在走不走得到**：平常走不到。前面 `db.get(&id)` 已經讀到這則訊息，才會用同一個編號去查它的位置；同一張表、同一個編號，只有訊息剛好在兩次讀取中間被刪掉，才會查不到而走到這行。這是讀程式的結論，沒有跑。
 - **改完之後舊行沒有刀守著。** 萬一走到，它會直接移動已讀位置，不記時間。
 - 請你選一個：
@@ -110,9 +110,15 @@ aib-開發bot 12-22 16:11 提出，我們對過 `git diff cc0338295e ee91b2e85 -
   2. 之後的版本把舊行拿掉，或補一個走得到它的測試和刀。好處是沒有空洞；缺點是動產品檔，不適合塞進 27。
 - 刀的總數不能因此變少；新刀一律先跑，而且要真的咬到。
 
+**G. 編譯設定：每台測試機都要有 `RUSTFLAGS="-D warnings"`**
+
+- DEV-RULES R18 要求刀在這個設定下編得過。GitHub 有設，刀引擎沒設，用機器環境裡的。沒設的那台，編不過的刀會被當成好刀。
+- 建議：**寫進正式條件**：開跑前每台查一次、收據寫下查到的字；沒設就跑的成績不算數。好處是和 GitHub 能互相比，也抓得到壞刀；缺點是每台多一個步驟，跑到壞刀這一輪就不能當憑證，要先修。
+- 已知和懷疑的壞刀逐把列在 `SCREEN-warnings-05f4a215-1222-r1.md`。照 R40，沒跑成的刀不能例外。
+
 ## 6. 最後提交出來要再核
 
 1. 第 1 節四種來源沒有再變多；`trouble_of`、`saw_rate_limit*`、`saw_quota` 的呼叫點逐一再列一次。
-2. 第 3 節的測試都在；SGO58 到 SGO91 真的咬到。
+2. 第 3 節的測試都在；SGO58 到 SGO91 真的咬到，要有那個提交的紀錄。
 3. 兩席各重算一次，不同的一律先跑；執行時才讀檔的測試要另外列。
 4. 27 的分支 18:20 到 `05f4a215838f80c5c838cc28115698aca098532b`，仍不是最後提交。把數沒有重算。
