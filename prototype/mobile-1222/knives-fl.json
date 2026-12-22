@@ -1,0 +1,434 @@
+[
+ {
+  "id": "F01",
+  "file": "lib/core/money.dart",
+  "line": 7,
+  "old": "  for (var i = 0; i < whole.length; i++) {",
+  "new": "  for (var i = 0; i <= whole.length; i++) {",
+  "test": "test/core/money_test.dart"
+ },
+ {
+  "id": "F02",
+  "file": "lib/core/money.dart",
+  "line": 8,
+  "old": "    if (i > 0 && (whole.length - i) % 3 == 0) b.write(',');",
+  "new": "    if (i > 0 || (whole.length - i) % 3 == 0) b.write(',');",
+  "test": "test/core/money_test.dart"
+ },
+ {
+  "id": "F03",
+  "file": "lib/core/money.dart",
+  "line": 4,
+  "old": "  final whole = (abs ~/ 100).toString();",
+  "new": "  final whole = (abs ~/ 101).toString();",
+  "test": "test/core/money_test.dart"
+ },
+ {
+  "id": "F04",
+  "file": "lib/core/money.dart",
+  "line": 11,
+  "old": "  if (rest != 0) b.write('.${rest.toString().padLeft(2, '0')}');",
+  "new": "  if (rest != 0) b.write('.${rest.toString().padLeft(3, '0')}');",
+  "test": "test/core/money_test.dart"
+ },
+ {
+  "id": "F05",
+  "file": "lib/core/money.dart",
+  "line": 7,
+  "old": "  for (var i = 0; i < whole.length; i++) {",
+  "new": "  for (var i = 1; i < whole.length; i++) {",
+  "test": "test/core/money_test.dart"
+ },
+ {
+  "id": "F06",
+  "file": "lib/core/price_text.dart",
+  "line": 16,
+  "old": "      if (was != null && was! > cents)",
+  "new": "      if (was != null || was! > cents)",
+  "test": "test/core/price_text_test.dart"
+ },
+ {
+  "id": "F07",
+  "file": "lib/core/price_text.dart",
+  "line": 16,
+  "old": "      if (was != null && was! > cents)",
+  "new": "      if (was != null && was! >= cents)",
+  "test": "test/core/price_text_test.dart"
+ },
+ {
+  "id": "F08",
+  "file": "lib/core/price_text.dart",
+  "line": 16,
+  "old": "      if (was != null && was! > cents)",
+  "new": "      if (was == null && was! > cents)",
+  "test": "test/core/price_text_test.dart"
+ },
+ {
+  "id": "F09",
+  "file": "lib/core/slug.dart",
+  "line": 2,
+  "old": "    .trim()",
+  "new": "    ",
+  "test": "test/core/slug_test.dart"
+ },
+ {
+  "id": "F10",
+  "file": "lib/core/slug.dart",
+  "line": 3,
+  "old": "    .toLowerCase()",
+  "new": "    ",
+  "test": "test/core/slug_test.dart"
+ },
+ {
+  "id": "F11",
+  "file": "lib/core/tax.dart",
+  "line": 6,
+  "old": "  return (cents * r + 50) ~/ 100;",
+  "new": "  return (cents * r + 50) ~/ 101;",
+  "test": "test/core/tax_test.dart"
+ },
+ {
+  "id": "F12",
+  "file": "lib/core/tax.dart",
+  "line": 1,
+  "old": "const _rates = {'TW': 5, 'JP': 10, 'HK': 0};",
+  "new": "const _rates = {'TW': 6, 'JP': 10, 'HK': 0};",
+  "test": "test/core/tax_test.dart"
+ },
+ {
+  "id": "F13",
+  "file": "lib/core/tax.dart",
+  "line": 6,
+  "old": "  return (cents * r + 50) ~/ 100;",
+  "new": "  return (cents * r - 50) ~/ 100;",
+  "test": "test/core/tax_test.dart"
+ },
+ {
+  "id": "F14",
+  "file": "lib/core/tax.dart",
+  "line": 6,
+  "old": "  return (cents * r + 50) ~/ 100;",
+  "new": "  return (cents * r + 50) * 100;",
+  "test": "test/core/tax_test.dart"
+ },
+ {
+  "id": "F15",
+  "file": "lib/core/tax.dart",
+  "line": 1,
+  "old": "const _rates = {'TW': 5, 'JP': 10, 'HK': 0};",
+  "new": "const _rates = {'TW': 5, 'JP': 10, 'HK': 1};",
+  "test": "test/core/tax_test.dart"
+ },
+ {
+  "id": "F16",
+  "file": "lib/m0/cart.dart",
+  "line": 21,
+  "old": "  int get count => _l.values.fold(0, (a, x) => a + x.$2);",
+  "new": "  int get count => _l.values.fold(1, (a, x) => a + x.$2);",
+  "test": "test/m0/cart_test.dart"
+ },
+ {
+  "id": "F17",
+  "file": "lib/m0/cart.dart",
+  "line": 22,
+  "old": "  int get sum => _l.values.fold(0, (a, x) => a + x.$1.cents * x.$2);",
+  "new": "  int get sum => _l.values.fold(1, (a, x) => a + x.$1.cents * x.$2);",
+  "test": "test/m0/cart_test.dart"
+ },
+ {
+  "id": "F18",
+  "file": "lib/m0/cart.dart",
+  "line": 18,
+  "old": "    if (_l.remove(id) != null) notifyListeners();",
+  "new": "    if (_l.remove(id) == null) notifyListeners();",
+  "test": "test/m0/cart_test.dart"
+ },
+ {
+  "id": "F19",
+  "file": "lib/m0/cart.dart",
+  "line": 12,
+  "old": "    _l[i.id] = (i, now + n);",
+  "new": "    _l[i.id] = (i, now - n);",
+  "test": "test/m0/cart_test.dart"
+ },
+ {
+  "id": "F21",
+  "file": "lib/m0/checkout.dart",
+  "line": 24,
+  "old": "        row('tax', t.tax),",
+  "new": "        row('taxx', t.tax),",
+  "test": "test/m0/checkout_test.dart"
+ },
+ {
+  "id": "F22",
+  "file": "lib/m0/checkout.dart",
+  "line": 26,
+  "old": "        FilledButton(onPressed: cart.count == 0 ? null : () {}, child: const Text('pay')),",
+  "new": "        FilledButton(onPressed: cart.count == 1 ? null : () {}, child: const Text('pay')),",
+  "test": "test/m0/checkout_test.dart"
+ },
+ {
+  "id": "F23",
+  "file": "lib/m0/checkout.dart",
+  "line": 22,
+  "old": "        if (t.off > 0) row('off', -t.off),",
+  "new": "        if (t.off > 0) row('offx', -t.off),",
+  "test": "test/m0/checkout_test.dart"
+ },
+ {
+  "id": "F24",
+  "file": "lib/m0/checkout.dart",
+  "line": 22,
+  "old": "        if (t.off > 0) row('off', -t.off),",
+  "new": "        if (t.off >= 0) row('off', -t.off),",
+  "test": "test/m0/checkout_test.dart"
+ },
+ {
+  "id": "F25",
+  "file": "lib/m0/checkout.dart",
+  "line": 21,
+  "old": "        row('goods', t.goods),",
+  "new": "        row('goodsx', t.goods),",
+  "test": "test/m0/checkout_test.dart"
+ },
+ {
+  "id": "F26",
+  "file": "lib/m0/coupon.dart",
+  "line": 9,
+  "old": "String clean(String code) => code.trim().toUpperCase();",
+  "new": "String clean(String code) => code.trim();",
+  "test": "test/m0/coupon_test.dart"
+ },
+ {
+  "id": "F27",
+  "file": "lib/m0/coupon.dart",
+  "line": 13,
+  "old": "  final cut = cents * c.percent ~/ 100;",
+  "new": "  final cut = cents * c.percent ~/ 101;",
+  "test": "test/m0/coupon_test.dart"
+ },
+ {
+  "id": "F28",
+  "file": "lib/m0/coupon.dart",
+  "line": 9,
+  "old": "String clean(String code) => code.trim().toUpperCase();",
+  "new": "String clean(String code) => code.toUpperCase();",
+  "test": "test/m0/coupon_test.dart"
+ },
+ {
+  "id": "F29",
+  "file": "lib/m0/coupon.dart",
+  "line": 12,
+  "old": "  if (c == null || cents < c.min) return cents;",
+  "new": "  if (c == null || cents <= c.min) return cents;",
+  "test": "test/m0/coupon_test.dart"
+ },
+ {
+  "id": "F30",
+  "file": "lib/m0/coupon.dart",
+  "line": 13,
+  "old": "  final cut = cents * c.percent ~/ 100;",
+  "new": "  final cut = cents * c.percent * 100;",
+  "test": "test/m0/coupon_test.dart"
+ },
+ {
+  "id": "F31",
+  "file": "lib/m0/item_card.dart",
+  "line": 23,
+  "old": "            ? Text(t.t('sold_out'))",
+  "new": "            ? Text(t.t('sold_outx'))",
+  "test": "test/m0/item_card_test.dart"
+ },
+ {
+  "id": "F32",
+  "file": "lib/m0/item_card.dart",
+  "line": 22,
+  "old": "        trailing: l == Level.none",
+  "new": "        trailing: l != Level.none",
+  "test": "test/m0/item_card_test.dart"
+ },
+ {
+  "id": "F33",
+  "file": "lib/m0/item_card.dart",
+  "line": 24,
+  "old": "            : FilledButton(onPressed: () => cart.add(item), child: Text(t.t('buy'))),",
+  "new": "            : FilledButton(onPressed: () => cart.add(item), child: Text(t.t('buyx'))),",
+  "test": "test/m0/item_card_test.dart"
+ },
+ {
+  "id": "F34",
+  "file": "lib/m0/link.dart",
+  "line": 6,
+  "old": "int? idOf(String link) => int.tryParse(RegExp(r'item/(\\d+)').firstMatch(link)?.group(1) ?? '');",
+  "new": "int? idOf(String link) => int.tryParse(RegExp(r'item/(\\d+)').firstMatch(link)?.group(1) ?? 'zz');",
+  "test": "test/m0/link_test.dart"
+ },
+ {
+  "id": "F35",
+  "file": "lib/m0/link.dart",
+  "line": 6,
+  "old": "int? idOf(String link) => int.tryParse(RegExp(r'item/(\\d+)').firstMatch(link)?.group(1) ?? '');",
+  "new": "int? idOf(String link) => int.tryParse(RegExp(r'item/(\\d+)').firstMatch(link)?.group(2) ?? '');",
+  "test": "test/m0/link_test.dart"
+ },
+ {
+  "id": "F36",
+  "file": "lib/m0/order.dart",
+  "line": 15,
+  "old": "  final ship = cart.count == 0 ? 0 : shipping(after, country);",
+  "new": "  final ship = cart.count != 0 ? 0 : shipping(after, country);",
+  "test": "test/m0/order_test.dart"
+ },
+ {
+  "id": "F37",
+  "file": "lib/m0/order.dart",
+  "line": 15,
+  "old": "  final ship = cart.count == 0 ? 0 : shipping(after, country);",
+  "new": "  final ship = cart.count == 1 ? 0 : shipping(after, country);",
+  "test": "test/m0/order_test.dart"
+ },
+ {
+  "id": "F38",
+  "file": "lib/m0/order.dart",
+  "line": 9,
+  "old": "  int get all => goods - off + ship + tax;",
+  "new": "  int get all => goods - off + ship - tax;",
+  "test": "test/m0/order_test.dart"
+ },
+ {
+  "id": "F39",
+  "file": "lib/m0/order.dart",
+  "line": 15,
+  "old": "  final ship = cart.count == 0 ? 0 : shipping(after, country);",
+  "new": "  final ship = cart.count == 0 ? 1 : shipping(after, country);",
+  "test": "test/m0/order_test.dart"
+ },
+ {
+  "id": "F40",
+  "file": "lib/m0/order.dart",
+  "line": 9,
+  "old": "  int get all => goods - off + ship + tax;",
+  "new": "  int get all => goods - off - ship + tax;",
+  "test": "test/m0/order_test.dart"
+ },
+ {
+  "id": "F41",
+  "file": "lib/m0/search.dart",
+  "line": 7,
+  "old": "  int rank(Item i) => i.name.toLowerCase().startsWith(w) ? 0 : 1;",
+  "new": "  int rank(Item i) => i.name.startsWith(w) ? 0 : 1;",
+  "test": "test/m0/search_test.dart"
+ },
+ {
+  "id": "F42",
+  "file": "lib/m0/search.dart",
+  "line": 4,
+  "old": "  final w = q.trim().toLowerCase();",
+  "new": "  final w = q.toLowerCase();",
+  "test": "test/m0/search_test.dart"
+ },
+ {
+  "id": "F43",
+  "file": "lib/m0/search.dart",
+  "line": 4,
+  "old": "  final w = q.trim().toLowerCase();",
+  "new": "  final w = q.trim();",
+  "test": "test/m0/search_test.dart"
+ },
+ {
+  "id": "F44",
+  "file": "lib/m0/search.dart",
+  "line": 6,
+  "old": "  final hit = items.where((i) => i.name.toLowerCase().contains(w) || i.tags.contains(w)).toList();",
+  "new": "  final hit = items.where((i) => i.name.contains(w) || i.tags.contains(w)).toList();",
+  "test": "test/m0/search_test.dart"
+ },
+ {
+  "id": "F45",
+  "file": "lib/m0/search.dart",
+  "line": 7,
+  "old": "  int rank(Item i) => i.name.toLowerCase().startsWith(w) ? 0 : 1;",
+  "new": "  int rank(Item i) => i.name.toLowerCase().startsWith(w) ? 1 : 1;",
+  "test": "test/m0/search_test.dart"
+ },
+ {
+  "id": "F46",
+  "file": "lib/m0/shipping.dart",
+  "line": 2,
+  "old": "  if (cents >= 100000) return 0;",
+  "new": "  if (cents >= 100000) return 1;",
+  "test": "test/m0/shipping_test.dart"
+ },
+ {
+  "id": "F47",
+  "file": "lib/m0/shipping.dart",
+  "line": 3,
+  "old": "  return country == 'TW' ? 8000 : 25000;",
+  "new": "  return country == 'TW' ? 8001 : 25000;",
+  "test": "test/m0/shipping_test.dart"
+ },
+ {
+  "id": "F48",
+  "file": "lib/m0/shipping.dart",
+  "line": 2,
+  "old": "  if (cents >= 100000) return 0;",
+  "new": "  if (cents > 100000) return 0;",
+  "test": "test/m0/shipping_test.dart"
+ },
+ {
+  "id": "F49",
+  "file": "lib/m0/shipping.dart",
+  "line": 3,
+  "old": "  return country == 'TW' ? 8000 : 25000;",
+  "new": "  return country == 'TW' ? 8000 : 25001;",
+  "test": "test/m0/shipping_test.dart"
+ },
+ {
+  "id": "F50",
+  "file": "lib/m0/shipping.dart",
+  "line": 3,
+  "old": "  return country == 'TW' ? 8000 : 25000;",
+  "new": "  return country != 'TW' ? 8000 : 25000;",
+  "test": "test/m0/shipping_test.dart"
+ },
+ {
+  "id": "F51",
+  "file": "lib/m0/stock.dart",
+  "line": 5,
+  "old": "Level level(Item i) => i.stock <= 0 ? Level.none : (i.stock < 5 ? Level.low : Level.ok);",
+  "new": "Level level(Item i) => i.stock <= 0 ? Level.none : (i.stock < 6 ? Level.low : Level.ok);",
+  "test": "test/m0/stock_test.dart"
+ },
+ {
+  "id": "F52",
+  "file": "lib/m0/stock.dart",
+  "line": 7,
+  "old": "bool canBuy(Item i, int n) => n >= 1 && n <= i.stock;",
+  "new": "bool canBuy(Item i, int n) => n >= 2 && n <= i.stock;",
+  "test": "test/m0/stock_test.dart"
+ },
+ {
+  "id": "F53",
+  "file": "lib/m0/stock.dart",
+  "line": 5,
+  "old": "Level level(Item i) => i.stock <= 0 ? Level.none : (i.stock < 5 ? Level.low : Level.ok);",
+  "new": "Level level(Item i) => i.stock < 0 ? Level.none : (i.stock < 5 ? Level.low : Level.ok);",
+  "test": "test/m0/stock_test.dart"
+ },
+ {
+  "id": "F54",
+  "file": "lib/m0/stock.dart",
+  "line": 7,
+  "old": "bool canBuy(Item i, int n) => n >= 1 && n <= i.stock;",
+  "new": "bool canBuy(Item i, int n) => n >= 1 && n < i.stock;",
+  "test": "test/m0/stock_test.dart"
+ },
+ {
+  "id": "F55",
+  "file": "lib/m0/stock.dart",
+  "line": 7,
+  "old": "bool canBuy(Item i, int n) => n >= 1 && n <= i.stock;",
+  "new": "bool canBuy(Item i, int n) => n >= 1 || n <= i.stock;",
+  "test": "test/m0/stock_test.dart"
+ }
+]

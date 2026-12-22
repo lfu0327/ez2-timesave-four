@@ -1,0 +1,32 @@
+// throwaway measuring prototype. A task of its own, so the normal `test` task never looks "already done" because of us.
+allprojects {
+  plugins.withId('org.jetbrains.kotlin.jvm') {
+    tasks.register('aibTest', Test) { t ->
+      def orig = tasks.named('test', Test).get()
+      testClassesDirs = orig.testClassesDirs
+      classpath = orig.classpath
+      useJUnit()
+      doNotTrackState('chosen by aib')
+      reports.html.required = false
+      reports.junitXml.required = false
+      def root = rootDir.path, mod = project.name, led = System.getenv('AIB_LEDGER'), sel = System.getenv('AIB_SEL')
+      def tmp = new File(buildDir, 'aib'), list = new File(tmp, 'run.txt'), jv = System.getProperty('java.version')
+      def cp = orig.classpath
+      onlyIf {
+        tmp.mkdirs(); def cpf = new File(tmp, 'cp.txt'); cpf.text = cp.files.collect { it.path }.join('\n')
+        def pb = new ProcessBuilder('node', sel, root, mod, led, list.path, cpf.path).inheritIO(); pb.environment().put('JAVA_VER', jv)
+        if (pb.start().waitFor() != 0) throw new GradleException('selector failed')
+        list.length() > 0
+      }
+      // leave out only what we are sure of: a test we did not recognise still runs
+      doFirst { filter.failOnNoMatchingTests = false; new File(list.path + '.skip').eachLine { if (it) filter.excludeTestsMatching(it) } }
+      afterSuite { d, r ->
+        if (d.className != null) {
+          def k = list.readLines().find { it.split(' ')[0] == d.className }?.split(' ')
+          def good = r.resultType.toString() == 'SUCCESS' && r.successfulTestCount > 0
+          if (k != null && k[1] != '?') synchronized (System) { new File(led) << (k[1] + (good ? ' 1' : ' 0') + '\n') }
+        }
+      }
+    }
+  }
+}

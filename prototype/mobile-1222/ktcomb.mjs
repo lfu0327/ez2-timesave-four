@@ -1,0 +1,18 @@
+// Kotlin/JVM logic of an Android app: usual way / Gradle's own fastest way / plugin. node ktcomb.mjs small 5
+import fs from 'node:fs';import {execFileSync,spawn} from 'node:child_process';
+const[S,n]=[process.argv[2],+process.argv[3]];const W='/WORK/mob/wk/kt-';const M=['plain','best','plug'];const R=[];
+const rec=(c,m,v,x={})=>{R.push({c,m,secs:+v.toFixed(3),...x});console.log(c,m,v.toFixed(2),JSON.stringify(x))};const D=m=>W+S+'-'+m,L=W+S+'.ledger',BC=m=>W+S+'-'+m+'.bc';
+const F=m=>['--console=plain','-q','--configuration-cache','--build-cache','--parallel','-g','/HOME/.gradle','-Dorg.gradle.caching=true'];
+const g=(m,args)=>new Promise(r=>{const t=performance.now();let o='',first=null;const c=spawn('gradle',args,{cwd:D(m),env:{...process.env,AIB_LEDGER:L,AIB_SEL:'/WORK/mob/ktsel.mjs'}});const on=d=>{o+=d;if(first===null&&/FAILED/.test(o))first=(performance.now()-t)/1e3};c.stdout.on('data',on);c.stderr.on('data',on);c.on('close',rc=>r({rc,secs:(performance.now()-t)/1e3,first,o}))});
+const cnt=()=>{let a=0,b=0;for(const f of fs.globSync(D('plug')+'/*/build/aib/run.txt.n')){const[x,y]=fs.readFileSync(f,'utf8').split(' ');a+=+x;b+=+y}return a};
+const go={plain:()=>g('plain',['test','--console=plain','-q']),best:()=>g('best',['test',...F('best')]),plug:async()=>{for(const f of fs.globSync(D('plug')+'/*/build/aib/run.txt.n'))fs.rmSync(f);const r=await g('plug',['aibTest','-I','/WORK/mob/aib.init.gradle',...F('plug')]);r.ran=cnt();return r}};
+const C=S==='big10'?'core':'app',A=S==='big10'?'m0':'app';const cp=A+'/src/main/kotlin/shop/m0/Coupon.kt',mo=C+'/src/main/kotlin/shop/core/Money.kt';
+const E=[['什麼都沒改',null],['改一行程式(折扣碼)',[cp,'code.trim().uppercase()','code.trim().uppercase().drop(0 * #)']],['改大家共用的一行(金額格式)',[mo,'val rest = abs % 100','val rest = abs % 100 + 0 * #']],['只加一行註解',[cp,'fun clean','// note #\nfun clean']],['只改翻譯',[C+'/src/main/resources/lang/en.properties','cart=Cart','cart=Bag #']],['改設定(版本號)',['gradle.properties','appVersion=1.0.0','appVersion=1.0.#']]];
+let u=100;const U=Date.now()%1e6;const edit=(m,[f,a,b])=>{const p=D(m)+'/'+f,s=fs.readFileSync(p,'utf8');if(!s.includes(a))throw Error(f+a);fs.writeFileSync(p,s.replace(a,()=>b.replaceAll('#',String(U+u++))));return()=>fs.writeFileSync(p,s)};
+const BAD=[cp,'cents < c.min','cents <= c.min'];const ok=r=>r.rc===0;
+for(let i=0;i<n;i++){const ord=M.map((_,j)=>M[(i+j)%3]);
+ for(const m of ord){fs.rmSync(D(m),{recursive:true,force:true});execFileSync('cp',['-a','kt/'+S,D(m)]);for(const x of fs.globSync(D(m)+'/{build,.gradle,.kotlin,*/build}'))fs.rmSync(x,{recursive:true,force:true});fs.rmSync('/HOME/.gradle/caches/build-cache-1',{recursive:true,force:true});if(m==='plug')fs.rmSync(L,{force:true});
+  if(i===0&&m===ord[0]){for(let z=0;z<3;z++){await g(m,['test','--rerun-tasks','-q']);}for(const x of fs.globSync(D(m)+'/{build,.gradle,.kotlin,*/build}'))fs.rmSync(x,{recursive:true,force:true});fs.rmSync('/HOME/.gradle/caches/build-cache-1',{recursive:true,force:true})} // warm the daemon, not counted
+  const r=await go[m]();if(!ok(r))console.log(r.o.slice(0,1500));rec('第一次',m,r.secs,{ok:ok(r),ran:r.ran});await go[m]()}
+ for(const m of ord){const undo=edit(m,BAD);const a=await go[m]();rec('改錯:看到第一個紅',m,a.first??-1);undo();const u2=edit(m,[cp,'cents < c.min','cents + 0 * # < c.min']);const b=await go[m]();rec('改錯再修好:兩輪合計',m,a.secs+b.secs,{a:ok(a),b:ok(b),ran:[a.ran,b.ran]});u2();await go[m]()}}
+fs.writeFileSync(`out-kt-${S}.json`,JSON.stringify(R));const G={};for(const r of R)(G[r.c+'|'+r.m]??=[]).push(r.secs);for(const[k,v]of Object.entries(G)){v.sort((a,b)=>a-b);console.log(k,v[v.length>>1].toFixed(2),`(${v[0].toFixed(2)}–${v.at(-1).toFixed(2)}) n=${v.length}`)}
