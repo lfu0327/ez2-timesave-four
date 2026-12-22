@@ -39,8 +39,21 @@ fn main() {
     let r = match a.first().map(String::as_str) {
         Some("run") => run(&a[1..]),
         Some("same") if a.len() == 3 => same(&a[1], &a[2]),
-        Some("total") if a.len() >= 5 && a[1] == "--plan" => total(&a[3], &a[4..], Some(&a[2])),
-        Some("total") if a.len() >= 3 => total(&a[1], &a[2..], None),
+        Some("total") => {
+            let (mut plan, mut unused, mut i) = (None, "", 1);
+            while let [k, v, ..] = &a[i.min(a.len())..] {
+                match k.as_str() {
+                    "--plan" => plan = Some(v.as_str()),
+                    "--unused" => unused = v,
+                    _ => break,
+                }
+                i += 2;
+            }
+            match &a[i.min(a.len())..] {
+                [ids, dirs @ ..] if !dirs.is_empty() => total(ids, dirs, plan, unused),
+                _ => Err("total [--plan 計畫.json] [--unused 沒用過的台] 總單子 夾…".into()),
+            }
+        }
         Some("cut") => cut::cut(&a[1..]),
         Some("other") => cut::other(&a[1..]),
         Some("first") => cut::first(&a[1..]),
@@ -781,7 +794,7 @@ fn same(a: &str, b: &str) -> R<i32> {
 }
 
 /// 以總單子逐把對。每一把要剛好有一次算數的 BIT;todo 名單裡的那一次不算。
-fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
+fn total(ids: &str, dirs: &[String], plan: Option<&str>, unused: &str) -> R<i32> {
     // 一行一把,編號在哪一欄都可以(領批表在最後,引擎不排的名單在最前);沒有編號的行跳過
     let id = |w: &&str| {
         let (b, n) = w.split_once('-').unwrap_or((w, "2"));
@@ -883,8 +896,8 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
                     .filter(|t| !t.is_empty()),
             );
             parked.extend(go::first(&d.join("parked.tsv"))?);
-            for k in go::valid(d)? {
-                told.insert(k.clone());
+            told.extend(go::valid(d)?);
+            for k in red.counted(d)? {
                 *ok.entry(k).or_default() += 1;
             }
             continue;
@@ -927,6 +940,12 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
             "{} 把查不到是哪個指令(例 {k}):要給 --plan,而且要是同一個提交全部的計畫",
             lost.len()
         ));
+    }
+    parked.extend(std::mem::take(&mut red.parked));
+    let away = red.away(unused);
+    away.iter().for_each(|l| println!("{l}"));
+    for l in &red.odd {
+        println!("要人看,對照刀沒咬到過:{l}");
     }
     // 有一台沒咬到過,就算別台咬到也要人看
     ok.retain(|k, _| !parked.contains(k));
@@ -979,6 +998,8 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
             || !parked.is_empty()
             || !red.lost.is_empty()
             || !red.no_try.is_empty()
+            || !red.odd.is_empty()
+            || !away.is_empty()
             || !scripts
             || !bare.is_empty()
             || !miss.is_empty()

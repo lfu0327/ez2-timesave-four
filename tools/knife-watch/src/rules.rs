@@ -115,6 +115,35 @@ pub fn void(
     out
 }
 
+/// 睡著的時候,引擎的碼錶不走、時鐘照走,`void` 會把綠的時間算晚。這裡只看時鐘,再逐把算一次。
+/// 一列和前一列差的時間,比它自己記的多出一分鐘以上,綠的時間就從前一列往後算(最早可能是那時候)。
+/// `started`:引擎這一批開始的時間;不知道(引擎中途死了),到下一次綠以前都不算。回:不能算的 BIT。
+pub fn slept(
+    rows: &[Row],
+    cmd: &BTreeMap<String, Vec<String>>,
+    started: Option<f64>,
+) -> BTreeSet<String> {
+    let (mut out, mut last) = (BTreeSet::new(), started);
+    let mut green: Option<(&Vec<String>, f64)> = None;
+    for r in rows.iter().filter(|r| r.end > 0.0) {
+        let c = cmd.get(&r.knife);
+        if let (true, Some(c)) = (r.base > 0.0, c) {
+            let at = match last {
+                Some(p) if (r.end - p - r.base - r.mutate).abs() <= 60.0 => r.end - r.mutate,
+                Some(p) if p <= r.end => p + r.base,
+                _ => 0.0,
+            };
+            green = Some((c, at));
+        }
+        let ok = green.is_some_and(|(g, at)| Some(g) == c && (0.0..=FRESH).contains(&(r.end - at)));
+        if r.status == "BIT" && !ok {
+            out.insert(r.knife.clone());
+        }
+        last = Some(r.end);
+    }
+    out
+}
+
 /// 這個指令上一次綠的基準之後(綠的那一列自己也算)的 BIT。
 pub fn since_green(rows: &[Row], plan: &BTreeMap<String, Knife>, cmd: &[String]) -> Vec<String> {
     let mine = |r: &&Row| plan.get(&r.knife).is_some_and(|k| k.cmd == cmd);
@@ -297,6 +326,33 @@ mod tests {
         assert_eq!(void(&r, &p, None, &red), ["a"]);
         assert_eq!(since_green(&r, &p, &["cargo".into(), "1".into()]), ["c"]);
         assert!(since_green(&r, &p, &["cargo".into(), "2".into()]).is_empty());
+    }
+
+    #[test]
+    fn a_mac_that_slept_makes_the_green_look_newer_than_it_was() {
+        let cmd: BTreeMap<_, _> = [("a", "x"), ("b", "x"), ("c", "x"), ("d", "y")]
+            .into_iter()
+            .map(|(k, c)| (k.to_owned(), vec![c.to_owned()]))
+            .collect();
+        let bad = |ends: [f64; 4], from| {
+            let base = [90.0, 0.0, 0.0, 80.0];
+            let r: Vec<Row> = ["a", "b", "c", "d"]
+                .iter()
+                .zip(ends.iter().zip(base))
+                .map(|(k, (e, b))| row(k, "BIT", b, *e))
+                .collect();
+            slept(&r, &cmd, from).into_iter().collect::<String>()
+        };
+        // 一把 5 秒;從 1000 開始
+        assert_eq!(bad([1100.0, 1105.0, 1110.0, 1200.0], Some(1000.0)), "");
+        assert_eq!(bad([4100.0, 4105.0, 4110.0, 4200.0], Some(1000.0)), "abc");
+        assert_eq!(bad([1100.0, 4105.0, 4110.0, 4200.0], Some(1000.0)), "bc");
+        assert_eq!(bad([1100.0, 1105.0, 1110.0, 4200.0], Some(1000.0)), "d");
+        assert_eq!(bad([1100.0, 1105.0, 1110.0, 1200.0], None), "abc");
+        // 只是準備久一點
+        assert_eq!(bad([1300.0, 1305.0, 1310.0, 1400.0], Some(1000.0)), "");
+        // 時鐘被往回調
+        assert_eq!(bad([1100.0, 1105.0, 1110.0, 900.0], Some(1000.0)), "d");
     }
 
     #[test]

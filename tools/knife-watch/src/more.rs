@@ -23,6 +23,12 @@ pub struct Reds {
     pub paged: BTreeSet<String>,
     /// 旁邊沒有先試那 20 把的夾
     pub no_try: Vec<String>,
+    /// 給了哪幾台的大跑
+    pub lanes: BTreeSet<String>,
+    /// 先試的時候沒咬到、紅在別處的
+    pub parked: BTreeSet<String>,
+    /// 該咬到的對照刀卻沒咬到過的那幾趟
+    pub odd: Vec<String>,
     /// 印過基準紅、卻不知道是哪個指令的
     pub lost: BTreeSet<String>,
 }
@@ -48,7 +54,9 @@ impl Reds {
                 .filter_map(|r| r.into_iter().next()),
         );
         self.passes(d)?;
-        if read(&d.join("same.txt"))?.lines().nth(3) != Some("rest") {
+        let lane = lane(d)?;
+        if lane != "rest" {
+            self.lanes.insert(lane);
             let near = std::path::absolute(d).map_err(|e| e.to_string())?;
             let tries: Vec<_> = near
                 .parent()
@@ -62,6 +70,7 @@ impl Reds {
             }
             for t in tries {
                 self.passes(&t)?;
+                self.parked.extend(first(&t.join("parked.tsv"))?);
             }
         }
         Ok(())
@@ -102,6 +111,16 @@ impl Reds {
             for f in &out {
                 let t = fs::read(f).map_err(|e| format!("{}:{e}", f.display()))?;
                 for l in String::from_utf8_lossy(&t).lines() {
+                    // 對照:該咬到的沒咬到,要人看;該沒事的卻紅了,就是那支測試自己會紅
+                    let st = l.split_whitespace().next().unwrap_or("");
+                    if name.contains("control-bites") && ["SURVIVED", "NOT-FALLEN"].contains(&st) {
+                        self.odd.push(format!("{} {l}", p.display()));
+                    } else if !own.is_empty()
+                        && !name.contains("control-bites")
+                        && ["BIT", "NOT-FALLEN"].contains(&st)
+                    {
+                        self.red.extend(own.iter().cloned());
+                    }
                     let mut w = l.split_whitespace();
                     if let (Some("NOT-RUN"), Some(k), true) =
                         (w.next(), w.next(), l.contains("reason=baseline"))
@@ -119,6 +138,57 @@ impl Reds {
         }
         Ok(())
     }
+    /// 這個夾算數的。先試的夾只看壞消息;大跑的再用時鐘算一次離綠的基準多久。
+    pub fn counted(&self, d: &Path) -> R<BTreeSet<String>> {
+        if is_try(d)? {
+            return Ok(BTreeSet::new());
+        }
+        let mut ok = valid(d)?;
+        if lane(d)? == "rest" {
+            return Ok(ok); // rest 跑的時候自己就看了
+        }
+        let mut by: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
+        for r in table(&d.join("valid.tsv"))? {
+            if let [k, b, _, p] = &r[..] {
+                if ok.contains(k) {
+                    by.entry((p.clone(), b.clone()))
+                        .or_default()
+                        .push(k.clone());
+                }
+            }
+        }
+        let mut n = 0;
+        for ((p, b), ks) in by {
+            let s = d.join("passes").join(p).join(b);
+            let began = read(&s.join("ledger.jsonl.meta.json"))
+                .ok()
+                .and_then(|t| parse(&t).ok()?.get("started").num());
+            let old = crate::rules::slept(&crate::ledger(&s)?, &self.cmd, began);
+            for k in ks.iter().filter(|k| old.contains(*k)) {
+                n += usize::from(ok.remove(k));
+            }
+        }
+        if n > 0 {
+            println!(
+                "{} 有 {n} 把不算、要補跑:中途睡著過,或引擎停在半路,看不出離綠的基準多久",
+                d.display()
+            );
+        }
+        Ok(ok)
+    }
+    /// 三台大跑都要給;真的從頭沒用過的那台要明講。
+    pub fn away(&self, unused: &str) -> Vec<String> {
+        if self.lanes.is_empty() {
+            return Vec::new(); // 只對 789 把
+        }
+        ["1", "2", "3"]
+            .iter()
+            .filter(|n| !self.lanes.contains(**n) && !unused.split(',').any(|u| u == **n))
+            .map(|n| {
+                format!("沒有給第 {n} 台的夾。試過就不用的也要給(給它的 try);從頭沒開過的寫 --unused {n}")
+            })
+            .collect()
+    }
     /// 這把的指令紅過、又不是在頁面批裡算數的:要在另一個夾再咬到一次。
     /// 頁面批前後各有一次基準,忙時也會自己紅,那種不另外補。
     pub fn once_red(&self, k: &str) -> bool {
@@ -134,6 +204,17 @@ impl Reds {
             self.red.contains(c) || page.contains(c) && page.iter().any(|p| self.red.contains(p))
         })
     }
+}
+
+/// 第幾台,或 rest。
+fn lane(d: &Path) -> R<String> {
+    let t = read(&d.join("same.txt"))?;
+    Ok(t.lines().nth(3).unwrap_or("?").to_owned())
+}
+/// 先試 20 把的夾(try、try.日期)。
+fn is_try(d: &Path) -> R<bool> {
+    let d = std::path::absolute(d).map_err(|e| e.to_string())?;
+    Ok(tail(&d).starts_with("try"))
 }
 
 const BITES: &str = include_str!("../../../lists/after-swap/controls/bites.sh");
@@ -169,7 +250,7 @@ pub fn more(a: &[String]) -> R<i32> {
     let mut o: BTreeMap<&str, &str> = BTreeMap::new();
     let (mut dirs, mut i) = (Vec::new(), 0);
     while i < a.len() {
-        if ["--order", "--plan", "--out"].contains(&a[i].as_str()) {
+        if ["--order", "--plan", "--out", "--unused"].contains(&a[i].as_str()) {
             o.insert(&a[i], a.get(i + 1).ok_or(format!("{} 後面少東西", a[i]))?);
             i += 1;
         } else {
@@ -199,7 +280,7 @@ pub fn more(a: &[String]) -> R<i32> {
             return Err(format!("{} 不是大跑的 run 夾", d.display()));
         }
         runs.add(d)?;
-        for k in valid(d)? {
+        for k in red.counted(d)? {
             *ok.entry(k).or_default() += 1;
         }
         parked.extend(first(&d.join("parked.tsv"))?);
@@ -219,6 +300,13 @@ pub fn more(a: &[String]) -> R<i32> {
         return Err(format!(
             "{d} 旁邊沒有先試 20 把的 try 夾:那時的基準紅過看不到。pack 的檔要整包解開,給裡面的 run"
         ));
+    }
+    if let Some(w) = red.away(o.get("--unused").unwrap_or(&"")).first() {
+        return Err(w.clone());
+    }
+    parked.extend(std::mem::take(&mut red.parked));
+    for w in &red.odd {
+        println!("要人看,對照刀沒咬到過:{w}");
     }
     if also.is_empty() {
         println!("注意:沒有給 789 把那支的夾,它那邊的基準紅過沒有看");
