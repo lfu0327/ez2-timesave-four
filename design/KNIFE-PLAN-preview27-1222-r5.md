@@ -171,7 +171,7 @@ Andy 12-22 15:44 看過數字後：「先跑改到的再換」。最終版才全
 - 條件草稿：`COND-changed-first-preview27-1222-draft-r2.md`
 - 給安全席的交辦：`ASK-security-seat-preview27-1222-r1.md`
 - 第二席怎麼重算：`RECALC-second-seat-preview27-1222-r1.md`
-- 開跑計畫：`RUNPLAN-preview27-1222-draft-r1.md`
+- 開跑計畫：`RUNPLAN-preview27-1222-draft-r2.md`
 
 Windows 78 把和 Linux 26 把不在 Mac 上跑，這件事也要寫進換版說明：列成「這個提交上沒在 Mac 跑」，附上各自平台的結果，沒有結果就寫「沒有證據」。
 

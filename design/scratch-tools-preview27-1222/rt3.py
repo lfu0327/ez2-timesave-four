@@ -1,10 +1,10 @@
 # 執行時讀專案檔的測試:標記 → 範圍表 → 往上找用到它的測試。表上沒有的標記 = 範圍不明 = 先跑。
-import json,csv,collections,re,subprocess,posixpath,sys
+import json,csv,collections,re,subprocess,posixpath,sys,os
+os.chdir("/home/user/w33")
 s=json.load(open('/home/user/g/s33.json')); K={k['name']:k for k in s['knives']}
-rows=[r for r in csv.reader(open('/home/user/ez2-timesave-four/design/LIST-grade-trial-ee91b2e85-1222.tsv'),delimiter='\t')][1:]
-REST={r[0] for r in rows if r[2].startswith('這次')}
+REST={x['id'] for x in json.load(open('/home/user/g/grade.json')) if not x['first']}
 g=lambda *a:subprocess.run(['git',*a],capture_output=True,text=True).stdout.split()
-fs=g('ls-files'); FS=set(fs); ch=set(g('diff','--name-only','cc0338295e','ee91b2e85'))
+fs=g('ls-files'); FS=set(fs); ch={l.rstrip('\n').split('\t')[-1] for l in open('/home/user/g/diff.txt')}
 T={f:open(f,encoding='utf8').read() for f in fs if f.endswith('.rs')}
 M=re.compile(r'CARGO_MANIFEST_DIR|current_dir\(\)|env::var(?:_os)?\("CARGO"|show-toplevel|"ls-files"|include_(?:str|bytes)!\(\s*concat|static_files::(?:BUILD|ASSETS)')
 NONE=None
@@ -142,7 +142,7 @@ for n in K:
     if not r: continue
     h=['範圍不明'] if '?' in r else hit(r)
     res.append((n,n in REST,k['file'],t if cmd[0]=='cargo' else ' '.join(cmd[:4]),sorted(r),h))
-json.dump(res,open('/home/user/g/rt.json','w'),ensure_ascii=False)
+json.dump(res,open('/home/user/g/rtread.json','w'),ensure_ascii=False)
 print('全部:會讀專案檔的刀',len(res),' 範圍內有改',sum(bool(x[5]) for x in res))
 R=[x for x in res if x[1]]; print('不跑那堆:會讀',len(R),' 要改成先跑',sum(bool(x[5]) for x in R),' 其中範圍不明',sum(x[5]==['範圍不明'] for x in R)); print(nof)
 for (a,b,c),q in collections.Counter((x[3][:90],str(x[4])[:60],str(x[5][:2])[:90]+f' 共{len(x[5])}') for x in R if x[5]).most_common(80): print(q,a,b,c)

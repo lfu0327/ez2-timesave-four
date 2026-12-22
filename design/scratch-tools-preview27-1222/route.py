@@ -11,6 +11,9 @@ for f in force:
     if f in gr: 
         if not gr[f]['first']: gr[f]['first']=True; gr[f]['why'].append('沒成績或上次沒咬到')
     else: print('gone',f)
+for i,rest,f,t,rg,h in json.load(open(G+'/rtread.json')):
+    if h and i in gr and not gr[i]['first']:
+        gr[i]['first']=True; gr[i]['why'].append('會啟動整支主程式' if 'walk-once' in t else '執行時讀的檔改過')
 macn=0
 for i,r in old.items():
     if i in gr and r[3]=='只能Mac' and not gr[i]['first']:

@@ -50,6 +50,9 @@ for f in mods.values():
         for n in range(len(p),0,-1):
             q='::'.join(p[:n])
             if q in mods: dep[f].add(mods[q]); break
+    if not f.endswith('/lib.rs'):
+        for q in re.findall(r'\baibd::([a-z_0-9]+)',t):  # ctl.rs、main.rs 這些執行檔用 aibd:: 叫自己的模組
+            if q in mods: dep[f].add(mods[q])
     for m in re.findall(r'crate::\{([^}]*)\}',t):
         for q in re.findall(r'\b([a-z_0-9]+)\b',m):
             if q in mods: dep[f].add(mods[q])
