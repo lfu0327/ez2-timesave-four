@@ -278,7 +278,9 @@ fn ran(red: &[String], cmd: &[String], test: &str, full: Option<&BTreeSet<String
     let (Some((p, e, n)), Some((q, f, _))) = (target(red), target(cmd)) else {
         return false;
     };
-    if p != q || !(e.is_none() || f.is_none() || e == f) {
+    // 同一套件的兩個 --bin 會編進同一個檔(例 aib-cloud-host 的 gate.rs):照名字對
+    let bin = |x: &Option<String>| x.as_ref().is_some_and(|x| x.starts_with("--bin"));
+    if p != q || !(e.is_none() || f.is_none() || e == f || bin(&e) && bin(&f)) {
         return false;
     }
     if let Some(x) = full.filter(|x| !x.is_empty()) {
@@ -531,6 +533,8 @@ mod tests {
             assert!(!full(&c(&format!("cargo test {red}"))), "{red}");
         }
         assert!(!full(&c("page")));
+        let two = |b: &str| c(&format!("cargo test -p a --locked --bin {b} g::x"));
+        assert!(ran(&two("a"), &two("b"), "x", None));
         // 沒印過全名:不確定就當作有
         let none = |red: &str| ran(&lib(red), &lib("x"), "x", None);
         assert!(none("n::") && none("y") && !none("m::tests::y"));
