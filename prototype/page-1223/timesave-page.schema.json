@@ -232,10 +232,11 @@
      },
      "round": {
       "type": [
+       "number",
        "string",
        "null"
       ],
-      "description": "哪一輪,給人看的"
+      "description": "哪一輪:這一輪開始的時間(1970 起的毫秒),頁面用看的人那台電腦的時區寫成「12/23 01:11 那一輪」;也可以直接給字"
      },
      "plugin": {
       "enum": [
@@ -293,10 +294,11 @@
    "properties": {
     "name": {
      "type": [
+      "number",
       "string",
       "null"
      ],
-     "description": "給人看的名字"
+     "description": "哪一輪:這一輪開始的時間(1970 起的毫秒),頁面用看的人那台電腦的時區寫成「12/23 01:11 那一輪」;也可以直接給字"
     },
     "kind": {
      "enum": [
@@ -402,10 +404,11 @@
    "properties": {
     "name": {
      "type": [
+      "number",
       "string",
       "null"
      ],
-     "description": "給人看的名字"
+     "description": "哪一輪:這一輪開始的時間(1970 起的毫秒),頁面用看的人那台電腦的時區寫成「12/23 01:11 那一輪」;也可以直接給字"
     },
     "hosts": {
      "type": [
@@ -565,10 +568,11 @@
       "properties": {
        "name": {
         "type": [
+         "number",
          "string",
          "null"
         ],
-        "description": ""
+        "description": "哪一輪:這一輪開始的時間(1970 起的毫秒),頁面用看的人那台電腦的時區寫成「12/23 01:11 那一輪」;也可以直接給字"
        },
        "saved": {
         "type": [
@@ -647,6 +651,13 @@
          "null"
         ],
         "description": "有先說"
+       },
+       "right": {
+        "type": [
+         "boolean",
+         "null"
+        ],
+        "description": "先說的對不對:真的沒跑成 = true,結果過了 = false,對不出來 = null"
        },
        "result": {
         "type": [
@@ -821,10 +832,11 @@
    "properties": {
     "round": {
      "type": [
+      "number",
       "string",
       "null"
      ],
-     "description": "哪一輪"
+     "description": "哪一輪:這一輪開始的時間(1970 起的毫秒),頁面用看的人那台電腦的時區寫成「12/23 01:11 那一輪」;也可以直接給字"
     },
     "items": {
      "type": [

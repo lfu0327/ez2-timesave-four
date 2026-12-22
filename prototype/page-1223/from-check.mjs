@@ -1,8 +1,0 @@
-// Turns recorded `aib-timesave check --json` output (one file a round) into the rounds form from-ledger.mjs reads, so the page can be looked at with real results.
-// The output has no clock on a row: a row's time here = the round's start (its id) + the seconds spent so far. node from-check.mjs <out folder> <check.jsonl>...
-import fs from 'node:fs';const[,,O,...F]=process.argv;fs.mkdirSync(O+'/rounds',{recursive:true});
-for(const f of F){const R=fs.readFileSync(f,'utf8').split('\n').filter(Boolean).map(l=>JSON.parse(l)),sum=R.find(x=>x.kind==='summary'),st=R.filter(x=>x.kind==='state');if(!sum)throw f+': no summary';
- let t=+sum.round.split('-')[0];const out=[],put=(ev,o)=>out.push(JSON.stringify({...o,v:1,ev,at:new Date(t).toISOString()})),ids=[...new Map(st.map(s=>[s.id,s.label]))];
- put('open',{level:sum.level,tree:'',env:'',items:'',count:sum.total,of:'folder'});put('list',{items:ids});put('mark',{source:'a'});put('asked',{plugins:sum.plugins.map(p=>[p.name,p.said])});
- for(const s of st){if(!['wait','base','run'].includes(s.state))t+=(s.seconds??0)*1000;put('state',{id:s.id,label:s.label,state:s.state,why:s.why??null,seconds:s.seconds??null,failed:s.failed??[],left_out:s.left_out??0,last_lines:s.last_lines??[],at_line:(s.spots??[]).map(p=>[p.file,p.line]),would_same:s.would_same===true,would_not_run:s.would_not_run??null,guess:s.guess??null,one_file:!!s.guess})}
- put('mark',{source:sum.moved?.length?'b':'a'});if(sum.instead)put('instead',sum.instead);if(sum.complete)put('close',{});put('saved',{plugins:sum.saved,at_once:1,not_counted:sum.not_counted});fs.writeFileSync(`${O}/rounds/${sum.round}.jsonl`,out.join('\n')+'\n')}

@@ -1,9 +1,542 @@
 {
- "v": 1,
- "kind": "timesave-page",
- "last_ms": 1797959466479,
- "unreachable": [],
+ "days": [],
  "detail": null,
+ "grade": {
+  "items": [],
+  "round": 1797961026253,
+  "sooner": null,
+  "total": 3
+ },
+ "hosts": null,
+ "hosts_round": {
+  "hosts": [
+   {
+    "name": "這台",
+    "runs": [
+     {
+      "end_ms": 1797961026616,
+      "secs": 0.283684148
+     },
+     {
+      "end_ms": 1797961026904,
+      "secs": 0.22272622
+     },
+     {
+      "end_ms": 1797961028857,
+      "secs": 1.87998113
+     }
+    ]
+   }
+  ],
+  "name": 1797961026253
+ },
+ "items": [
+  {
+   "count": 1,
+   "from_ms": 1797961026680,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797961026253,
+   "saved": null,
+   "spent": 0.22272622,
+   "to_ms": 1797961026904
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961026976,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797961026253,
+   "saved": null,
+   "spent": 1.87998113,
+   "to_ms": 1797961028857
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961026319,
+   "label": "npm run typecheck",
+   "plugin": "shadow",
+   "round": 1797961026253,
+   "saved": null,
+   "spent": 0.283684148,
+   "to_ms": 1797961026616
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961020547,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797961019841,
+   "saved": null,
+   "spent": 0.202139796,
+   "to_ms": 1797961020750
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961024066,
+   "label": "slow.test.js",
+   "plugin": "shadow",
+   "round": 1797961019841,
+   "saved": null,
+   "spent": 1.656,
+   "to_ms": 1797961025797
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961022785,
+   "label": "min.test.js",
+   "plugin": "shadow",
+   "round": 1797961019841,
+   "saved": null,
+   "spent": 0.324,
+   "to_ms": 1797961023311
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961020812,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797961019841,
+   "saved": null,
+   "spent": 1.883335328,
+   "to_ms": 1797961022696
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961019908,
+   "label": "npm run typecheck",
+   "plugin": "shadow",
+   "round": 1797961019841,
+   "saved": null,
+   "spent": 0.566005816,
+   "to_ms": 1797961020486
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961023313,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797961019841,
+   "saved": null,
+   "spent": 0.304,
+   "to_ms": 1797961023688
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961023689,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797961019841,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797961024064
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961016556,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797961016492,
+   "saved": null,
+   "spent": 0.182388423,
+   "to_ms": 1797961016739
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961011098,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797961011041,
+   "saved": null,
+   "spent": 0.181957199,
+   "to_ms": 1797961011281
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961014379,
+   "label": "slow.test.js",
+   "plugin": "shadow",
+   "round": 1797961011041,
+   "saved": null,
+   "spent": 1.636,
+   "to_ms": 1797961016085
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961014025,
+   "label": "min.test.js",
+   "plugin": "shadow",
+   "round": 1797961011041,
+   "saved": null,
+   "spent": 0.283,
+   "to_ms": 1797961014378
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961011334,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797961011041,
+   "saved": null,
+   "spent": 1.797532454,
+   "to_ms": 1797961013132
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961013649,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797961011041,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797961014024
+  },
+  {
+   "count": 1,
+   "from_ms": 1797961013187,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797961011041,
+   "saved": null,
+   "spent": 0.304,
+   "to_ms": 1797961013647
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960975416,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797960975358,
+   "saved": null,
+   "spent": 0.16165395,
+   "to_ms": 1797960975578
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960978637,
+   "label": "slow.test.js",
+   "plugin": "shadow",
+   "round": 1797960975358,
+   "saved": null,
+   "spent": 1.675,
+   "to_ms": 1797960980381
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960977475,
+   "label": "min.test.js",
+   "plugin": "shadow",
+   "round": 1797960975358,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960977929
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960975627,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797960975358,
+   "saved": null,
+   "spent": 1.796762218,
+   "to_ms": 1797960977424
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960978283,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797960975358,
+   "saved": null,
+   "spent": 0.283,
+   "to_ms": 1797960978635
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960977931,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797960975358,
+   "saved": null,
+   "spent": 0.283,
+   "to_ms": 1797960978282
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960969940,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797960969881,
+   "saved": null,
+   "spent": 0.161720165,
+   "to_ms": 1797960970102
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960973234,
+   "label": "slow.test.js",
+   "plugin": "shadow",
+   "round": 1797960969881,
+   "saved": null,
+   "spent": 1.636,
+   "to_ms": 1797960974937
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960972051,
+   "label": "min.test.js",
+   "plugin": "shadow",
+   "round": 1797960969881,
+   "saved": null,
+   "spent": 0.283,
+   "to_ms": 1797960972487
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960970159,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797960969881,
+   "saved": null,
+   "spent": 1.837612155,
+   "to_ms": 1797960971997
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960972861,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797960969881,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960973233
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960972488,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797960969881,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960972860
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960964418,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797960964360,
+   "saved": null,
+   "spent": 0.182480029,
+   "to_ms": 1797960964602
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960967727,
+   "label": "slow.test.js",
+   "plugin": "shadow",
+   "round": 1797960964360,
+   "saved": null,
+   "spent": 1.656,
+   "to_ms": 1797960969451
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960966526,
+   "label": "min.test.js",
+   "plugin": "shadow",
+   "round": 1797960964360,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960966981
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960964656,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797960964360,
+   "saved": null,
+   "spent": 1.817437978,
+   "to_ms": 1797960966474
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960967354,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797960964360,
+   "saved": null,
+   "spent": 0.304,
+   "to_ms": 1797960967726
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960966982,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797960964360,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960967353
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960961839,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797960961781,
+   "saved": null,
+   "spent": 0.181841379,
+   "to_ms": 1797960962021
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960962072,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797960961781,
+   "saved": null,
+   "spent": 1.798840651,
+   "to_ms": 1797960963875
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960956309,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797960956252,
+   "saved": null,
+   "spent": 0.182084993,
+   "to_ms": 1797960956491
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960959583,
+   "label": "slow.test.js",
+   "plugin": "shadow",
+   "round": 1797960956252,
+   "saved": null,
+   "spent": 1.656,
+   "to_ms": 1797960961309
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960958400,
+   "label": "min.test.js",
+   "plugin": "shadow",
+   "round": 1797960956252,
+   "saved": null,
+   "spent": 0.283,
+   "to_ms": 1797960958836
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960956544,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797960956252,
+   "saved": null,
+   "spent": 1.7986871679999998,
+   "to_ms": 1797960958348
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960959211,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797960956252,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960959582
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960958838,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797960956252,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960959210
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960950496,
+   "label": "npm run build",
+   "plugin": "shadow",
+   "round": 1797960950440,
+   "saved": null,
+   "spent": 0.404371171,
+   "to_ms": 1797960950901
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960953751,
+   "label": "slow.test.js",
+   "plugin": "shadow",
+   "round": 1797960950440,
+   "saved": null,
+   "spent": 1.656,
+   "to_ms": 1797960955475
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960952799,
+   "label": "min.test.js",
+   "plugin": "shadow",
+   "round": 1797960950440,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960953378
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960950947,
+   "label": "npm run test",
+   "plugin": "shadow",
+   "round": 1797960950440,
+   "saved": null,
+   "spent": 1.799213382,
+   "to_ms": 1797960952747
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960955477,
+   "label": "tax.test.js",
+   "plugin": "shadow",
+   "round": 1797960950440,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960955846
+  },
+  {
+   "count": 1,
+   "from_ms": 1797960953380,
+   "label": "off.test.js",
+   "plugin": "shadow",
+   "round": 1797960950440,
+   "saved": null,
+   "spent": 0.303,
+   "to_ms": 1797960953750
+  }
+ ],
+ "kind": "timesave-page",
+ "last_ms": 1797961028922,
+ "learn": null,
+ "now": [
+  {
+   "done": 3,
+   "host": "這台",
+   "look": 1,
+   "name": "平常檢查",
+   "ok": 2,
+   "running": false,
+   "state": "跑完",
+   "total": 3
+  }
+ ],
  "plugins": [
   {
    "name": "grade",
@@ -18,7 +551,7 @@
   {
    "name": "shadow",
    "on": true,
-   "say": "照做會省 0.1 秒"
+   "say": null
   },
   {
    "name": "hosts",
@@ -26,307 +559,111 @@
    "say": null
   }
  ],
- "totals": {
-  "estimated": null,
-  "unknown_rounds": 2,
-  "steady_rounds": null
+ "precheck": {
+  "by_file": [],
+  "checked": 2,
+  "list": [
+   {
+    "caught": true,
+    "note": "這一版只提醒，照樣跑",
+    "result": "沒過",
+    "right": null,
+    "rows": [
+     {
+      "before": "0 秒",
+      "cost": "0.2 秒",
+      "host": "這台",
+      "kept": null,
+      "of": "3",
+      "place": "1"
+     }
+    ],
+    "title": "提醒：npm run typecheck",
+    "why": "缺 node_modules（還沒安裝套件？）"
+   },
+   {
+    "caught": true,
+    "note": "這一版只提醒，照樣跑",
+    "result": "它過了，這次說錯",
+    "right": false,
+    "rows": [
+     {
+      "before": "0.4 秒",
+      "cost": "0.2 秒",
+      "host": "這台",
+      "kept": null,
+      "of": "3",
+      "place": "2"
+     }
+    ],
+    "title": "提醒：npm run build",
+    "why": "缺 node_modules（還沒安裝套件？）"
+   },
+   {
+    "caught": true,
+    "note": "這一版只提醒，照樣跑",
+    "result": "它過了，這次說錯",
+    "right": false,
+    "rows": [
+     {
+      "before": "0.7 秒",
+      "cost": "1.8 秒",
+      "host": "這台",
+      "kept": null,
+      "of": "3",
+      "place": "3"
+     }
+    ],
+    "title": "提醒：npm run test",
+    "why": "缺 node_modules（還沒安裝套件？）"
+   }
+  ],
+  "missed": 0,
+  "missed_wasted": null,
+  "ran": 3,
+  "right": 0,
+  "rounds": [],
+  "rounds_seen": 10,
+  "warned": 3
  },
- "days": [],
- "items": [
-  {
-   "label": "npm run build",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959461551,
-   "to_ms": 1797959461894,
-   "saved": null,
-   "spent": 0.343793867,
-   "count": 1
-  },
-  {
-   "label": "npm run test",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959461894,
-   "to_ms": 1797959462158,
-   "saved": null,
-   "spent": 0.263215799,
-   "count": 1
-  },
-  {
-   "label": "cart.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959462158,
-   "to_ms": 1797959462300,
-   "saved": null,
-   "spent": 0.142,
-   "count": 1
-  },
-  {
-   "label": "coupon.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959462300,
-   "to_ms": 1797959462442,
-   "saved": null,
-   "spent": 0.142,
-   "count": 1
-  },
-  {
-   "label": "tax.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959462442,
-   "to_ms": 1797959462564,
-   "saved": null,
-   "spent": 0.122,
-   "count": 1
-  },
-  {
-   "label": "npm run build",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959463295,
-   "to_ms": 1797959463456,
-   "saved": null,
-   "spent": 0.161644571,
-   "count": 1
-  },
-  {
-   "label": "npm run test",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959463456,
-   "to_ms": 1797959463720,
-   "saved": null,
-   "spent": 0.263702189,
-   "count": 1
-  },
-  {
-   "label": "cart.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959463862,
-   "to_ms": 1797959464004,
-   "saved": null,
-   "spent": 0.142,
-   "count": 1
-  },
-  {
-   "label": "coupon.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959464004,
-   "to_ms": 1797959464146,
-   "saved": null,
-   "spent": 0.142,
-   "count": 1
-  },
-  {
-   "label": "tax.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959463720,
-   "to_ms": 1797959463862,
-   "saved": null,
-   "spent": 0.142,
-   "count": 1
-  },
-  {
-   "label": "npm run build",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959464845,
-   "to_ms": 1797959465007,
-   "saved": null,
-   "spent": 0.162429891,
-   "count": 1
-  },
-  {
-   "label": "npm run test",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959465007,
-   "to_ms": 1797959465271,
-   "saved": null,
-   "spent": 0.263710521,
-   "count": 1
-  },
-  {
-   "label": "npm run build",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959465644,
-   "to_ms": 1797959465806,
-   "saved": null,
-   "spent": 0.162028514,
-   "count": 1
-  },
-  {
-   "label": "npm run test",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959465806,
-   "to_ms": 1797959466073,
-   "saved": null,
-   "spent": 0.266993178,
-   "count": 1
-  },
-  {
-   "label": "cart.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959466215,
-   "to_ms": 1797959466337,
-   "saved": null,
-   "spent": 0.122,
-   "count": 1
-  },
-  {
-   "label": "coupon.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959466073,
-   "to_ms": 1797959466215,
-   "saved": null,
-   "spent": 0.142,
-   "count": 1
-  },
-  {
-   "label": "tax.test.js",
-   "round": "17:11 那一輪",
-   "plugin": "shadow",
-   "from_ms": 1797959466337,
-   "to_ms": 1797959466479,
-   "saved": null,
-   "spent": 0.142,
-   "count": 1
-  }
- ],
- "shadow": {
-  "checked": 4,
-  "right": 4
- },
+ "release": null,
  "round": {
-  "name": "17:11 那一輪",
   "kind": "test",
+  "name": 1797961026253,
   "reuse": false,
   "runs": [
    {
+    "can_reuse": false,
+    "label": "npm run typecheck",
+    "result": "沒過",
+    "reused": false,
+    "secs": 0.283684148
+   },
+   {
+    "can_reuse": false,
     "label": "npm run build",
-    "secs": 0.162028514,
+    "result": null,
     "reused": false,
-    "can_reuse": false,
-    "result": null
+    "secs": 0.22272622
    },
    {
+    "can_reuse": false,
     "label": "npm run test",
-    "secs": 0.266993178,
+    "result": null,
     "reused": false,
-    "can_reuse": false,
-    "result": null
-   },
-   {
-    "label": "coupon.test.js",
-    "secs": 0.142,
-    "reused": false,
-    "can_reuse": false,
-    "result": null
-   },
-   {
-    "label": "cart.test.js",
-    "secs": 0.122,
-    "reused": false,
-    "can_reuse": true,
-    "result": null
-   },
-   {
-    "label": "tax.test.js",
-    "secs": 0.142,
-    "reused": false,
-    "can_reuse": true,
-    "result": null
+    "secs": 1.87998113
    }
   ]
  },
- "hosts_round": {
-  "name": "17:11 那一輪",
-  "hosts": [
-   {
-    "name": "這台",
-    "runs": [
-     {
-      "end_ms": 1797959465806,
-      "secs": 0.162028514
-     },
-     {
-      "end_ms": 1797959466073,
-      "secs": 0.266993178
-     },
-     {
-      "end_ms": 1797959466215,
-      "secs": 0.142
-     },
-     {
-      "end_ms": 1797959466337,
-      "secs": 0.122
-     },
-     {
-      "end_ms": 1797959466479,
-      "secs": 0.142
-     }
-    ]
-   }
-  ]
- },
- "precheck": {
-  "rounds_seen": 4,
-  "ran": 5,
-  "waited_less": null,
-  "blocked": null,
-  "warned": 0,
-  "missed": 0,
-  "blocked_saved": null,
-  "missed_wasted": null,
+ "shadow": {
   "checked": 0,
-  "right": 0,
-  "stops": null,
-  "rounds": [],
-  "by_file": [],
-  "list": []
+  "right": 0
  },
- "now": [
-  {
-   "name": "平常檢查",
-   "host": "這台",
-   "state": "跑完",
-   "running": false,
-   "done": 5,
-   "total": 5,
-   "ok": 5,
-   "look": 0
-  }
- ],
- "grade": {
-  "round": "17:11 那一輪",
-  "items": [],
-  "total": 5,
-  "touched": null,
-  "ran_already": null,
-  "rest": null,
-  "always": null,
-  "must": null,
-  "not_here": null,
-  "idle": null,
-  "after": null,
-  "avg_hours": null,
-  "wrong": null,
-  "wrong_fixed": false,
-  "sooner": null,
-  "sample": null
+ "totals": {
+  "estimated": null,
+  "steady_rounds": null,
+  "unknown_rounds": 4
  },
- "release": null,
- "hosts": null,
- "learn": null
+ "unreachable": [],
+ "v": 1
 }
