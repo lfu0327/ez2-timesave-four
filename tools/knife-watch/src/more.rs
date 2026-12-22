@@ -8,7 +8,7 @@
 use crate::cut::{page_batch, Order};
 use crate::go::{first, subs, table, tail, valid};
 use crate::json::{parse, V};
-use crate::rules::{at_night, read_plan, Knife};
+use crate::rules::{at_night, read_plan, said, Knife};
 use crate::{read, R};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -20,6 +20,8 @@ pub struct Reds {
     pub cmd: BTreeMap<String, Vec<String>>,
     /// 每把刀要紅的那支測試
     test: BTreeMap<String, String>,
+    /// 咬到那次引擎印的測試全名(刀檔常只寫短名)
+    full: BTreeMap<String, BTreeSet<String>>,
     pub red: BTreeSet<Vec<String>>,
     /// 在頁面批裡算數的
     pub paged: BTreeSet<String>,
@@ -121,7 +123,16 @@ impl Reds {
             }
             for f in &out {
                 let t = fs::read(f).map_err(|e| format!("{}:{e}", f.display()))?;
-                for l in String::from_utf8_lossy(&t).lines() {
+                let t = String::from_utf8_lossy(&t);
+                for (st, k, names) in said(&t) {
+                    let last = |x: &str| x.rsplit("::").next().unwrap_or("").to_owned();
+                    let want = self.test.get(&k).map(|t| last(t));
+                    let mine = names.into_iter().filter(|n| Some(last(n)) == want);
+                    if st == "BIT" {
+                        self.full.entry(k).or_default().extend(mine);
+                    }
+                }
+                for l in t.lines() {
                     // 對照印的不對,要人看;頁面的該沒事卻紅了,就是那支測試自己會紅
                     let st = l.split_whitespace().next().unwrap_or("");
                     if name.contains("control-bites") && ["SURVIVED", "NOT-FALLEN"].contains(&st)
@@ -231,8 +242,9 @@ impl Reds {
     fn was_red(&self, k: &str) -> bool {
         let page = [vec!["page".to_owned()], after(PAGE)];
         let test = self.test.get(k).map_or("", String::as_str);
+        let full = self.full.get(k);
         self.cmd.get(k).is_some_and(|c| {
-            self.red.iter().any(|r| ran(r, c, test))
+            self.red.iter().any(|r| ran(r, c, test, full))
                 || page.contains(c) && page.iter().any(|p| self.red.contains(p))
         })
     }
@@ -258,16 +270,23 @@ fn target(c: &[String]) -> Option<(&str, Option<String>, &str)> {
     Some((p, exe, name))
 }
 /// 紅過的指令 `red` 有沒有跑到這把刀的測試。同一支測試有短名、全名、整個模組幾種寫法。
-fn ran(red: &[String], cmd: &[String], test: &str) -> bool {
+/// 引擎印過全名(咬到的都有)就照 cargo 的規矩對:名字裡有那幾個字。沒印過的,當作有。
+fn ran(red: &[String], cmd: &[String], test: &str, full: Option<&BTreeSet<String>>) -> bool {
     if red == cmd {
         return true;
     }
     let (Some((p, e, n)), Some((q, f, _))) = (target(red), target(cmd)) else {
         return false;
     };
-    p == q
-        && (e.is_none() || f.is_none() || e == f)
-        && (test.is_empty() || test.contains(n) || n.ends_with(test))
+    if p != q || !(e.is_none() || f.is_none() || e == f) {
+        return false;
+    }
+    if let Some(x) = full.filter(|x| !x.is_empty()) {
+        return x.iter().any(|x| x.contains(n));
+    }
+    // 只有兩個都寫全名、名字又不同,才確定不是
+    let last = n.rsplit("::").next().unwrap_or("");
+    !n.contains("::") || test.is_empty() || test.contains(last)
 }
 
 fn is_rest(d: &Path) -> R<bool> {
@@ -483,24 +502,38 @@ mod tests {
     #[test]
     fn one_test_has_a_short_name_a_full_name_and_a_module() {
         let c = |s: &str| -> Vec<String> { s.split(' ').map(str::to_owned).collect() };
-        let full = c("cargo test -p a --locked --lib m::tests::x");
-        for red in [
-            "cargo test -p a --locked --lib x",
-            "cargo test --locked -p a --lib m::",
-            "cargo test -p a --locked m::tests::x",
-            "cargo test -p a --locked",
-        ] {
-            assert!(ran(&c(red), &full, "m::tests::x"), "{red}");
-            assert!(ran(&full, &c(red), "x"), "{red}");
+        let lib = |s: &str| c(&format!("cargo test -p a --locked --lib {s}"));
+        let full = BTreeSet::from(["m::tests::sub::x".to_owned()]);
+        let all = [
+            "m::tests::sub::x",
+            "x",
+            "m::",
+            "m::tests::",
+            "m::tests::sub::",
+            "sub",
+            "tests",
+        ];
+        for red in all {
+            for cmd in all {
+                // 印過全名的,和還沒印過的
+                assert!(ran(&lib(red), &lib(cmd), "x", Some(&full)), "{red} {cmd}");
+                assert!(ran(&lib(red), &lib(cmd), "x", None), "{red} {cmd}");
+            }
         }
-        for red in [
-            "cargo test -p a --locked --lib y",
-            "cargo test -p b --locked --lib x",
-            "cargo test -p a --locked --test t x",
-            "page",
-        ] {
-            assert!(!ran(&c(red), &full, "m::tests::x"), "{red}");
+        for red in ["cargo test -p a --locked", "cargo test --locked -p a m::"] {
+            assert!(ran(&c(red), &lib("x"), "x", Some(&full)), "{red}");
         }
+        let full = |red: &[String]| ran(red, &lib("x"), "x", Some(&full));
+        for red in ["y", "m::tests::y", "n::", "m::tests::sub::xy"] {
+            assert!(!full(&lib(red)), "{red}");
+        }
+        for red in ["-p b --locked --lib x", "-p a --locked --test t x"] {
+            assert!(!full(&c(&format!("cargo test {red}"))), "{red}");
+        }
+        assert!(!full(&c("page")));
+        // 沒印過全名:不確定就當作有
+        let none = |red: &str| ran(&lib(red), &lib("x"), "x", None);
+        assert!(none("n::") && none("y") && !none("m::tests::y"));
     }
 
     #[test]
