@@ -1,6 +1,28 @@
-# 交接：GitHub 跑刀自動分組（12-23 01:17）
+# 交接：GitHub 跑刀自動分組（12-23 01:45）
 
 下一個 AI 只看這份就能接手。這條線原來是「草稿 PR」，舊事見 HANDOVER-草稿PR-1222.md。
+
+## 先看這裡：下一個 AI 怎麼接手
+**一句話總結：** 工具寫好、本機測過、程式已備份到 git；只差在 GitHub 上真的跑第一次，現在在等名額。
+
+1. 拿程式：`git fetch origin claude/wip-knife-groups-1223`，提交要是 `5188a7cae3f3f82b52055ad521ec17bb3cb41c1a`。
+2. 看名額（只讀）。01:43 是 40 格在跑、7 格排隊，滿的：
+   `for s in in_progress queued; do gh api "repos/ez2app/ez2-aib/actions/runs?status=$s&per_page=50" --jq '.workflow_runs[].id'; done | sort -u | while read i; do gh api "repos/ez2app/ez2-aib/actions/runs/$i/jobs?per_page=100" --jq '.jobs[]|select(.status!="completed")|.status'; done | sort | uniq -c`
+3. **沒有人排隊，而且在跑的不超過 10 格**，才開草稿 PR。開之前核 #1038 的 head 還是 `68167a1f2823292ea7acaaa8d7278bca0df49e15`；不是就先停，問協調席。估最早約 06:00。
+4. 開的標題、底、說明都在 PR-knife-groups-draft-body-1223.md（公開倉 handover/ 裡也有一份）。
+5. 第一輪只看三件事：有沒有 55 組、同時不超過 28、最後一格寫「該跑=15072」而且對得起來。
+6. 有 1 到 2 組超過 2 小時 38 分不算壞，離 300 分鐘上限還遠。有組寫「時間不夠」，就用 `knife-groups learn` 拿這輪的結果更新時間表。
+
+**不能做：** 不合併、不強推、不貼標籤、不轉待審、不取消或重跑別人的工作、不推 #1036 和 #1038 的分支。#1036 一推就會把還在跑的刀取消。
+
+**這條線全部的分支（01:43 核過，遠端都在）：**
+
+| 分支 | 提交 | 是什麼 |
+|---|---|---|
+| `claude/wip-knife-groups-1223` | `5188a7cae3f3f82b52055ad521ec17bb3cb41c1a` | 跑刀分組，沒開 PR |
+| `claude/project-thread-6dphrc` | `a3a081a7e9ada8fa4663320057b930bd46522abd` | 環境檢查，草稿 #1036，等席審和真 Mac |
+| `claude/project-thread-6dphrc-lease` | `54e869af70d8685e717f878fdc0fa0177ca3ca14` | 舊測試一行，27 已收，備用 |
+| `claude/project-thread-6dphrc-fips204` | `46a6d33f4ae764f67aa1b1807a2b5cf1fc9f0a49` | 升套件，跟 #1037 重複，等 Andy 說可以刪 |
 
 ## 要做到什麼
 Andy 12-23 00:32：「目前aib 在mac 自已在 git跑刀時，會一直撞最高上限，所以一定要分組跑」。00:40：「告訴所有ai，原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
@@ -10,7 +32,7 @@ Andy 12-23 00:32：「目前aib 在mac 自已在 git跑刀時，會一直撞最�
 ## 現在在哪
 - 倉 `ez2app/ez2-aib`，分支 `claude/wip-knife-groups-1223`，提交 `5188a7cae3f3f82b52055ad521ec17bb3cb41c1a`，底是 27 最後提交 `68167a1f2823292ea7acaaa8d7278bca0df49e15`。
 - 這是備份分支，**沒有開 PR**。推完查過：0 個工作被啟動。
-- **還沒在 GitHub 上真的跑過。** 要等 #1038 的整套測試和 Windows 格跑完，由協調席通知才開草稿 PR。永不合併。
+- **還沒在 GitHub 上真的跑過。** 等名額空出來才開草稿 PR，條件在最上面。永不合併。
 
 ## 做了什麼
 只動 6 個檔，刀引擎 `crates/aib-knife`、產品、原有測試和刀檔都沒動：
@@ -56,7 +78,12 @@ cargo build --locked -p aib-knife   # 把 aib-knife、aib-xtask 複製到倉外�
 - 刀改完會「沒用到的變數」就編不過，變成沒倒。替換的那行要讓變數還有人用。
 - 一定要加 `RUSTFLAGS="-D warnings"`，不然咬到的刀在 GitHub 上可能編不過。
 - 切刀檔以後，刀的編號會變、行號不會。所以對帳用行號。
+- 看 GitHub 的刀格紅了，先分三種：沒咬、跑不成、沒跑到。#1036 第 2 格 12-23 01:34 紅，793 把其實全咬到，紅的是 3 把跑不成和 1 支滿 30 分鐘被停。
+- 改總數或名單後，用 `git merge-tree --write-tree` 比兩種底合併出來的樹，一樣就代表刀數一樣，不用真的跑。
 - `jobs` 清單裡也有 macOS 的格子，只能認 `(Linux, `。
+
+## 第一輪預計會紅的
+- 原本就有的 14 把刀，檔案路徑寫成 `../`（`knives-r40-chat-b58db.sh` 5 把、`knives-r40-shell-39ac5.sh` 9 把），`aib-knife` 不收，會記「跑不成」，最多讓 6 組變紅。不是分組壞掉。修法已有，在內部資料夾，還沒套，要改刀檔。
 
 ## 沒驗證的
 - GitHub 上的整個流程，包括 55 格同時排、結果檔上傳下載。
@@ -65,7 +92,8 @@ cargo build --locked -p aib-knife   # 把 aib-knife、aib-xtask 複製到倉外�
 - 真的 Windows、Mac 上執行。
 
 ## 在等誰
-- 協調席通知可以推正式分支、開草稿 PR（它等帳號登入接力說 #1038 跑完）。
+- GitHub 名額：沒人排隊、空出 30 格以上就開草稿 PR（協調席 12-23 01:26 定）。
+- Andy：#1036 的席審和真 Mac 測試，沒有急。
 
 ## 下一步的第一個指令
-`gh api "repos/ez2app/ez2-aib/actions/runs?branch=claude/wip-knife-groups-1223" --jq .total_count`，應該是 0。收到通知後開草稿 PR，底用 #1038 同一個，然後看第一輪每組的 `KNIVES-GROUP` 那行。
+`gh api "repos/ez2app/ez2-aib/actions/runs?branch=claude/wip-knife-groups-1223" --jq .total_count`，應該是 0。名額夠了就照 handover/PR-knife-groups-draft-body-1223.md 開草稿 PR（底用 `claude/relay-auto-continue-1222`，查過刀數一樣是 15,072），再看第一輪每組的 `KNIVES-GROUP` 那行。第一次只看有沒有照組啟動、總數對不對，不取消任何人的工作。
