@@ -15608,7 +15608,7 @@ index 00000000..eed0414a
 +    Ok(c.fixed >= w.fixed && c.told < w.told)
 +}
 diff --git a/crates/aib-timesave/knives/knives-01-base.sh b/crates/aib-timesave/knives/knives-01-base.sh
-index a3108bfc..48738e1a 100644
+index a3108bfc..c556b5c2 100644
 --- a/crates/aib-timesave/knives/knives-01-base.sh
 +++ b/crates/aib-timesave/knives/knives-01-base.sh
 @@ -6,6 +6,10 @@
@@ -15747,7 +15747,7 @@ index a3108bfc..48738e1a 100644
     the_end_of_what_it_said_speaks_of_what_went_wrong
  # TB222 what the test says itself is not said
  ru 'return own.clone().into_iter().chain(all).take(2).collect();' \
-@@ -688,10 +718,1352 @@ sa '        if own == "● Console" || starts(' \
+@@ -688,10 +718,1380 @@ sa '        if own == "● Console" || starts(' \
     '        if own.is_empty() && starts(' \
     what_a_test_wrote_while_it_ran_is_no_reason
  # TB227 a file of go is looked for at the top only
@@ -16871,7 +16871,7 @@ index a3108bfc..48738e1a 100644
 +   'for way in ways(&is.path).take(1) {' \
 +   one_file_is_found_however_it_is_written
 +# TB506 what only ends otherwise is taken for one of them
-+jo 'rest.starts_with(begin) && ends(&below.path)' \
++jo 'rest.starts_with(begin) && up().any(ends)' \
 +   'rest.starts_with(begin) && !end.is_empty()' \
 +   one_file_is_found_however_it_is_written
 +# TB507 big and small letters are two files
@@ -16923,8 +16923,8 @@ index a3108bfc..48738e1a 100644
 +   'w.blobs.keys().chain(w.open.iter().take(0)).collect();' \
 +   what_is_going_on_is_asked_of_git_in_every_work_folder
 +# TB519 what came to the main line as one commit is work for ever
-+go '(c.blobs.contains(is) || as_one.contains(p))' \
-+   '(c.blobs.contains(is) && p.is_empty() || as_one.contains(p) && p.is_empty())' \
++go 'is.is_some_and(|is| c.blobs.contains(is)) || as_one.contains(p)' \
++   'is.is_some_and(|is| c.blobs.contains(is) && p.is_empty())' \
 +   what_is_going_on_is_asked_of_git_in_every_work_folder
 +# TB520 a folder that could not be looked at is not told
 +go 'Err(why) => g.unseen.push((name, why)),' \
@@ -16935,8 +16935,8 @@ index a3108bfc..48738e1a 100644
 +   'now_ms.saturating_sub(last) > OLD_MS * 100' \
 +   what_is_going_on_is_asked_of_git_in_every_work_folder
 +# TB522 a piece of the list that has begun is in its own way
-+jo 'None => j.name.to_lowercase() == n.to_lowercase(),' \
-+   'None => j.name.is_empty() && n.is_empty(),' \
++jo '(None, Some(n)) => j.name.to_lowercase() == n.to_lowercase(),' \
++   '(None, Some(n)) => j.name.is_empty() && n.is_empty(),' \
 +   a_piece_of_the_list_that_has_begun_is_the_same_piece
 +# TB523 what git says of it is lost
 +jo 'w.extend(more.iter().cloned());' \
@@ -16950,14 +16950,14 @@ index a3108bfc..48738e1a 100644
 +go '.extend(first.and_then(' \
 +   '.extend(first.filter(|_| false).and_then(' \
 +   a_main_line_of_another_name_or_ahead_of_the_shared_one_is_one_too
-+# TB526 one that has the other's work in it is in its way
-+go 'none(0, self.a) || none(1, self.b)' \
-+   'none(0, self.a) && none(1, self.b)' \
++# TB526 what began long ago is not known, and who comes after it is in its way
++go 'let some = works.iter().filter(|w| old || !w.old);' \
++   'let some = works.iter().filter(|w| old && !w.old);' \
 +   one_that_has_the_others_work_in_it_is_not_in_its_way
-+# TB527 and out of it though the first went on
-+go 'w.open.is_empty() && self.only.as_ref()' \
-+   'self.only.as_ref()' \
-+   one_that_has_the_others_work_in_it_is_not_in_its_way
++# TB527 a folder that was gone before they parted is a clash
++go '!since || is(below) ||' \
++   'is(below) ||' \
++   what_is_put_into_a_folder_that_has_another_name_by_now_is_found
 +# TB528 the same change in both is a clash
 +go 'will == [false; 2] && self.a.alike(' \
 +   'will == [true; 2] && self.a.alike(' \
@@ -17027,8 +17027,8 @@ index a3108bfc..48738e1a 100644
 +   'let held: HashSet<&str> = left.take(0).flat_map(' \
 +   what_is_put_into_a_folder_that_has_another_name_by_now_is_found
 +# TB545 what the main line changed too is not told
-+go '.filter(|f| came.contains_key(f.as_str()))' \
-+   '.filter(|f| came.contains_key(f.as_str()) && f.is_empty())' \
++go '(w.open.contains(**f) || !same.contains(*f))' \
++   '(w.open.contains(**f) && !same.contains(*f))' \
 +   what_the_main_line_changed_too_and_what_lies_open_in_its_own_folder_is_known
 +# TB546 a work folder in the project is a change of it
 +go "p.ends_with('/') && theirs(p)" \
@@ -17047,8 +17047,8 @@ index a3108bfc..48738e1a 100644
 +   'if slip.is_some_and(|s| s != lfs_slip(&bytes)) {' \
 +   what_git_lfs_keeps_is_not_changed_because_it_does_not_run
 +# TB550 a short list may grow without end
-+jo 'if all.len() + some.len() > EACH + 1 {' \
-+   'if all.len() + some.len() > EACH * 9999 {' \
++jo 'if some.is_empty() || all.len() + some.len() > EACH + 1 {' \
++   'if some.is_empty() || all.len() + some.len() > EACH * 9999 {' \
 +   a_short_list_that_would_grow_without_end_is_refused
 +# TB551 two names in one are a file nobody will ever find
 +jo '[", ", "://", " - "].iter().any(|x| s.contains(x))' \
@@ -17075,20 +17075,20 @@ index a3108bfc..48738e1a 100644
 +   'past.all.contains_key(&w.head)' \
 +   one_that_has_the_others_work_in_it_is_not_in_its_way
 +# TB557 a branch brought in as one commit after others is work for ever
-+go '|| as_one.contains(p)) && !back(c))' \
-+   '|| as_one.contains(p) && p.is_empty()) && !back(c))' \
++go 'is.is_some_and(|is| c.blobs.contains(is)) || as_one.contains(p)' \
++   'is.is_some_and(|is| c.blobs.contains(is))' \
 +   what_was_brought_in_as_one_commit_after_others_is_no_work_until_it_is_taken_back
 +# TB558 what was taken back on the main line is taken for having come there
-+go '|| as_one.contains(p)) && !back(c))' \
-+   '|| as_one.contains(p)) && (p.is_empty() || !back(c) || true))' \
++go 'before.get(p).is_some_and(|was| c.now.contains(was));' \
++   'before.get(p).is_some_and(|was| c.now.contains(was) && p.is_empty());' \
 +   what_was_brought_in_as_one_commit_after_others_is_no_work_until_it_is_taken_back
 +# TB559 a list of 64 names each, many times
 +jo 'if places.sum::<usize>() > MOST_PLACES {' \
 +   'if places.sum::<usize>() > MOST_PLACES * 99 {' \
 +   a_short_list_that_would_grow_without_end_is_refused
 +# TB560 what git says of a piece of the list is lost for how it came to be
-+jo 'all[n].now.clone_from(&g.now);' \
-+   'all[n].now = None;' \
++jo 'one.now.clone_from(&g.now);' \
++   'one.now = None;' \
 +   a_piece_of_the_list_that_is_built_on_another_is_not_in_its_way
 +# TB561 what is planned and what is there already are the same work
 +jo 'apart.no_matter(p, will, &mut bytes)' \
@@ -17102,6 +17102,34 @@ index a3108bfc..48738e1a 100644
 +jo 'if folders.iter().any(tries) ||' \
 +   'if folders.is_empty() && folders.iter().any(tries) ||' \
 +   what_belongs_together_is_one_thing_in_however_many_files
++# TB564 what is in a folder that a sign stands before is not seen
++jo 'ways(&below.path).take_while(|w| w.len() > above.path.len());' \
++   'ways(&below.path).take(1);' \
++   one_file_is_found_however_it_is_written
++# TB565 of two that may be it one is lost
++jo '.find(|j| j.now.is_none() && is(j));' \
++   '.find(|j| is(j));' \
++   a_piece_of_the_list_that_has_begun_is_the_same_piece
++# TB566 one name inside another is taken for a file nobody will ever find
++jo "if some.contains('{') {" \
++   "if some.contains('\\n') {" \
++   a_list_with_a_slip_in_it_is_no_list
++# TB567 a branch that goes on is not held against what came there of it
++go '.filter(|_| going_on)' \
++   '.filter(|p| going_on && !done.contains(*p))' \
++   what_is_going_on_is_asked_of_git_in_every_work_folder
++# TB568 what a branch takes over from the main line just now is its own
++go 'new.retain(|o| !brought(o));' \
++   'let _ = brought;' \
++   what_a_branch_takes_over_from_the_main_line_just_now_is_not_its_own
++# TB569 a file with another name here that is gone there is over
++go 'came_there(p) && names.get(p).is_none_or(|to| came_there(to));' \
++   'came_there(p) && names.get(p).is_none_or(|to| !to.is_empty());' \
++   a_file_with_another_name_here_that_the_main_line_took_out_is_still_work
++# TB570 what the main line has as well is said to be behind it
++go '.filter(|(p, is)|' \
++   '.filter(|(p, _)| p.is_empty()).filter(|(p, is)|' \
++   what_the_main_line_changed_too_and_what_lies_open_in_its_own_folder_is_known
 diff --git a/crates/aib-timesave/knives/knives-02-page.sh b/crates/aib-timesave/knives/knives-02-page.sh
 new file mode 100644
 index 00000000..84bc6e39
@@ -19084,7 +19112,7 @@ index 00000000..59933c72
 +    }
 +}
 diff --git a/crates/aib-timesave/src/bin/aib-timesave.rs b/crates/aib-timesave/src/bin/aib-timesave.rs
-index f074565e..e1ce7043 100644
+index f074565e..beecf83a 100644
 --- a/crates/aib-timesave/src/bin/aib-timesave.rs
 +++ b/crates/aib-timesave/src/bin/aib-timesave.rs
 @@ -5,43 +5,74 @@
@@ -19766,7 +19794,7 @@ index f074565e..e1ce7043 100644
  fn cmd_show(a: &Args) -> Result<u8, String> {
      let root = root(a)?;
      let l = lang(a);
-@@ -980,6 +1381,303 @@ fn cmd_show(a: &Args) -> Result<u8, String> {
+@@ -980,6 +1381,302 @@ fn cmd_show(a: &Args) -> Result<u8, String> {
      Ok(0)
  }
  
@@ -19858,7 +19886,6 @@ index f074565e..e1ce7043 100644
 +    let old = |n: usize| is(n, |w| w.old);
 +    // two that have both begun are no matter of a list, and two that nobody goes on with of nobody
 +    pairs.retain(|p| (planned == 0 || p.a < planned) && !(old(p.a) && old(p.b)));
-+    jobs::unless_on_top(&all, &going.past, &mut pairs);
 +    let (with_old, pairs): (Vec<_>, Vec<_>) = pairs.into_iter().partition(|p| old(p.a) || old(p.b));
 +    let turns = jobs::turns(planned, &pairs);
 +    let name = |n: usize| clean(&all[n].name);
@@ -22972,10 +22999,10 @@ index 878be797..619ab547 100644
  }
 diff --git a/crates/aib-timesave/src/going.rs b/crates/aib-timesave/src/going.rs
 new file mode 100644
-index 00000000..0790edb4
+index 00000000..cb730b1b
 --- /dev/null
 +++ b/crates/aib-timesave/src/going.rs
-@@ -0,0 +1,1041 @@
+@@ -0,0 +1,1222 @@
 +//! What is going on in the project's work folders, as git tells it: for each, what it has that the
 +//! main line has not. It only reads; git starts nothing for it ([`crate::round::git`]).
 +
@@ -23016,6 +23043,8 @@ index 00000000..0790edb4
 +    open: BTreeSet<String>,
 +    /// Files that are gone and may be there under another name.
 +    moved: BTreeSet<String>,
++    /// Folders that have no file any more, or another name.
++    lost: BTreeSet<String>,
 +    head: String,
 +}
 +
@@ -23059,6 +23088,11 @@ index 00000000..0790edb4
 +        }
 +    }
 +
++    /// Has it no folder `p` any more? `p` in small letters.
++    pub(crate) fn lost(&self, p: &str) -> bool {
++        self.lost.iter().any(|l| l.to_lowercase() == p)
++    }
++
 +    fn has(&self, p: &str) -> bool {
 +        self.open.contains(p) || self.blobs.contains_key(p)
 +    }
@@ -23092,16 +23126,20 @@ index 00000000..0790edb4
 +
 +impl Past {
 +    /// Empty when git does not say, or there is too much of it: then nothing is taken out.
-+    fn read(root: &Path, heads: &BTreeSet<&str>) -> Past {
-+        let heads: Vec<&str> = heads.iter().copied().collect();
-+        let read = || {
-+            let first = [&["merge-base", "--octopus"], &heads[..]].concat();
++    fn read(root: &Path, works: &[&Work]) -> Past {
++        let heads = |old: bool| {
++            let some = works.iter().filter(|w| old || !w.old);
++            let some: BTreeSet<&str> = some.map(|w| w.head.as_str()).collect();
++            some.into_iter().collect::<Vec<_>>()
++        };
++        let read = |heads: &[&str]| {
++            let first = [&["merge-base", "--octopus"], heads].concat();
 +            let first = String::from_utf8(git(root, &first)?).ok()?;
 +            let not = format!("^{}", first.trim());
 +            // `-c`: of one that brings two together, what is in neither of them so
 +            let args = ["log", "--raw", "-z", "-c", "--no-abbrev", "--no-renames"];
 +            let more = ["--no-ext-diff", "--format=%x01%H %P", "-n", COMMITS_OF_ALL];
-+            let text = git(root, &[&args[..], &more, &heads, &[&not, "--"]].concat())?;
++            let text = git(root, &[&args[..], &more, heads, &[&not, "--"]].concat())?;
 +            let text = String::from_utf8_lossy(&text).into_owned();
 +            let mut past = Past {
 +                first: first.trim().to_owned(),
@@ -23121,7 +23159,10 @@ index 00000000..0790edb4
 +            let whole = past.all.len().to_string() != COMMITS_OF_ALL;
 +            whole.then_some(past)
 +        };
-+        (!heads.is_empty()).then(read).flatten().unwrap_or_default()
++        let read = |heads: Vec<&str>| (!heads.is_empty()).then(|| read(&heads)).flatten();
++        // one that nobody goes on with may have begun so long ago that it is too much
++        let all = read(heads(true)).or_else(|| read(heads(false)));
++        all.unwrap_or_default()
 +    }
 +
 +    fn before(&self, head: &str) -> HashSet<&str> {
@@ -23175,12 +23216,24 @@ index 00000000..0790edb4
 +        !(one(0, self.a) && one(1, self.b)) || will == [false; 2] && self.a.alike(self.b, p, bytes)
 +    }
 +
-+    /// One has all of the other's work in it: git puts them together by itself.
-+    pub fn on_top(&self) -> bool {
-+        let none = |n: usize, w: &Work| {
-+            w.open.is_empty() && self.only.as_ref().is_some_and(|o| o[n].is_empty())
++    /// The one that is on the left (or the right) has no folder `p` any more, and the other changes
++    /// `below` in it. It is no matter when that one had lost it before they parted, or the other did
++    /// nothing there since.
++    pub fn no_matter_there(&self, left: bool, p: &str, below: &str) -> bool {
++        let (n, w, m, other) = match left {
++            true => (0, self.a, 1, self.b),
++            false => (1, self.b, 0, self.a),
 +        };
-+        none(0, self.a) || none(1, self.b)
++        let is = |of: &str| of.to_lowercase() == p.to_lowercase();
++        if !w.lost(&p.to_lowercase()) {
++            return false;
++        }
++        let Some(only) = &self.only else {
++            return false;
++        };
++        let inside = |f: &str| ways(f).skip(1).any(is);
++        let since = w.open.iter().any(|f| inside(f)) || only[n].iter().any(|f| inside(f));
++        !since || is(below) || !other.open.contains(below) && !only[m].contains(below)
 +    }
 +}
 +
@@ -23256,9 +23309,8 @@ index 00000000..0790edb4
 +    }
 +    g.line = lines.into_iter().map(|(n, _)| n).collect();
 +    g.line.dedup();
-+    let works = g.jobs.iter().filter_map(|j| j.now.as_ref());
-+    let heads = works.filter(|w| !w.old).map(|w| w.head.as_str()).collect();
-+    g.past = Past::read(root, &heads);
++    let works: Vec<&Work> = g.jobs.iter().filter_map(|j| j.now.as_ref()).collect();
++    g.past = Past::read(root, &works);
 +    Some(g)
 +}
 +
@@ -23447,6 +23499,27 @@ index 00000000..0790edb4
 +    all
 +}
 +
++/// The main line is being brought into this branch, and that is no commit yet: the files that are
++/// not as there. None: it is not, or git does not say.
++fn brought_in(dir: &Path, tips: &[&str]) -> Option<BTreeSet<String>> {
++    let is = commit(dir, "MERGE_HEAD")?;
++    let on = |tip: &&&str| git(dir, &["merge-base", "--is-ancestor", &is, tip]).is_some();
++    tips.iter().find(on)?;
++    // it looks at git's list alone, and writes nothing
++    let args = [
++        "diff-index",
++        "--cached",
++        "--raw",
++        "-z",
++        "--no-abbrev",
++        "--no-renames",
++        &is,
++        "--",
++    ];
++    let all = changes(&git(dir, &args)?);
++    Some(all.into_iter().map(|c| c.path).collect())
++}
++
 +/// What is changed in this folder since it left the main line and did not come there meanwhile (it
 +/// may have, as one new commit), committed or not; and whether some new files were passed over.
 +/// None: git does not say.
@@ -23485,7 +23558,7 @@ index 00000000..0790edb4
 +        ];
 +        git(dir, &args).map(|o| changes(&o))
 +    };
-+    let mut before = BTreeMap::new();
++    let (mut before, mut names) = (BTreeMap::new(), BTreeMap::new());
 +    let all = since(&w.head)?;
 +    let more = if now == w.head {
 +        Vec::new()
@@ -23501,6 +23574,7 @@ index 00000000..0790edb4
 +            None => put(c.path, c.was, c.is),
 +            Some(to) => {
 +                w.moved.insert(c.path.clone());
++                names.insert(c.path.clone(), to.clone());
 +                put(c.path, c.was, None);
 +                put(to, None, c.is);
 +            }
@@ -23519,6 +23593,10 @@ index 00000000..0790edb4
 +    let litter = |p: &str| LITTER.contains(&name(p).as_str());
 +    let none = |p: &str| litter(p) || p.ends_with('/') && theirs(p);
 +    new.retain(|o| !untracked(o) || !many && !none(&o.path));
++    let brought = brought_in(dir, tips);
++    let brought =
++        |o: &Open| o.code.ends_with(' ') && brought.as_ref().is_some_and(|b| !b.contains(&o.path));
++    new.retain(|o| !brought(o));
 +    let end = |p: &str| name(p).rsplit_once('.').map(|(_, e)| e.to_owned());
 +    let fresh = new.iter().filter(|o| untracked(o) || o.code.contains('A'));
 +    let fresh: BTreeSet<_> = fresh.map(|o| end(&o.path)).collect();
@@ -23544,20 +23622,37 @@ index 00000000..0790edb4
 +        1..=BY_NAME => came_as_one(dir, &from, tips, &both),
 +        _ => BTreeSet::new(),
 +    };
-+    let there = |p: &String, is: &Option<String>| {
++    let came_there = |p: &str| {
 +        // taken back there since: it is work again
 +        let back = |c: &Came| before.get(p).is_some_and(|was| c.now.contains(was));
-+        came.get(p)
-+            .is_some_and(|c| (c.blobs.contains(is) || as_one.contains(p)) && !back(c))
++        let is = w.blobs.get(p);
++        came.get(p).is_some_and(|c| {
++            (is.is_some_and(|is| c.blobs.contains(is)) || as_one.contains(p)) && !back(c)
++        })
 +    };
-+    let open = &w.open;
-+    w.blobs.retain(|p, is| !open.contains(p) && !there(p, is));
-+    let files: BTreeSet<&String> = w.blobs.keys().chain(&w.open).collect();
++    // with another name it is there when that one is
++    let there = |p: &String| came_there(p) && names.get(p).is_none_or(|to| came_there(to));
++    let done: BTreeSet<String> = w.blobs.keys().filter(|p| there(p)).cloned().collect();
++    let going_on = !w.open.is_empty() || done.len() < w.blobs.len();
++    // of a branch that goes on it all counts: to git what came there is the main line's own, too
++    let now = |p: &str| came.get(p).map(|c| &c.now);
++    let same: BTreeSet<&String> = w
++        .blobs
++        .iter()
++        .filter(|(p, is)| {
++            done.contains(*p) && now(p).is_some_and(|n| n.len() == 1 && n.contains(*is))
++        })
++        .map(|(p, _)| p)
++        .collect();
++    let files: BTreeSet<&String> = w.blobs.keys().filter(|_| going_on).chain(&w.open).collect();
 +    w.behind = files
 +        .iter()
-+        .filter(|f| came.contains_key(f.as_str()))
++        .filter(|f| came.contains_key(f.as_str()) && (w.open.contains(**f) || !same.contains(*f)))
 +        .map(|f| (*f).clone())
 +        .collect();
++    let open = &w.open;
++    w.blobs.retain(|p, _| going_on && !open.contains(p));
++    let files: BTreeSet<&String> = w.blobs.keys().chain(&w.open).collect();
 +    // not `log`: that looks at signatures, with a program the project names
 +    let last = ["rev-list", "--timestamp", "-1", "HEAD"];
 +    let last: i64 = text(git(dir, &last)?)?.split(' ').next()?.parse().ok()?;
@@ -23577,13 +23672,18 @@ index 00000000..0790edb4
 +    let mut all: BTreeSet<Place> = files.iter().map(|f| Place::whole(f)).collect();
 +    let lost = w.blobs.iter().filter(|(_, is)| is.is_none());
 +    let lost: Vec<&String> = lost.map(|(p, _)| p).chain(&gone).collect();
-+    all.extend(lost_folders(dir, &lost).iter().map(|f| Place::whole(f)));
++    let new = w.open.iter().filter(|f| !gone.contains(f));
++    let new: Vec<&str> = new.map(String::as_str).collect();
++    let lost = lost_folders(dir, &lost, &new);
++    all.extend(lost.iter().map(|f| Place::whole(f)));
++    w.lost = lost;
 +    Some((all, w, cut || many))
 +}
 +
 +/// Folders that have no file any more, or another name now: what others put in them goes astray.
-+/// git is asked, and not the disk: there a folder may only not be laid out (a sparse checkout).
-+fn lost_folders(dir: &Path, gone: &[&String]) -> BTreeSet<String> {
++/// git is asked, and not the disk: there a folder may only not be laid out (a sparse checkout), or
++/// hold what git passes over. `new`: files that git does not know yet.
++fn lost_folders(dir: &Path, gone: &[&String], new: &[&str]) -> BTreeSet<String> {
 +    let up = gone.iter().flat_map(|f| ways(f).skip(1));
 +    let up: BTreeSet<&str> = up.filter(|w| !w.is_empty()).take(BY_NAME).collect();
 +    if up.is_empty() {
@@ -23598,16 +23698,16 @@ index 00000000..0790edb4
 +    // what is only gone from the disk is still in git's list
 +    let gone: HashSet<&str> = gone.iter().map(|g| g.as_str()).collect();
 +    let left = left.split('\0').filter(|f| !gone.contains(f));
++    let left = left.chain(new.iter().copied());
 +    let held: HashSet<&str> = left.flat_map(|f| ways(f).skip(1)).collect();
 +    let none = up.iter().filter(|w| !held.contains(*w));
-+    let none = none.filter(|w| !dir.join(w).is_dir());
 +    none.map(|w| (*w).to_owned()).collect()
 +}
 +
 +#[cfg(test)]
 +pub(crate) mod tests {
 +    use super::*;
-+    use crate::jobs::{pairs, unless_on_top, Pair};
++    use crate::jobs::{pairs, Pair};
 +
 +    fn git_in(dir: &Path, args: &[&str]) {
 +        let mut c = std::process::Command::new("git");
@@ -23666,13 +23766,22 @@ index 00000000..0790edb4
 +                let why: Vec<&str> = p.why.iter().map(|w| w.word().1).collect();
 +                format!("{}+{}: {}", name(p.a), name(p.b), why.join(" "))
 +            };
-+            let mut all = pairs(&g.jobs, &self.top(), &g.past);
-+            unless_on_top(&g.jobs, &g.past, &mut all);
-+            all.iter().map(one).collect()
++            pairs(&g.jobs, &self.top(), &g.past)
++                .iter()
++                .map(one)
++                .collect()
 +        }
 +    }
 +    fn put(dir: &Path, name: &str, text: &str) {
 +        std::fs::write(dir.join(name), text).unwrap();
++    }
++    /// The same, as if it had been then.
++    fn save_at(dir: &Path, then: &str) {
++        git_in(dir, &["add", "-A"]);
++        let mut c = std::process::Command::new("git");
++        let c = c.current_dir(dir).env("GIT_COMMITTER_DATE", then);
++        let c = c.args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"]);
++        assert!(c.args(["commit", "-qm", "x"]).status().unwrap().success());
 +    }
 +    pub(crate) fn save(dir: &Path) {
 +        git_in(dir, &["add", "-A"]);
@@ -23698,6 +23807,8 @@ index 00000000..0790edb4
 +        put(&c, "two", "c\n");
 +        save(&c);
 +        put(&top, "two", "c\n");
++        // (with something else in it, or it would be the very same commit)
++        put(&top, "main", "main\n");
 +        save(&top);
 +        put(&top, "two", "c\nand more\n");
 +        save(&top);
@@ -23714,6 +23825,10 @@ index 00000000..0790edb4
 +            .collect();
 +        let s = |all: &[&str]| all.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
 +        assert_eq!(is, [("a", s(&["one"])), ("b", s(&["new", "one"]))]);
++        // but when it goes on, git holds that against the main line, too
++        put(&c, "src/a", "c\n");
++        assert_eq!(f.going().jobs[2].now.as_ref().unwrap().behind, ["two"]);
++        git_in(&c, &["checkout", "-q", "src/a"]);
 +        assert_eq!(
 +            g.unseen,
 +            [("gone".into(), "unseen-gone")],
@@ -23788,6 +23903,11 @@ index 00000000..0790edb4
 +        save(&b);
 +        assert_eq!(f.names(), ["a", "b"], "reason: taken_for_the_line");
 +        assert_eq!(f.pairs(), ["a+b: one"]);
++        // also when that line changed it once more
++        put(&next, "one", "1\nonce more\n3\n4\n5\n");
++        save(&next);
++        git_in(&next, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
++        assert!(f.names().contains(&"a".into()), "reason: taken_for_come");
 +    }
 +
 +    #[test]
@@ -23851,6 +23971,16 @@ index 00000000..0790edb4
 +        save(&a);
 +        save(&b);
 +        assert_eq!(f.pairs(), ["a+b: one "], "reason: both_did");
++        // also when nobody went on with the first one for a month
++        let f = Folders::new("main");
++        let a = f.folder(&f.top(), "a");
++        put(&a, "one", "a\n");
++        save_at(&a, "2001-01-01T00:00:00Z");
++        let b = f.folder(&a, "b");
++        put(&b, "one", "a\nb\n");
++        save(&b);
++        assert!(f.going().jobs[0].now.as_ref().unwrap().old);
++        assert_eq!(f.pairs(), NONE, "reason: long_ago");
 +        // one that begins just where the other is
 +        let c = f.folder(&b, "c");
 +        put(&c, "src/a", "c\n");
@@ -23919,6 +24049,23 @@ index 00000000..0790edb4
 +        save(&a);
 +        put(&b, "src/new", "b\n");
 +        assert_eq!(f.pairs(), ["a+b: src/new"]);
++        // though the folder is still there, with what git passes over
++        std::fs::create_dir_all(a.join("src")).unwrap();
++        put(&a, "src/built", "");
++        assert_eq!(f.pairs(), ["a+b: src/new"], "reason: still_on_the_disk");
++        // two that both begin after it, or who comes after it, have nothing of that in common
++        let (c, d) = (f.folder(&a, "c"), f.folder(&a, "d"));
++        put(&c, "two", "c\n");
++        put(&d, "lib/a", "d\n");
++        let of = |all: Vec<String>| {
++            all.into_iter()
++                .filter(|p| !p.contains('b'))
++                .collect::<Vec<_>>()
++        };
++        assert_eq!(of(f.pairs()), NONE, "reason: before_they_parted");
++        std::fs::create_dir_all(c.join("src")).unwrap();
++        put(&c, "src/a", "c\n");
++        assert_eq!(of(f.pairs()), NONE, "reason: before_they_parted");
 +        // one that is only not laid out here is not gone
 +        let f = Folders::new("main");
 +        let (a, b) = f.two();
@@ -23973,6 +24120,15 @@ index 00000000..0790edb4
 +        let open: Vec<&String> = of(0).open.iter().collect();
 +        assert_eq!(open, ["src/a"], "reason: another_folder");
 +        assert_eq!(of(1).behind, ["one"], "reason: not_told");
++        // what came there as it is here is not behind
++        put(&top, "two", "a\n");
++        git_in(&top, &["add", "two"]);
++        git_in(&top, &["commit", "-qm", "two"]);
++        assert_eq!(
++            f.going().jobs[1].now.as_ref().unwrap().behind,
++            ["one"],
++            "reason: just_the_same"
++        );
 +    }
 +
 +    #[test]
@@ -23997,6 +24153,58 @@ index 00000000..0790edb4
 +        // it stands at the first of them, and the second is still to come
 +        assert_eq!(f.names(), ["b", "a"]);
 +        assert_eq!(f.pairs(), ["b+a: two"], "reason: hidden_meanwhile");
++    }
++
++    #[test]
++    fn what_a_branch_takes_over_from_the_main_line_just_now_is_not_its_own() {
++        let f = Folders::new("main");
++        let top = f.top();
++        let (a, b) = f.two();
++        put(&a, "one", "a\n");
++        save(&a);
++        put(&top, "two", "main\n");
++        save(&top);
++        put(&b, "two", "b\n");
++        git_in(
++            &a,
++            &[
++                "-c",
++                "user.name=t",
++                "-c",
++                "user.email=t@example.invalid",
++                "merge",
++                "-q",
++                "--no-commit",
++                "--no-ff",
++                "main",
++            ],
++        );
++        assert_eq!(f.pairs(), NONE, "reason: taken_for_its_own");
++        // one that it changes more is
++        put(&a, "two", "main\na\n");
++        assert_eq!(f.pairs(), ["a+b: two"]);
++    }
++
++    #[test]
++    fn a_file_with_another_name_here_that_the_main_line_took_out_is_still_work() {
++        let f = Folders::new("main");
++        let top = f.top();
++        let (a, _) = f.two();
++        git_in(&a, &["mv", "one", "other"]);
++        save(&a);
++        git_in(&top, &["rm", "-q", "one"]);
++        save(&top);
++        let g = f.going();
++        assert_eq!(
++            g.jobs[0].now.as_ref().unwrap().behind,
++            ["one"],
++            "reason: not_told"
++        );
++        // it came there with that name, and something else: then it is over
++        git_in(&top, &["checkout", "-q", "a", "--", "other"]);
++        put(&top, "two", "main\n");
++        save(&top);
++        assert_eq!(f.names(), NONE, "reason: for_ever");
 +    }
 +
 +    #[test]
@@ -24162,10 +24370,10 @@ index 1887aa52..0148484a 100644
  }
 diff --git a/crates/aib-timesave/src/jobs.rs b/crates/aib-timesave/src/jobs.rs
 new file mode 100644
-index 00000000..ef09636f
+index 00000000..abb63a23
 --- /dev/null
 +++ b/crates/aib-timesave/src/jobs.rs
-@@ -0,0 +1,1208 @@
+@@ -0,0 +1,1232 @@
 +//! Which two pieces of work would change the same file, so that they are done one after the other
 +//! and not by two AIs at the same time. It only reminds: nothing is started, held or given to
 +//! anybody here. Two ways to know what a piece of work changes: a list says it before it begins,
@@ -24428,13 +24636,17 @@ index 00000000..ef09636f
 +            let (before, rest) = s.split_once('{')?;
 +            let (some, after) = rest.split_once('}')?;
 +            let one = |x: &str| format!("{before}{x}{after}");
++            if some.contains('{') {
++                return Some((n, Vec::new()));
++            }
 +            some.contains(',')
 +                .then(|| (n, some.split(',').map(one).collect::<Vec<_>>()))
 +        });
 +        let Some((n, some)) = split else {
 +            return Some(all);
 +        };
-+        if all.len() + some.len() > EACH + 1 {
++        // one in another is not read
++        if some.is_empty() || all.len() + some.len() > EACH + 1 {
 +            return None;
 +        }
 +        all.splice(n..=n, some);
@@ -24644,13 +24856,16 @@ index 00000000..ef09636f
 +    let either = |a: &str, b: &str| a.starts_with(b) || b.starts_with(a);
 +    if below.some() {
 +        let first = format!("{rest}{}", if rest.is_empty() { &below.begin } else { "/" });
-+        return either(&first, begin) && (below.end.ends_with(end) || end.ends_with(&below.end));
++        // what ends with the name of a folder may hold whatever the other one ends with
++        let holds = |e: &str| e.rsplit_once('/').is_some_and(|(_, n)| !n.contains('.'));
++        let ends = below.end.ends_with(end) || end.ends_with(&below.end);
++        return either(&first, begin) && (ends || holds(end) || holds(&below.end));
 +    }
 +    // `/a.ts` is what `**/a.ts` ends with
 +    let ends = |p: &str| p.ends_with(end) || end.strip_prefix('/') == Some(p);
-+    rest.is_empty()
-+        || rest.starts_with(begin) && ends(&below.path)
-+        || either(rest, begin) && folder()
++    // `*/src` is a folder, and what is in it is meant as well
++    let up = || ways(&below.path).take_while(|w| w.len() > above.path.len());
++    rest.is_empty() || rest.starts_with(begin) && up().any(ends) || either(rest, begin) && folder()
 +}
 +
 +/// What is found between two.
@@ -24675,8 +24890,9 @@ index 00000000..ef09636f
 +    };
 +    let mut bytes = BYTES;
 +    let mut met: HashMap<(usize, usize), Apart<'_>> = HashMap::new();
-+    let mut no_matter = |a: usize, b: usize, p: &str| {
-+        let (a, b) = (a.min(b), a.max(b));
++    // `folder`: `p` is met because the first of them says something of that whole folder
++    let mut no_matter = |one: usize, other: usize, folder: Option<&Place>, p: &str| {
++        let (a, b) = (one.min(other), one.max(other));
 +        let (Some(x), Some(y)) = (&jobs[a].now, &jobs[b].now) else {
 +            return false;
 +        };
@@ -24686,7 +24902,11 @@ index 00000000..ef09636f
 +            said.any(|q| ways(&is.path).any(|w| w == q.path) && fits(&q, &is, || false))
 +        });
 +        let apart = met.entry((a, b)).or_insert_with(|| Apart::of(x, y, past));
-+        apart.no_matter(p, will, &mut bytes)
++        match folder {
++            Some(f) if jobs[one].said.iter().any(|q| q.low() == *f) => false,
++            Some(f) => apart.no_matter_there(one == a, &f.path, p),
++            None => apart.no_matter(p, will, &mut bytes),
++        }
 +    };
 +    // who changes nothing is in nobody's way
 +    let none = |j: &Job| j.writes.as_ref().is_some_and(BTreeSet::is_empty);
@@ -24747,7 +24967,9 @@ index 00000000..ef09636f
 +                    if *a == b || way == is.path && *a > b {
 +                        continue;
 +                    }
-+                    if fits(above, is, folder) && !no_matter(*a, b, &said.path) {
++                    let lost = |n: usize| jobs[n].now.as_ref().is_some_and(|w| w.lost(&above.path));
++                    let of = (way != is.path || lost(*a) && lost(b)).then_some(*above);
++                    if fits(above, is, folder) && !no_matter(*a, b, of, &said.path) {
 +                        put(*a, b, Why::Path(said.text()));
 +                    }
 +                }
@@ -24777,7 +24999,7 @@ index 00000000..ef09636f
 +            for (b, y) in by.range(a + 1..) {
 +                // the very same files were told already; and one that has the other's in it is after it
 +                let names = |some: &[&str]| some.iter().map(|p| low(p)).collect::<BTreeSet<_>>();
-+                let mut holds = |some: &[&str]| some.iter().all(|p| no_matter(*a, *b, p));
++                let mut holds = |some: &[&str]| some.iter().all(|p| no_matter(*a, *b, None, p));
 +                if names(x) == names(y) || holds(x) || holds(y) {
 +                    continue;
 +                }
@@ -24793,17 +25015,6 @@ index 00000000..ef09636f
 +            more: f.more,
 +        })
 +        .collect()
-+}
-+
-+/// Those are taken out of which one has all of the other's work in it. As soon as the other goes on
-+/// they are there again. Of what a list has nobody knows how far it is.
-+pub fn unless_on_top(jobs: &[Job], past: &Past, pairs: &mut Vec<Pair>) {
-+    pairs.retain(|p| {
-+        let (a, b) = (&jobs[p.a], &jobs[p.b]);
-+        let both = a.now.as_ref().zip(b.now.as_ref());
-+        let both = both.filter(|_| !a.listed && !b.listed);
-+        !both.is_some_and(|(a, b)| Apart::of(a, b, past).on_top())
-+    });
 +}
 +
 +/// What can begin at the same time, and what after it: each waits for all listed before it that
@@ -24828,32 +25039,34 @@ index 00000000..ef09636f
 +/// is not there twice. The first ones are those of the list.
 +pub fn together(list: Vec<Job>, going: &[Job]) -> Vec<Job> {
 +    let mut all = list;
-+    let planned = all.len();
 +    let clean = aib_ledger::events::clean_text;
-+    for g in going {
-+        let folder = g.now.as_ref().and_then(|w| w.at.file_name());
-+        let folder = folder.map(|f| clean(&f.to_string_lossy()));
-+        let branch = g.branch.as_ref().map(|b| clean(b));
-+        let last = branch.as_ref().and_then(|b| b.rsplit('/').next());
-+        // `login` is `feat/login` as well, when nobody is called just so
-+        let named: [Option<&str>; 3] = [branch.as_deref(), folder.as_deref(), last];
-+        let one = named.iter().flatten().find_map(|n| {
-+            let is = |j: &Job| match &j.branch {
-+                Some(b) => Some(b) == g.branch.as_ref(),
-+                None => j.name.to_lowercase() == n.to_lowercase(),
++    // `login` is `feat/login` as well, when nobody is called just so
++    let mut left: Vec<&Job> = going.iter().collect();
++    for by in 0..3 {
++        left.retain(|g| {
++            let branch = g.branch.as_ref().map(|b| clean(b));
++            let folder = g.now.as_ref().and_then(|w| w.at.file_name());
++            let name = match by {
++                0 => branch,
++                1 => folder.map(|f| clean(&f.to_string_lossy())),
++                _ => branch.map(|b| b.rsplit('/').next().unwrap_or("").to_owned()),
 +            };
-+            all[..planned].iter().position(is)
-+        });
-+        match one {
-+            Some(n) => {
-+                if let Some((w, more)) = all[n].writes.as_mut().zip(g.writes.as_ref()) {
-+                    w.extend(more.iter().cloned());
-+                }
-+                all[n].now.clone_from(&g.now);
++            let is = |j: &Job| match (&j.branch, &name) {
++                (Some(b), _) => Some(b) == g.branch.as_ref(),
++                (None, Some(n)) => j.name.to_lowercase() == n.to_lowercase(),
++                _ => false,
++            };
++            // two that may be it: the second one is a piece of its own
++            let one = all.iter_mut().find(|j| j.now.is_none() && is(j));
++            let Some(one) = one else { return true };
++            if let Some((w, more)) = one.writes.as_mut().zip(g.writes.as_ref()) {
++                w.extend(more.iter().cloned());
 +            }
-+            None => all.push(g.clone()),
-+        }
++            one.now.clone_from(&g.now);
++            false
++        });
 +    }
++    all.extend(left.into_iter().cloned());
 +    all
 +}
 +
@@ -24964,6 +25177,8 @@ index 00000000..ef09636f
 +            ("src/auth*", "src/pay.ts"),
 +            ("src/auth*.ts", "src/pay*.ts"),
 +            ("src/auth*", "src/pay"),
++            ("packages/*/src", "packages/ui/srcs/a.ts"),
++            ("packages/*/src", "packages/ui/a.ts"),
 +            // a folder of a web framework: these are no signs for many
 +            ("app/[id]/a.tsx", "app/[slug]/a.tsx"),
 +            ("app/{id}/a.tsx", "app/{slug}/a.tsx"),
@@ -24977,6 +25192,10 @@ index 00000000..ef09636f
 +            ("tests/test_*.py", "tests/test_a.py"),
 +            ("tests/test_*", "tests/*.py"),
 +            ("tests/*.py", "tests/unit/test_*"),
++            ("packages/*/src", "packages/ui/src/a.ts"),
++            ("packages/u*/src/", "packages/ui/src/b/a.ts"),
++            ("**/tests/", "src/tests/a.ts"),
++            ("packages/*/src", "packages/*/src/*.ts"),
 +        ] {
 +            assert_eq!(two(a, b).len(), 1, "reason: not_seen {a} {b}");
 +            assert_eq!(two(b, a).len(), 1, "reason: not_seen {b} {a}");
@@ -25129,6 +25348,7 @@ index 00000000..ef09636f
 +            "a/../../b",
 +            "- src/a.ts",
 +            "* src/a.ts",
++            "src/{a,{b,c}}.ts",
 +            "!src/a.ts",
 +            "C:\\a",
 +            "~/a",
@@ -25296,6 +25516,7 @@ index 00000000..ef09636f
 +            ..Job::default()
 +        };
 +        let going = [g("login", "one"), g("menu", "two"), g("other", "three")];
++        let named_so = |n: &str| list(json!([{ "name": n }]));
 +        let planned = list(json!([
 +            {"name": "x", "writes": ["docs"], "branch": "origin/login"},
 +            {"name": "menu", "writes": []},
@@ -25316,6 +25537,17 @@ index 00000000..ef09636f
 +        let one = |v: Value| together(list(v), &last).len();
 +        assert_eq!(one(json!([{"name": "Login"}])), 1, "reason: its_last_part");
 +        assert_eq!(one(json!([{"name": "login", "branch": "x"}])), 2);
++        let two = [g("feat/login", "one"), g("bob/login", "one")];
++        let all = together(named_so("login"), &two);
++        assert_eq!(all.len(), 2, "reason: one_is_lost");
++        // who is called just so comes first
++        let two = [g("feat/login", "one"), g("login", "two")];
++        let all = together(named_so("login"), &two);
++        let at = &all[0].now.as_ref().unwrap().at;
++        assert!(
++            at.ends_with("wt-login") && all.len() == 2,
++            "reason: the_wrong_one"
++        );
 +        // by the name of its folder, too; and one on no branch by nothing else
 +        let named = |n: &str| list(json!([{ "name": n }]));
 +        assert_eq!(
@@ -32744,7 +32976,7 @@ index 00000000..af049979
 +    }
 +}
 diff --git a/crates/aib-timesave/tests/cli.rs b/crates/aib-timesave/tests/cli.rs
-index a13abfe3..c5e0fe68 100644
+index a13abfe3..ee03efa9 100644
 --- a/crates/aib-timesave/tests/cli.rs
 +++ b/crates/aib-timesave/tests/cli.rs
 @@ -143,6 +143,86 @@ fn what_did_not_get_its_turn_is_shown_as_waiting() {
@@ -32848,7 +33080,7 @@ index a13abfe3..c5e0fe68 100644
      let pid = c.id().to_string();
      assert!(Command::new("kill")
          .args(["-INT", &pid])
-@@ -465,3 +552,797 @@ fn left_out_tests_and_missing_tools_are_said_for_what_they_are() {
+@@ -465,3 +552,801 @@ fn left_out_tests_and_missing_tools_are_said_for_what_they_are() {
          "reason: left_out_not_said {text}"
      );
  }
@@ -33622,6 +33854,10 @@ index a13abfe3..c5e0fe68 100644
 +    let (code, text) = jobs(three, &["--json"]);
 +    assert_eq!(code, 1);
 +    assert_eq!(last(&text)["pairs"], 3, "{text}");
++    assert!(
++        text.contains("\"now\"") && !text.contains('\u{202e}'),
++        "reason: a_sign_that_turns_a_line"
++    );
 +    // both wait for it, and that is what the turns say as well
 +    let turns = serde_json::json!([["look"], ["login"], ["menu"]]);
 +    assert_eq!(last(&text)["turns"], turns, "reason: begins_all_the_same");
