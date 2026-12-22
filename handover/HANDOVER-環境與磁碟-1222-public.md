@@ -1,9 +1,9 @@
-# 交接:環境檢查與磁碟自動分批(公開版,2026-12-22 台北)
+# 交接:環境檢查與磁碟自動分批(公開版,2026-12-22 台北,18:10 再核對)
 
 這是公開版,完整版在專案資料夾。標「推測」的是我推的;沒標的是跑過或讀過原始碼的。
 
 ## 接手的人先做這幾步
-1. **在 Linux 上,沒套舊測試修正之前,不要跑 `aib-lease` 的 `run` 測試**(`cargo test --workspace`、`cargo test -p aib-lease`、suite-run 都會跑到它)。原因:它在某些 Linux 上會停錯程式。修正在 ez2-aib 分支 `claude/project-thread-6dphrc-lease`。
+1. **在 Linux 上,沒套舊測試修正之前,不要跑 `aib-lease` 的 `run` 測試**(`cargo test --workspace`、`cargo test -p aib-lease`、suite-run 都會跑到它)。原因:它在某些 Linux 上會停錯程式。修正在 ez2-aib 分支 `claude/project-thread-6dphrc-lease`,草稿 #1038 也已收進同一行;#1036 和工具分支還沒有。
 2. 對提交,有不同就以遠端為準:
    ```
    git ls-remote https://github.com/ez2app/ez2-aib refs/pull/1036/head refs/heads/claude/project-thread-6dphrc-lease
@@ -33,13 +33,13 @@
 目標:不因環境不合或磁碟爆掉而重來,而且**一把刀、一支測試都不少跑**。
 規矩:只用 Rust、Mac / Windows / Linux 都要能跑、不加外部套件、只開草稿 PR、不合併。
 
-## 2. 提交(2026-12-22 16:43 用 ls-remote 對過)
+## 2. 提交(2026-12-22 18:10 用 ls-remote 對過)
 基底:ez2-aib `base/r40-ui-same` `902a4b0322d2a2d55efef4e4f63c5b4a033dd9d6`。
 
 | 哪裡 | 提交 | 是什麼 |
 |---|---|---|
 | ez2-aib #1036(`claude/project-thread-6dphrc`) | `f0da299ef91324199118652aa0b2ca55db2652b7` | 兩個工具的正本 |
-| ez2-aib `claude/project-thread-6dphrc-lease` | `54e869af70d8685e717f878fdc0fa0177ca3ca14` | 舊測試那一行 |
+| ez2-aib `claude/project-thread-6dphrc-lease` | `54e869af70d8685e717f878fdc0fa0177ca3ca14` | 舊測試那一行。不另開草稿,分支留著備用;#1038 已收同一行 |
 | 本倉 `claude/project-thread-2cso38` | 到 `0a0470f26a87a7314b7dd0924cfbb6f218953707` 是工作本身;之後只加這份交接 | 設計、審查、補丁 |
 
 本倉 `patches/env-suite-1222-r1/` 少了 #1036 的兩個 Windows 修正(`d678e6c94`、`f0da299ef`),**不要再拿它去套**。
@@ -107,7 +107,7 @@ Mac 真機;一般帳號的 Linux;真的 60G 以上磁碟一次跑完整包;額�
 
 ## 9. 下一步
 1. 等 #1036 的刀跑完。不要重推、不要取消。
-2. 開舊測試修正的草稿,最好早於任何 Linux 整包測試。
+2. 舊測試修正不用另開草稿:#1038 已收。它最後定案時再看一次那一行還在。
 3. Mac 真機跑:`cargo test -p aib-lease --locked`(那條修正分支)、`cargo test -p aib-xtask -p aib-knife --locked`(#1036)。
 4. 專案自己的席審;安全席逐行看 `design/PROPOSAL-test-needs-1222-r1.md`。
 5. 可以接工具分支時,才做引擎接線。
