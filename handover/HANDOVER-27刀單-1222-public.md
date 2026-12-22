@@ -1,4 +1,4 @@
-# 交接：preview.27 刀單和同一個檔核對（第三版，2026-12-22 18:20 更新）
+# 交接：preview.27 刀單和同一個檔核對（第三版，2026-12-22 18:57 更新）
 
 **這是公開版。完整版在專案資料夾 `handover/HANDOVER-27刀單-1222.md`。** 拿掉的只有機器和帳號的狀態、還沒判定的安全細節，和第二席還沒算完不該先看的名單組成。
 
@@ -176,17 +176,25 @@ cmp /home/user/g/grade27.tsv /home/user/ez2-timesave-four/design/LIST-grade-tria
 ① 帳號登入接力寫明「最後提交」的訊息；② 安全席對那個提交寫定的條件；③ 第二席正式重算並逐把比完；④ 當場點名，測試機沒有別的工作。
 
 1. **等「最後提交」**（等帳號登入接力，由頻道轉）。只有寫著這四個字的訊息才算。在那之前不重算。
-2. **收到後第一個要打的就是下面這段。** 它先確認訊息裡的 40 碼就是 #1038 現在的提交，再列出可能要全跑的檔。沙盒、刀引擎、收據工具、換版腳本或分級規則真的有改，就全跑，不用再分堆：
+2. **收到後第一個要打的就是下面這段。** 它先確認訊息裡的 40 碼就是那條分支現在的提交，再列出可能要全跑的檔。沙盒、刀引擎、收據工具、換版腳本或分級規則真的有改，就全跑，不用再分堆：
 
 ```bash
-cd /home/user/ez2-aib && git fetch origin claude/relay-auto-continue-1222
-F=<最後提交 40 碼>
-[ "$(git ls-remote origin refs/pull/1038/head | cut -f1)" = "$F" ] && echo "提交對" || echo "提交不對，停，回去問"
+cd /home/user/ez2-aib
+F=<最後提交 40 碼>   # 只照訊息抄，要整整 40 碼
+BR=<訊息裡寫的分支名>
+[ "$(git ls-remote origin refs/heads/$BR | cut -f1)" = "$F" ] && echo "提交對" || echo "提交不對，停，回去問"
+git fetch origin $BR && git merge-base --is-ancestor 05f4a215838f80c5c838cc28115698aca098532b $F && echo "接在 05f4a215 後面"
 git diff --stat 05f4a215838f80c5c838cc28115698aca098532b $F   # 比上次預查多改了什麼
 git diff --name-only 3373c76755793ca4dbd21ab1f6c9ecf4f33129cc $F | grep -E '\.sb$|_box|^crates/aib-knife/|^xtask/|receipt|swap|\.sql$|DEV-RULES|allowlist|deny|spawn-allow|guard\.rs'
 ```
 
    在 `ee91b2e85`、`07e4982f`、`05f4a215` 上都只印出 `aib-seathook` 的兩個 `keyguard.rs`（27 只換了測試裡的範例位址，沒動擋人的規則；交辦第 6 題寫過）。中了要逐個看，可能只是檔名像；拿不準就當全跑。
+
+   **最後提交可能先推在另一條分支，晚一點才進 #1038**（帳號登入接力 18:57 預告，內容可能是 `c8e482a0a`，說只改 `account_relay.rs` 的測試區和 `tests/testbed_engine_lines.rs`；18:57 看，還沒推上來）。這樣可以，R39 的條件認的是提交，不是 PR 或分支。要守住四件事：
+   - 進 #1038 時要是**同一個 40 碼**。合併、擠成一個、重接（merge、squash、rebase、cherry-pick）都會變成新提交，條件、名單、第二席重算全部作廢重來。開大輪前再打一次 `git ls-remote origin refs/pull/1038/head` 對。
+   - 只推分支、不開 PR，GitHub 不會跑檢查（`ci.yml`、`aibd.yml` 只聽 `main` 和 PR）。所以 `05f4a215` 上的綠燈和咬到的刀，**不是最後提交的憑證**，收據要寫明哪些沒有在這個提交上真的跑過；整包測試和 clippy 一定要在最後提交上跑。
+   - 只改測試也一樣算改過：改到的測試檔和刀，相關的刀都先跑。
+   - 安全席的條件檔要寫最後提交的 40 碼和分支名，不能寫 `05f4a215`。
 3. 重算我們這一席（兩個倉都要在 `/home/user/` 下；`/home/user/g` 不能已經存在）：
 
 ```bash
