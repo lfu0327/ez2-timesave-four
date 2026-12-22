@@ -47,17 +47,18 @@ cd prototype/users-1222/page-r34 && mkdir -p out && python3 build.py && python3 
 | 17:22 | 「PHP 可以放小檔」(轉述) | PHP 准一支小檔,限制和 JS 一樣,等 Node 穩定再做;Python 每次全跑 |
 | 17:39、17:41 | 「沒省到就自動關掉，這個會在何時判斷？」「照這樣排進去」 | 新規則,見 11.8 |
 | 17:48 | 「三處都改」 | ① 只算有錯的那次、② 換套件或環境出錯時自動打開、③ 停住的和修好的合成一次 |
+| 18:08 | 「讓所有ai回報總結，並一樣推一個新的交接回git」 | 第三版交接,就是這一版 |
 
 
 ## 3. 分支、PR、commit
-別條線的是 16:43 用 `git ls-remote` 對的,之後可能又往前了;這條線自己的那一列在每次推完後再對。
+18:09 用 `git ls-remote` 對過。寫程式那條還在推,接手時再對一次:`git ls-remote --heads https://github.com/ez2app/ez2-aib claude/project-thread-aelxka`。這條線自己的那一列在推完後再對。
 
 | 倉 | 分支 | 完整 commit |
 |---|---|---|
 | lfu0327/ez2-timesave-four | `claude/project-thread-mkaw51`(這條線) | `看這個分支最新的提交` |
 | lfu0327/ez2-timesave-four | `main`(這條線的基底) | `19bb13864f2c8a5a740eb3e0f610f824d6e8b2c9` |
-| lfu0327/ez2-timesave-four | `claude/project-thread-aelxka`(寫程式那條的設計修改,別人的) | `07a67fba9c22a187bac1184e8eef62ca582e2caf` |
-| ez2app/ez2-aib | `claude/project-thread-aelxka`(四外掛第 1、2 步的程式,別人的) | `e2dd8f048196bb21ed370d744df4d3fa21489993` |
+| lfu0327/ez2-timesave-four | `claude/project-thread-aelxka`(寫程式那條的設計修改,別人的) | `9613287ae40a86c78c364410e9639034403a60a3` |
+| ez2app/ez2-aib | `claude/project-thread-aelxka`(四外掛第 1、2 步的程式,別人的) | `75bb5e1ebb84fdc54b89bb5921a75768b3dbae6a` |
 | ez2app/ez2-aib | `base/r40-ui-same`(設計時讀的 aib 原始碼) | `902a4b0322d2a2d55efef4e4f63c5b4a033dd9d6` |
 | ez2app/ez2-aib | `feat/knife-fleet-743dd662f2`(工具分支,別人的) | `743dd662f24f129fe24110fcce8733391ca35951` |
 
@@ -105,7 +106,7 @@ cd prototype/users-1222/page-r34 && mkdir -p out && python3 build.py && python3 
 重跑量測照 `prototype/users-1222/README.md`。**搬進倉後沒有再跑過量測**,只跑過上面這條。
 
 ## 5. 做到一半的
-- 沒有沒推的東西。
+- 沒有沒推的東西。18:09 核對過,設計沒有做到一半的;`DESIGN-auto-off-1222-r2.md` 照 AI 意見改完後沒有再審。
 - 對照表和排程有一處兩邊說法不同:`DESIGN-page-data-map` 第 4 節寫寶石顏色「2 種變 8 種」,排程第 5 題寫「多一種顏色」。驗收 AI 建議只留三色(抓到、要看、沿用),細的放清單。**建議照三色**,問 Andy 第 5 題時一起講清楚。
 - `DESIGN-four-plugins-alone-together-1222-r2.md`:寫程式那條請了一個獨立 AI 對照原始碼審過 r2,結論「先改再寫」,改在 delta r3。所以 r2 不用再送審,**delta 和程式改完還沒複審**,由那條線處理。
 - **r35 畫面檔還缺**,在 Andy 手上。這個倉只有 r34,對照表是照 r34 寫的。
@@ -137,11 +138,11 @@ cat ez2-timesave-four/design/PLAN-users-order-1222-r4.md
 | 步 | 做什麼 | 等什麼 |
 |---|---|---|
 | 0 | Rust 版 `aib test`,修掉兩個假綠燈 | 「aib 的 Python 換成 Rust」那條在做;審查後還有待修的,補好前別接(細節在完整版) |
-| 1 | 每把刀即時看得到、錯的先跑,四顆拆成四支 Rust 程式 | 程式寫好、Linux 測過,差複審、草稿 PR 和頁面(頁面等別條線定稿)。Andy 說工具分支先不接四外掛 |
+| 1 | 每把刀即時看得到、錯的先跑,四顆拆成四支 Rust 程式;每輪記「會省多少、自己花多少」(17:41 加的,做了沒要看那條線) | 程式寫好、Linux 測過,正在修複審找到的,差複審、草稿 PR 和頁面(頁面等別條線定稿)。Andy 說工具分支先不接四外掛 |
 | 2 | 自動認出專案、建議開工具快取、② 的檢查清單 | 同上 |
 | 3 | 只把錯的幾行交給 AI | 第 1 步 |
 | 4 | 平常的測試也用同一套(先 Node),只記不省 | 0、1、2 |
-| 5 | 沒動到的沿用、從錯的接著跑 | 4;決定 7、8 |
+| 5 | 沒動到的沿用、從錯的接著跑;「沒省到就自動關掉」從這步開始判 | 4;決定 7、8、9 |
 | 6 | 公版接數據 | 1;r35 |
 | 7 | 刀也沿用 | 5;改 DEV-RULES、安全席、Andy(決定 6) |
 | 8 | 分配 AI,第一版只提醒會撞檔 | BOT 能力表、帳號接力 |
