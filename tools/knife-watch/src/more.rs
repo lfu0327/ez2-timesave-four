@@ -21,6 +21,8 @@ pub struct Reds {
     pub red: BTreeSet<Vec<String>>,
     /// 在頁面批裡算數的
     pub paged: BTreeSet<String>,
+    /// 旁邊沒有先試那 20 把的夾
+    pub no_try: Vec<String>,
     /// 印過基準紅、卻不知道是哪個指令的
     pub lost: BTreeSet<String>,
 }
@@ -36,7 +38,7 @@ impl Reds {
             ..Reds::default()
         }
     }
-    /// 讀一個 run 夾裡每一趟印的字。對照刀和先試的不算。
+    /// 讀一個 run 夾。大跑先試的 20 把在旁邊的 try 夾(重試過的叫 try.日期),紅過也算;找不到就記下來。
     pub fn read(&mut self, d: &Path) -> R<()> {
         let page = |b: &str| page_batch(b) || b.starts_with("LATE-P");
         self.paged.extend(
@@ -45,10 +47,38 @@ impl Reds {
                 .filter(|r| r.get(1).is_some_and(|b| page(b)))
                 .filter_map(|r| r.into_iter().next()),
         );
-        for p in subs(&d.join("passes")) {
-            if tail(&p).contains("control") || tail(&p).contains("probe") {
-                continue;
+        self.passes(d)?;
+        if read(&d.join("same.txt"))?.lines().nth(3) != Some("rest") {
+            let near = std::path::absolute(d).map_err(|e| e.to_string())?;
+            let tries: Vec<_> = near
+                .parent()
+                .map(subs)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|t| tail(t).starts_with("try") && t.join("passes").is_dir())
+                .collect();
+            if tries.is_empty() {
+                self.no_try.push(d.display().to_string());
             }
+            for t in tries {
+                self.passes(&t)?;
+            }
+        }
+        Ok(())
+    }
+    fn passes(&mut self, d: &Path) -> R<()> {
+        for p in subs(&d.join("passes")) {
+            // 對照和先試的,編號不在計畫裡,照趟名認指令
+            let name = tail(&p);
+            let own: Vec<Vec<String>> = if name.contains("control-bites") {
+                vec![after(BITES)]
+            } else if name.contains("control-compile") {
+                vec![after(COMPILE)]
+            } else if name.contains("control") || name.contains("probe") {
+                vec![vec!["page".to_owned()], after(PAGE)]
+            } else {
+                Vec::new()
+            };
             // rest 的趟自己帶著刀的內容
             if let Ok(t) = read(&p.join("spec.json")) {
                 if let V::Arr(ks) = parse(&t)?.get("knives") {
@@ -68,9 +98,12 @@ impl Reds {
                     if let (Some("NOT-RUN"), Some(k), true) =
                         (w.next(), w.next(), l.contains("reason=baseline"))
                     {
-                        match self.cmd.get(k) {
-                            Some(c) => _ = self.red.insert(c.clone()),
-                            None => _ = self.lost.insert(k.to_owned()),
+                        if !own.is_empty() {
+                            self.red.extend(own.iter().cloned());
+                        } else if let Some(c) = self.cmd.get(k) {
+                            self.red.insert(c.clone());
+                        } else {
+                            self.lost.insert(k.to_owned());
                         }
                     }
                 }
@@ -86,6 +119,17 @@ impl Reds {
     pub fn page_red(&self, k: &str) -> bool {
         self.cmd.get(k).is_some_and(|c| self.red.contains(c)) && self.paged.contains(k)
     }
+}
+
+const BITES: &str = include_str!("../../../lists/after-swap/controls/bites.sh");
+const COMPILE: &str = include_str!("../../../lists/after-swap/controls/compile.sh");
+const PAGE: &str = include_str!("../../../lists/after-swap/controls/page.sh");
+/// 刀檔裡 ` -- ` 後面的指令。
+fn after(sh: &str) -> Vec<String> {
+    sh.lines()
+        .find_map(|l| l.split_once(" -- "))
+        .map(|x| x.1.split_whitespace().map(str::to_owned).collect())
+        .unwrap_or_default()
 }
 
 /// 同一次跑給兩次(同一個夾,或同一台打包兩次),會被當成兩個夾各咬到一次:認出來就不收。
@@ -156,6 +200,11 @@ pub fn more(a: &[String]) -> R<i32> {
             red.lost.into_iter().collect::<Vec<_>>().join(" ")
         ));
     }
+    if let Some(d) = red.no_try.first() {
+        return Err(format!(
+            "{d} 旁邊沒有先試 20 把的 try 夾:那時的基準紅過看不到。pack 的檔要整包解開,給裡面的 run"
+        ));
+    }
     if also.is_empty() {
         println!("注意:沒有給 789 把那支的夾,它那邊的基準紅過沒有看");
     }
@@ -223,6 +272,15 @@ fn pick(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_controls_commands_are_read_from_their_own_files() {
+        for t in [BITES, COMPILE, PAGE] {
+            let c = after(t);
+            assert!(c.len() > 5 && c[..2] == ["cargo", "test"], "{c:?}");
+            assert!(c.iter().all(|w| !w.contains(['\'', '"', '$'])), "{c:?}");
+        }
+    }
 
     #[test]
     fn what_is_run_again_is_the_unfinished_and_the_single_bites_of_a_once_red_test() {

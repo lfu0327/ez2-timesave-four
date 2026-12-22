@@ -628,6 +628,13 @@ impl Go {
             .filter(|d| d.join("path").exists() && !d.join("closed").exists())
         {
             let path = read(&d.join("path"))?;
+            // 沒改的時候那一次,印了字卻沒有綠的那句:當作紅過(寧可多跑一次)
+            let pre = fs::read(d.join("pre.out")).unwrap_or_default();
+            let pre = String::from_utf8_lossy(&pre);
+            let own = SCRIPTS.iter().find(|s| s.path == path.trim());
+            if !pre.is_empty() && own.is_some_and(|s| !pre.lines().any(|l| l.contains(s.green))) {
+                append(&self.p(RED), &format!("{}\t{}\n", path.trim(), tail(d)))?;
+            }
             let text = fs::read(d.join("run.out")).unwrap_or_default();
             if script_missed(&path, &String::from_utf8_lossy(&text)) {
                 append(&self.p(MISSED), &format!("{path}\t{}\n", tail(d)))?;

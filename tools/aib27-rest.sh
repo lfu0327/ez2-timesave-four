@@ -160,7 +160,7 @@ run() {
   ( while sleep 60 && kill -0 $$ 2>/dev/null; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
   iso "$W/bin/knife-watch" rest --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$(cat "$W/lane")" \
     --ids "$W/ts/$IDS" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh"; r=$?
-  case $r in 0) say "全部算數";; 1) say "跑完,有要人看的";; 3) say "停著,原因在下面";; *) say "停:代碼 $r,看 run.out 最後幾行";; esac
+  case $r in 0) say "這支全部算數(還要 knife-watch total 每個夾一起對過才算)";; 1) say "跑完,有要人看的";; 3) say "停著,原因在下面";; *) say "停:代碼 $r,看 run.out 最後幾行";; esac
 }
 look() {
   mine || { echo "還沒開跑過。"; return 0; }

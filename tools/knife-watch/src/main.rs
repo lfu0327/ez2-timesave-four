@@ -948,6 +948,9 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
     red.lost
         .iter()
         .for_each(|k| println!("基準紅過、不知道是哪個指令(要給 --plan)的 {k}"));
+    for d in &red.no_try {
+        println!("{d} 旁邊沒有先試 20 把的 try 夾:那時的基準紅過看不到。pack 的檔要整包解開,給裡面的 run");
+    }
     if pages > 0 {
         println!("頁面刀有 {pages} 把的基準紅過:都是在頁面批裡算數的(那一批前後基準都綠),沒有另外再跑一次");
     }
@@ -975,6 +978,7 @@ fn total(ids: &str, dirs: &[String], plan: Option<&str>) -> R<i32> {
             || short
             || !parked.is_empty()
             || !red.lost.is_empty()
+            || !red.no_try.is_empty()
             || !scripts
             || !bare.is_empty()
             || !miss.is_empty()
