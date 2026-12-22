@@ -1,6 +1,6 @@
 # 交接（公開版）：環境檢查與舊測試的兩張草稿 PR
 
-**這是公開版，完整版在專案資料夾。** 第四版，2026-12-22 23:05 更新，台北時間。
+**這是公開版，完整版在專案資料夾。** 第四版，2026-12-22 23:38 更新，台北時間。
 
 ## 0. 接手的人先做這幾步
 1. **第一個指令**，看 #1036 的 Linux 刀格。只看，不重跑、不取消、不推：
@@ -11,16 +11,16 @@
    ```
    git ls-remote https://github.com/ez2app/ez2-aib 'claude/project-thread-6dphrc*'
    ```
-3. 確認 #1038 的最後提交還留著舊測試那一行，要印出帶 `"--"` 的那行：
+3. 27 的最後提交 `68167a1f2823292ea7acaaa8d7278bca0df49e15`（分支 `claude/relay-auto-continue-1222-final`）23:38 核過：`tests/run.rs` 跟我們的是同一個 git 物件 `7ffef205af6539ac8ad7f080c971991dd4f72fa0`。它如果又換提交，再核一次，要印出帶 `"--"` 的那行：
    ```
-   git fetch origin claude/relay-auto-continue-1222 && git show FETCH_HEAD:crates/aib-lease/tests/run.rs | grep -n KILL
+   git fetch origin claude/relay-auto-continue-1222-final && git show FETCH_HEAD:crates/aib-lease/tests/run.rs | grep -n KILL
    ```
 4. 第二張草稿 PR 不開：#1038 已收了一模一樣的修正。分支留著，萬一 #1038 最後沒收才開，底 `base/r40-ui-same`，一開始就是草稿；開之前先看別條線有沒有格在排隊。內文在完整版的附件。
 5. 不推 #1036 的分支（會取消它正在跑的整輪）、不貼標籤、不轉成待審、不合併。
 6. 在 Linux 跑整包測試之前，分支裡要有舊測試那一行的修正。#1036 沒有；`-lease` 分支和 #1038 從 `5dc0f31e` 起有。
 7. 第 12 段的補丁 22:23 已推，不用再推。`rust (windows-latest)` 23:04 跑完，只剩 `aibd` 的 3 支紅，我們自己的測試全過。
 
-## 1. 現在到哪（23:05）
+## 1. 現在到哪（23:38）
 環境檢查那份開成 #1036（草稿），自己的 Windows 錯都修完。前一版 `f0da299e` 的 Linux 刀格 14 格全部跑完，全紅，沒有一種是這張帶來的：
 - 真的沒咬到 4 把，同一個底的 #1027 也是同樣這 4 把。
 - 沒跑 12 把：11 把是下刀前指定的測試自己就紅，1 把是刀的路徑工具不收。
