@@ -1,8 +1,8 @@
 # 進度：第 3 步到第 6 步、第 8 步第一版（一個補丁全包）
 
 - 底：ez2app/ez2-aib `02f9ad8cf34299b8324dd6b840e29a9f64b45629`（草稿 #1039 的最上面）
-- 套：`git apply --index step3-to-6.patch`；套完等於本機提交 `5db26b4939463d0145aed4c672d421910581aea4`（12-23 05:00 台北）
-- sha256：`a7c99330862ec5e1cf853f96b1cdff0fb356c2c9fad6f88c0d672b65c4af11af`
+- 套：`git apply --index step3-to-6.patch`；套完等於本機提交 `262aa837414cefa9307d35ec05a81bde564db262`（12-23 06:21 台北）
+- sha256：`ebab58570db9ae242e7f96c118b29caec594828f7c162c663f3e1e349e321624`
 - 有了這個，`../timesave-step3`、`../timesave-step4` 的補丁不用再套（留著當紀錄）。
 
 **還沒好，先不要合併，也不要開給人用。** 第 5 步的「沒省到就自動關」沒有生效，開關關著，每一項照樣真跑。第 6 步的結果頁已放進 aib（`/timesave.html`），沒有用真的瀏覽器看過，aib 裡還沒有連過去的按鈕。兩位 AI 審過、照意見改完；改完之後還沒再審；aib 的安全席還沒審。第 8 步（`jobs`，提醒哪兩件事會改到同一個檔）的判斷還會說錯，正在改，先不要用。交接看 `handover/HANDOVER-寫四外掛-1223-public.md`。
