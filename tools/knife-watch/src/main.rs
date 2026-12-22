@@ -835,6 +835,7 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
             if read(&d.join("same.txt"))?.lines().nth(3) == Some("rest") {
                 // 引擎不排的那個夾:自己跑的刀檔也要都過
                 bare.remove("刀檔自己跑");
+                parked.extend(rest::seen_bad(d).0);
                 for (n, st) in rest::scripts(d)? {
                     if st != rest::Script::Ok {
                         println!("自己跑的刀檔 {n}:{}", st.word());

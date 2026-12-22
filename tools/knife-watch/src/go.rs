@@ -1281,7 +1281,7 @@ pub fn tail(d: &Path) -> String {
 
 /// 上次留下、還在跑的引擎:指令列裡有這一趟的夾才是自己開的。
 #[cfg(unix)]
-fn kill_left(d: &Path, knife: &Path) {
+pub fn kill_left(d: &Path, knife: &Path) {
     let Ok(o) = Command::new("ps")
         .args(["-axww", "-o", "pid=,args="])
         .output()
@@ -1291,13 +1291,18 @@ fn kill_left(d: &Path, knife: &Path) {
     let want = format!("{}/", d.display());
     // 這支 aib-knife 是自己夾裡的那一份。要從頭比:監看程式自己的指令列裡也有這個路徑
     let knife = format!("{} --repo ", knife.display());
+    // 自己跑的刀檔:指令列看不出是哪個夾,開的時候記了編號和指令,兩樣都對才停
+    let own = fs::read_to_string(d.join("pid")).unwrap_or_default();
+    let own = own.split_once('\t');
     let mut hit = false;
     for l in String::from_utf8_lossy(&o.stdout).lines() {
         let Some((p, a)) = l.trim().split_once(' ') else {
             continue;
         };
-        let a = a.trim().trim_start_matches("/bin/bash ");
-        let ours = a.contains("knife-fleet run") && a.contains(&want) || a.starts_with(&knife);
+        let (p, a) = (p.trim(), a.trim().trim_start_matches("/bin/bash "));
+        let ours = a.contains("knife-fleet run") && a.contains(&want)
+            || a.starts_with(&knife)
+            || own.is_some_and(|(q, c)| q == p && a.ends_with(c));
         if let (true, Ok(p)) = (ours, p.parse::<u32>()) {
             if p != std::process::id() {
                 println!("停下上次留下的引擎 {p}");
@@ -1311,7 +1316,7 @@ fn kill_left(d: &Path, knife: &Path) {
     }
 }
 #[cfg(not(unix))]
-fn kill_left(_: &Path, _: &Path) {}
+pub fn kill_left(_: &Path, _: &Path) {}
 
 fn at(t: u64) -> String {
     // 台北時間,月日時分秒

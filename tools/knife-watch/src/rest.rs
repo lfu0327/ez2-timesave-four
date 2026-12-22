@@ -24,34 +24,80 @@ const CHUNK: usize = 40;
 const TRIES: usize = 2;
 /// 連續幾個不同指令的基準紅,就當作是這台的環境壞了,停。
 const REDS: usize = 3;
-/// 自己跑的刀檔:(檔, 幾把, 每把咬到會印的字, 全對時最後會印的字)
-const SCRIPTS: [(&str, usize, &str, &str); 2] = [
-    (
-        "scripts/release/mainline-green-knives.sh",
-        25,
-        ": BITES (",
-        "mainline-green knives: all bit",
-    ),
-    (
-        "scripts/knives-errorcode.sh",
-        4,
-        "BITES",
-        "knives-errorcode: 4/4 bite, E0 negative arm misses",
-    ),
+/// 自己跑的刀檔。它自己不查「沒改的時候是不是綠的」,所以先跑 `pre`,綠了才准跑。
+struct Own {
+    path: &'static str,
+    n: usize,
+    /// 每把咬到會印的字
+    bit: &'static str,
+    /// 全對時最後會印的那一行
+    last: &'static str,
+    /// 先跑的測試,和它綠的時候會印的字
+    pre: &'static [&'static str],
+    green: &'static str,
+}
+const SCRIPTS: [Own; 2] = [
+    Own {
+        path: "scripts/release/mainline-green-knives.sh",
+        n: 25,
+        bit: ": BITES (",
+        last: "mainline-green knives: all bit",
+        pre: &["bash", "scripts/release/mainline-green-test.sh"],
+        green: "mainline-green tests: all held",
+    },
+    Own {
+        path: "scripts/knives-errorcode.sh",
+        n: 4,
+        bit: "BITES",
+        last: "knives-errorcode: 4/4 bite, E0 negative arm misses",
+        pre: &[
+            "cargo",
+            "test",
+            "-p",
+            "aib-core",
+            "--locked",
+            "--lib",
+            "all_lists_every_code_once_in_contract_order",
+        ],
+        green: "test result: ok. 1 passed; 0 failed;",
+    },
 ];
 
 /// 自己跑的刀檔印的字裡,有沒有一把沒咬到。停在半路、斷電的也看。
-/// 編不過、被停掉的(結束碼不是 0,又沒有列出哪個測試或哪個 const 紅了)是沒結果,不是沒咬到;
-/// errorcode 的 E0 本來就要那樣,所以不會算進來。
-fn script_missed(path: &str, text: &str) -> bool {
+/// 引擎把「編不過」當紅在別處,要人看,這裡也一樣;只有兩種不算:
+/// errorcode 的 E0 本來就要那樣(前面剛好兩把 KNIFE-BUILD 咬到的那一行),
+/// 和我們自己停的、斷電的(`cut`),那時編到一半會長得一樣。
+fn script_missed(path: &str, text: &str, cut: bool) -> bool {
     let e = path.ends_with("knives-errorcode.sh");
+    let mut built = 0;
     text.lines().any(|l| {
+        let build = l.starts_with("KNIFE-BUILD ");
+        built += usize::from(build && l.contains(": BITES"));
         let ran = l.contains(" rc=0 ") || !l.trim_end().ends_with("=[]");
-        l.contains(": MISSES") && (!e || ran)
+        let none = cut || l.contains(" rc=-") || build && built == 2 && l.contains(" rc=101 ");
+        l.contains(": MISSES") && (!e || ran || !none)
             // 改壞的字連對的情形都弄壞;該放過的卻沒放過:都不是咬到,要人看
             || !e && l.contains(": INVALID")
             || l.contains("E0 negative arm wanted")
     })
+}
+
+/// 每一趟印的字再掃一次:沒咬到、紅在別處的,不管帳有沒有記到,都算要人看。
+/// 監看程式被砍、引擎又多活了一下印出來的,只有這裡看得到。回(刀, 自己跑的刀檔)。
+pub fn seen_bad(out: &Path) -> (BTreeSet<String>, BTreeSet<String>) {
+    let (mut k, mut s) = (BTreeSet::new(), BTreeSet::new());
+    for d in subs(&out.join("passes")) {
+        if tail(&d).ends_with("-rest") {
+            k.extend(not_bitten(&d).into_iter().map(|x| x.0));
+        } else if let Ok(p) = read(&d.join("path")) {
+            let t = fs::read(d.join("run.out")).unwrap_or_default();
+            // 這裡看不出是不是被停掉的,照鬆的那種;當下就記過的另外在 scripts-miss.tsv
+            if script_missed(&p, &String::from_utf8_lossy(&t), true) {
+                s.insert(p);
+            }
+        }
+    }
+    (k, s)
 }
 
 /// 一個夾現在的帳。
@@ -63,7 +109,8 @@ struct Tally {
     none: Vec<String>,
 }
 fn tally(out: &Path, ids: &BTreeSet<String>) -> R<Tally> {
-    let (ok, parked) = (valid(out)?, first(&out.join("parked.tsv"))?);
+    let (ok, mut parked) = (valid(out)?, first(&out.join("parked.tsv"))?);
+    parked.extend(seen_bad(out).0);
     let of = |k: &&String| (ok.contains(*k), parked.contains(*k));
     Ok(Tally {
         all: ids.len(),
@@ -319,6 +366,7 @@ impl Go {
         // 睡著時程式的計時不走:睡過就看不出離綠的基準多久,這一趟咬到的都不算
         let slept = (now() - t0).saturating_sub(awake.elapsed().as_secs()) > 30;
         let text = &out[0].0;
+        let _ = fs::File::open(d.join("run.out")).and_then(|f| f.sync_all());
         let mut ok = counted(text, &plan);
         if slept {
             ok.clear();
@@ -326,6 +374,12 @@ impl Go {
         }
         let bad = not_bitten(&d);
         let pn = tail(&d);
+        // 要人看的先記,再做跑後的檢查:中間斷電才不會不見
+        let p: String = bad
+            .iter()
+            .map(|(k, w)| format!("{k}\trest\t{w}\t{pn}\n"))
+            .collect();
+        append(&self.p("parked.tsv"), &p)?;
         let rc = self.hook("after", &d)?;
         let line = format!(
             "咬到而且算數 {} | 沒咬到或紅在別處 {} | 其餘(基準紅、沒跑成、離基準太久、沒有列){}",
@@ -334,11 +388,6 @@ impl Go {
             ks.len() - ok.len() - bad.len().min(ks.len() - ok.len())
         );
         self.receipt(&d, "引擎不排的刀", &line, why.as_deref(), rc, t0)?;
-        let p: String = bad
-            .iter()
-            .map(|(k, w)| format!("{k}\trest\t{w}\t{pn}\n"))
-            .collect();
-        append(&self.p("parked.tsv"), &p)?;
         self.void_before(text, &plan, all)?;
         if rc == 0 {
             let v: String = ok.iter().map(|k| format!("{k}\trest\t\t{pn}\n")).collect();
@@ -384,7 +433,8 @@ impl Go {
     }
 
     /// 自己跑的刀檔:在另外抓的一份乾淨原始碼裡跑,跑完把那份刪掉。
-    fn one_script(&self, (path, n, bit, last): (&str, usize, &str, &str)) -> R<Option<String>> {
+    fn one_script(&self, own: &Own) -> R<Option<String>> {
+        let (path, n) = (own.path, own.n);
         let d = self.dir("script")?;
         if let Some(w) = self.ready(&d)? {
             append(&d.join("closed"), "沒開跑\n")?;
@@ -411,41 +461,27 @@ impl Go {
         git(&["-C", &t, "checkout", "-q", "--detach", &self.j.commit])?;
         let tmp = tree.join("tmp-knives"); // 停的時候刀檔來不及清,跟著整個夾刪
         fs::create_dir(&tmp).map_err(|e| e.to_string())?;
-        let log = fs::File::create(d.join("run.out")).map_err(|e| e.to_string())?;
-        let mut kid = crate::engine(&self.j, Path::new("bash"))
-            .arg(path)
-            .env("TMPDIR", &tmp)
-            .current_dir(&tree)
-            .stdin(Stdio::null())
-            .stdout(log.try_clone().map_err(|e| e.to_string())?)
-            .stderr(log)
-            .spawn()
-            .map_err(|e| format!("bash 開不了:{e}"))?;
-        let mut stop = None;
-        let st = loop {
-            if let Some(s) = kid.try_wait().map_err(|e| e.to_string())? {
-                break s;
-            }
-            if stop.is_none() {
-                stop = self.asked();
-                if stop.is_some() {
-                    crate::kill_tree(kid.id());
-                }
-            }
-            std::thread::sleep(std::time::Duration::from_millis(500));
-        };
-        let out = fs::read(d.join("run.out")).map_err(|e| e.to_string())?;
-        let out = String::from_utf8_lossy(&out).into_owned();
-        let bits = out.lines().filter(|l| l.contains(bit)).count();
-        let miss = script_missed(path, &out);
+        let (st, mut stop, pre) = self.in_tree(&d, own.pre, "pre.out")?;
+        let green = st.success() && pre.lines().any(|l| l.contains(own.green));
+        let (mut out, mut code, mut ran) = (String::new(), None, false);
+        if green && stop.is_none() {
+            let (st, s, o) = self.in_tree(&d, &["bash", path], "run.out")?;
+            (code, ran, stop, out) = (st.code(), st.success(), s, o);
+        }
+        let bits = out.lines().filter(|l| l.contains(own.bit)).count();
+        let miss = script_missed(path, &out, stop.is_some());
         if miss {
             append(&self.p(MISSED), &format!("{path}\t{}\n", tail(&d)))?;
         }
-        let good = !miss && st.success() && bits == n && out.lines().any(|l| l.trim() == last);
+        let good = green && ran && !miss && bits == n && out.lines().any(|l| l.trim() == own.last);
         crate::writable(&tree);
         fs::remove_dir_all(&tree).map_err(|e| format!("{}:{e}", tree.display()))?;
         let rc = self.hook("after", &d)?;
-        let line = format!("{path}:要 {n} 把,咬到 {bits},結束碼 {:?}", st.code());
+        let line = if green {
+            format!("{path}:要 {n} 把,咬到 {bits},結束碼 {code:?}")
+        } else {
+            format!("{path}:沒改的時候就不是綠的(pre.out),刀沒跑")
+        };
         self.receipt(&d, "自己跑的刀檔", &line, stop.as_deref(), rc, t0)?;
         if stop.is_none() && rc == 0 {
             append(
@@ -468,15 +504,66 @@ impl Go {
                 tail(&d)
             )));
         }
+        if stop.is_none() && !green {
+            return Ok(Some(format!(
+                "{path} 沒改的時候就不是綠的,先看這台的環境 {}",
+                tail(&d)
+            )));
+        }
         if stop.is_none() && !good {
             return Ok(Some(format!("{path} 不是全部咬到,看 {}", tail(&d))));
         }
         Ok(stop)
     }
 
+    /// 在那份原始碼裡跑一個指令,印的字存檔。回(結束的樣子, 有人要求停, 印的字)。
+    fn in_tree(
+        &self,
+        d: &Path,
+        cmd: &[&str],
+        log: &str,
+    ) -> R<(std::process::ExitStatus, Option<String>, String)> {
+        let (tree, f) = (d.join("tree"), d.join(log));
+        let to = fs::File::create(&f).map_err(|e| e.to_string())?;
+        let mut kid = crate::engine(&self.j, Path::new(cmd[0]))
+            .args(&cmd[1..])
+            .env("TMPDIR", tree.join("tmp-knives"))
+            .current_dir(&tree)
+            .stdin(Stdio::null())
+            .stdout(to.try_clone().map_err(|e| e.to_string())?)
+            .stderr(to)
+            .spawn()
+            .map_err(|e| format!("{} 開不了:{e}", cmd[0]))?;
+        fs::write(d.join("pid"), format!("{}\t{}", kid.id(), cmd.join(" ")))
+            .map_err(|e| e.to_string())?;
+        let mut stop = None;
+        let st = loop {
+            if let Some(s) = kid.try_wait().map_err(|e| e.to_string())? {
+                break s;
+            }
+            if stop.is_none() {
+                stop = self.asked();
+                if stop.is_some() {
+                    crate::kill_tree(kid.id());
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        };
+        let t = fs::read(&f).map_err(|e| e.to_string())?;
+        let _ = fs::File::open(&f).and_then(|f| f.sync_all());
+        Ok((st, stop, String::from_utf8_lossy(&t).into_owned()))
+    }
+
     fn all_rest(&self, ks: &[One]) -> R<i32> {
         let _ = fs::remove_file(self.p("no-result.tsv")); // 上一輪的,跑完會重寫
-                                                          // 上次斷掉的:沒咬到的先記下來、停下來給人看,其他重跑
+                                                          // 監看程式被砍時,引擎或刀檔可能還活著、還在印:先停掉,印的字才不會再變
+        for d in subs(&self.p("passes"))
+            .iter()
+            .filter(|d| !d.join("closed").exists())
+        {
+            crate::go::kill_left(d, &self.knife);
+        }
+        // 上次斷掉的:沒咬到的先記下來、停下來給人看,其他重跑
         let mut bad = false;
         for d in subs(&self.p("passes"))
             .iter()
@@ -498,7 +585,7 @@ impl Go {
         {
             let path = read(&d.join("path"))?;
             let text = fs::read(d.join("run.out")).unwrap_or_default();
-            if script_missed(&path, &String::from_utf8_lossy(&text)) {
+            if script_missed(&path, &String::from_utf8_lossy(&text), true) {
                 append(&self.p(MISSED), &format!("{path}\t{}\n", tail(d)))?;
                 bad = true;
             }
@@ -528,7 +615,8 @@ impl Go {
             if let Some(w) = self.asked() {
                 return self.halt(&w);
             }
-            let (ok, parked) = (valid(&self.j.out)?, first(&self.p("parked.tsv"))?);
+            let (ok, mut parked) = (valid(&self.j.out)?, first(&self.p("parked.tsv"))?);
+            parked.extend(seen_bad(&self.j.out).0);
             let mut tries: BTreeMap<String, usize> = BTreeMap::new();
             for r in table(&self.p("tries.tsv"))? {
                 *tries.entry(r[0].clone()).or_default() += 1;
@@ -544,10 +632,10 @@ impl Go {
             let why = if !next.is_empty() {
                 self.one_rest(&next, ks)?
             } else if let Some(s) = SCRIPTS.iter().find(|s| {
-                let has = |n: &str| first(&self.p(n)).is_ok_and(|d| d.contains(s.0));
+                let has = |n: &str| first(&self.p(n)).is_ok_and(|d| d.contains(s.path));
                 !has("scripts.tsv") && !has(MISSED)
             }) {
-                self.one_script(*s)?
+                self.one_script(s)?
             } else {
                 break;
             };
@@ -596,7 +684,8 @@ impl Script {
 /// 每支自己跑的刀檔過了沒。
 pub fn scripts(out: &Path) -> R<Vec<(&'static str, Script)>> {
     let t = table(&out.join("scripts.tsv"))?;
-    let miss = first(&out.join(MISSED))?;
+    let mut miss = first(&out.join(MISSED))?;
+    miss.extend(seen_bad(out).1);
     let of = |n: &str| {
         let mut r = t.iter().filter(|r| r[0] == n).peekable();
         if miss.contains(n) {
@@ -609,7 +698,7 @@ pub fn scripts(out: &Path) -> R<Vec<(&'static str, Script)>> {
             Script::Bad
         }
     };
-    Ok(SCRIPTS.iter().map(|s| (s.0, of(s.0))).collect())
+    Ok(SCRIPTS.iter().map(|s| (s.path, of(s.path))).collect())
 }
 
 pub fn rest(a: &[String]) -> R<i32> {
@@ -786,28 +875,42 @@ mod tests {
     #[test]
     fn a_self_run_script_that_missed_once_is_seen_even_half_way() {
         let e = "scripts/knives-errorcode.sh";
-        let y = |t: &str| script_missed(e, t);
-        assert!(!y("KNIFE-BUILD 'o': BITES rc=101 const_panics=['o']\nKNIFE-BUILD 'o': MISSES rc=101 const_panics=[]\n"));
+        let y = |t: &str| script_missed(e, t, false);
         assert!(y("KNIFE-BUILD 'o': MISSES rc=0 const_panics=[]\n"));
         assert!(y("KNIFE-BUILD 'o': MISSES rc=101 const_panics=['x']\n"));
         assert!(y("KNIFE t: MISSES rc=0 failed=[]\n"));
         assert!(y("KNIFE t: MISSES rc=101 failed=['other']\n"));
         assert!(!y("KNIFE t: MISSES rc=-9 failed=[]\n"));
+        // 編不過:和引擎一樣要人看;自己停的那次不算;E0 只有一行可以這樣
+        assert!(y("KNIFE t: MISSES rc=101 failed=[]\n"));
+        assert!(!script_missed(
+            e,
+            "KNIFE t: MISSES rc=101 failed=[]\n",
+            true
+        ));
+        assert!(y("KNIFE-BUILD 'o': MISSES rc=101 const_panics=[]\n"));
+        let two = "KNIFE-BUILD 'o': BITES rc=101 const_panics=['o']\n".repeat(2);
+        let e0 = "KNIFE-BUILD 'o': MISSES rc=101 const_panics=[]\n";
+        assert!(!y(&(two.clone() + e0)));
+        assert!(y(&(two + e0 + "KNIFE t: MISSES rc=101 failed=[]\n")));
         assert!(y(
             "knives-errorcode: E0 negative arm wanted knife-build rc 1 (MISSES), got rc 0\n"
         ));
         let g = "scripts/release/mainline-green-knives.sh";
         assert!(!script_missed(
             g,
-            "KNIFE a: BITES (c)\nKNIFE b: ANCHOR-MISSING\n"
+            "KNIFE a: BITES (c)\nKNIFE b: ANCHOR-MISSING\n",
+            false
         ));
         assert!(script_missed(
             g,
-            "KNIFE a: BITES (c)\nKNIFE b: MISSES (c still holds)\n"
+            "KNIFE a: BITES (c)\nKNIFE b: MISSES (c still holds)\n",
+            false
         ));
         assert!(script_missed(
             g,
-            "KNIFE b: INVALID (the mutant breaks the green case)\n"
+            "KNIFE b: INVALID (the mutant breaks the green case)\n",
+            false
         ));
     }
 
