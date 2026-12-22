@@ -28,7 +28,7 @@ git show origin/claude/project-thread-mkaw51:handover/HANDOVER-四外掛設計-1
 | 27 刀單 | 準備好,沒跑過任何一把 | 沒有產品程式;工具在交接檔同一分支 | `claude/project-thread-eqqimm` 76308c12b04849f60880dcbfe82dfee5cbc920bf | `HANDOVER-27刀單-1222-public.md` | 等四樣:最後提交、安全審查的條件、正式重算、測試機空出來 |
 | 草稿 PR | 90% | #1036 f0da299ef91324199118652aa0b2ca55db2652b7;第二張(還沒開)`claude/project-thread-6dphrc-lease` 54e869af70d8685e717f878fdc0fa0177ca3ca14 | `claude/project-thread-6dphrc` 407ffedc8a1fcc101f4a494f89b248dc2bf4dd61 | `HANDOVER-草稿PR-1222-public.md` | 刀格跑完判讀 → 沒有別的工作排隊才開第二張 |
 | 環境與磁碟 | 做完 | 以 #1036 為準 | `claude/project-thread-2cso38` 575b25af5a46913532a1ebcf48b18a8f4b54a8e4 | `HANDOVER-環境與磁碟-1222-public.md` | Mac 真機測、審查 |
-| 四外掛設計 | 做完 | 只有 Linux 試做 | `claude/project-thread-mkaw51`,看分支最新的提交(這份總表也在這裡) | `HANDOVER-四外掛設計-1222-public.md` | 等 r35 畫面檔 |
+| 四外掛設計 | 做完 | 只有 Linux 試做 | `claude/project-thread-mkaw51`,看分支最新的提交(這份總表也在這裡) | `HANDOVER-四外掛設計-1222-public.md` | 順序看 `design/PLAN-users-order-1222-r4.md`(17:41 加了「沒省到就自動關掉」);等 r35 畫面檔 |
 | 早期排程與 skill | 多數已被新設計取代 | 無 | `claude/project-thread-8uroao` a8d73777c39b331ddb816cb54ea21947af8c2c9c | `HANDOVER-早期排程與skill-1222-public.md` | 不用接,查歷史時才看 |
 
 `handover/HANDOVER-timesave-four-linux-1220-r1.md` 是 12-20 的舊總覽,只當背景。
@@ -51,7 +51,7 @@ git show origin/claude/project-thread-mkaw51:handover/HANDOVER-四外掛設計-1
 |---|---|---|
 | 1 | 27 的安全審查交辦 | 現在就送 |
 | 2 | 上一次換版的紀錄 | 給 |
-| 3 | PHP 測試能不能也放一支小 PHP 檔 | 可以,排在 Node 後 |
+| 3 | PHP 測試能不能也放一支小 PHP 檔 | **已答 17:22:可以**,排在 Node 後 |
 | 4 | 瀏覽器走查要有人在場 | 排在跑刀當天 |
 | 5 | r35 畫面檔 | 私下給,不要放公開倉 |
 | 6 | 舊 `aib test` 先加 `--fresh` | 加 |
