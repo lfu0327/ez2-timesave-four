@@ -19,6 +19,17 @@ for i,r in old.items():
     if i in gr and r[3]=='只能Mac' and not gr[i]['first']:
         gr[i]['first']=True; gr[i]['why'].append('只能在Mac跑'); macn+=1
 print('mac-only added',macn)
+# 兩個開關: UNION=<檔> 每行第一欄是編號,第二席說先跑的,併進先跑; ALL=1 全部先跑(少一樣條件時用)
+import os
+U=[l.split('\t')[0].strip() for p in os.environ.get('UNION','').split(':') if p for l in open(p,encoding='utf8')]
+U=[u for u in U if re.fullmatch(r'k[0-9a-f]{16}',u)]
+if os.environ.get('UNION') and not U: raise SystemExit('UNION 檔裡沒有編號')
+miss=[u for u in U if u not in gr]; print('UNION',len(set(U)),'這個提交沒有的',len(miss),miss[:5])
+for u in U:
+    if u in gr and not gr[u]['first']: gr[u]['first']=True; gr[u]['why'].append('第二席說先跑')
+if os.environ.get('ALL')=='1':
+    for x in gr.values():
+        if not x['first']: x['first']=True; x['why'].append('全跑')
 new=[i for i in gr if i not in old]; print('new ids',len(new),collections.Counter(gr[i]['at'].rsplit(':',1)[0] for i in new).most_common(20))
 print('gone ids',len([i for i in old if i.startswith('k') and i not in gr]))
 def route(i):

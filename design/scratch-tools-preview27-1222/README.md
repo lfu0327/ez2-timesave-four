@@ -6,6 +6,7 @@
 - `NOTES.md`、`src/`、`*.jq`：第一次列刀時的第二份清單怎麼做的。
 - `all.sh`：從頭重算一次，53 秒左右；`bash all.sh <要判的提交> <現在裝的提交> <27 的起點>`。只列、只排，不跑刀。
 - `grade.py`、`route.py`：分「先跑」和「這次不跑」、分怎麼跑（`all.sh` 會叫）。
+- `route.py` 有兩個開關，在 `all.sh` 跑完後單獨再跑一次：`UNION=<第二席說先跑的檔> python3 -I route.py`（每行第一欄是編號，多個檔用 `:` 隔開）；`ALL=1 python3 -I route.py`（少一樣條件時全跑）。兩個都會重寫 `subset.sh`、`secs.jsonl`、`grade27.tsv`。
 - `rt3.py`、`out.py`：找執行時才讀專案檔的測試。
 - `c.py`、`d.py`、`e.py`、`f.py`：查和第二席不同在哪。
 

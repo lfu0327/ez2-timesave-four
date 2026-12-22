@@ -6,7 +6,9 @@ REST={x['id'] for x in json.load(open('/home/user/g/grade.json')) if not x['firs
 g=lambda *a:subprocess.run(['git',*a],capture_output=True,text=True).stdout.split()
 fs=g('ls-files'); FS=set(fs); ch={l.rstrip('\n').split('\t')[-1] for l in open('/home/user/g/diff.txt')}
 T={f:open(f,encoding='utf8').read() for f in fs if f.endswith('.rs')}
-M=re.compile(r'CARGO_MANIFEST_DIR|current_dir\(\)|env::var(?:_os)?\("CARGO"|show-toplevel|"ls-files"|include_(?:str|bytes)!\(\s*concat|static_files::(?:BUILD|ASSETS)')
+M=re.compile(r'CARGO_MANIFEST_DIR|current_dir\(\)|env::var(?:_os)?\("CARGO"|show-toplevel|"ls-files"|include_(?:str|bytes)!\(\s*concat|static_files::(?:BUILD|ASSETS)'
+  # cargo 跑測試時人在套件夾裡,所以直接寫相對路徑也讀得到專案檔
+  r'|(?:read_to_string|read_dir|fs::read|File::open|Path::new|PathBuf::from|canonicalize)\(\s*&?"(?:\.\.?/|src/|tests/|fixtures/|knives/|crates/|apps/|docs/|scripts/|aib/|xtask/|Cargo\.)')
 NONE=None
 A='crates/aibd/src/'; H='crates/aib-cloud-host/src/'; F='tests/fixtures/'
 ck=['aib/src/cockpit/']

@@ -14,12 +14,21 @@ R39 要另一席用自己的方法重算。先算完、交出結果，才可以�
 | 舊的「永遠重」清單（安全席還沒給新版前先用它練） | `lists/LIST-always-heavy-seataf-1219-r2.json` |
 | 刀的編號 | 只有編號可以用 `aib-xtask knife-spec --list` 印的，方便對；刀的內容請自己讀 |
 
+## 現況（12-22 16:46）
+
+aib-開發bot 練到第五版，中間看過和我們的差異，所以**不再算完全沒看過答案的一席**。正式那次要不要另找一席，由安全席定（補充草稿第 5 節 D）。新的一席照下面做。
+
 ## 算完以前不要看
 
 都在 `lfu0327/ez2-timesave-four` 分支 `claude/project-thread-eqqimm` 的 `design/`：
 
-- `LIST-grade-trial-ee91b2e85-1222.tsv`（逐把答案）
-- `COND-changed-first-preview27-1222-draft-r2.md`（裡面有各類的把數）
+**最簡單的記法：這個分支上只看這一份，`design/` 和 `handover/` 的其他檔、提交訊息都先不看。** 例如：
+
+- `LIST-grade-trial-ee91b2e85-1222.tsv`、`-r2.tsv`、`-r3.tsv`（逐把答案）
+- `COND-changed-first-preview27-1222-draft-*.md`（每一版都有把數和找法）
+- `LIST-runtime-readers-ee91b2e85-1222-r1.tsv`、`CHECK-second-seat-r5-161-ee91b2e85-1222-r1.tsv`
+- `ASK-security-seat-preview27-1222-supplement-draft-r1.md`
+- 專案資料夾 `handover/` 的交接檔，和 aib-開發bot 的 `swap-preview27/recalc/`
 - `RUNPLAN-preview27-1222-draft-r2.md`
 - `ASK-security-seat-preview27-1222-r1.md`（裡面有總數）
 - `scratch-tools-preview27-1222/`（我們的小程式）
