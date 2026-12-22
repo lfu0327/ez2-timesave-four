@@ -1,0 +1,107 @@
+#!/bin/bash
+# aib preview.27 正式檔(68167a1f):編、簽、量雜湊。在跑過整包測試的那台測試 Mac 上做。2026-12-23。
+#   開始   bash aib27-release.sh          (整包收據要是「全過」)
+#          bash aib27-release.sh red-ok   (整包有紅,但頻道已逐支判過、Andy 說可以)
+#   看進度 bash aib27-release.sh look
+#   清     bash aib27-release.sh clean    (只清編譯夾和下載的套件;兩個正式檔和收據留著)
+# 只編、只放在自己新建的夾。不安裝、不換版、不碰鑰匙圈和 launchctl、不用 sudo。要連網:套件從頭下載。
+# Andy 12-23 00:17「可以,換版後再跑」是他這次的例外;安全席不同意先換版。
+set -u
+F=68167a1f2823292ea7acaaa8d7278bca0df49e15; L=pv27-r1-68167a1f28; TG=aarch64-apple-darwin
+WANT="aibd 0.2.0-preview.27 macos-aarch64 $L"
+REAL=$HOME; W="$REAL/aib27-suite-68167a1f"; S="$W/src"; R="$REAL/aib27-release-68167a1f-r1"; O="$R/out"
+TC="${RUSTUP_HOME:-$REAL/.rustup}/toolchains/1.99.1-aarch64-apple-darwin/bin"
+RP="$TC:/usr/bin:/bin:/usr/sbin:/sbin"; LEASE="$REAL/.ez2-aib/state/host-lease.json"; RID=aib27-release-68167a1f
+NEED_GB=20
+gb() { df -g "$REAL" | awk 'NR==2{print $4}'; }
+drop() {  # 只刪這支自己建的
+  for x in "$@"; do
+    case "$x" in "$REAL/aib27-release-68167a1f-r1/target"|"$REAL/aib27-release-68167a1f-r1/cargo"|"$REAL/aib27-release-68167a1f-r1/home") ;; *) echo "不刪 ${x}"; continue;; esac
+    [ -d "$x" ] && [ ! -L "$x" ] && [ -O "$x" ] && rm -rf -- "${x:?}"
+  done
+}
+busy() { ps -axo pid=,comm= | awk '{p=$1;c=$0;sub(/^ *[0-9]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-lease)$/)print "  "p" "a[n]}'; }
+src_ok() { [ "$(git -C "$S" rev-parse HEAD 2>/dev/null)" = "$F" ] && [ -z "$(git -C "$S" status --porcelain 2>/dev/null)" ]; }
+start() {
+  stop() { echo "沒有開始:$1"; exit 1; }
+  [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || stop "不是 Apple 晶片的 Mac"
+  [ "$(id -u)" != 0 ] || stop "不要用 sudo"
+  [ -f "$0" ] || stop "請先把檔存到那台,再用 bash 檔名 跑"
+  [ -f "$W/receipt.txt" ] || stop "找不到整包測試的收據(${W}/receipt.txt)"
+  V=$(sed -n 's/^結論://p' "$W/receipt.txt")
+  [ "$V" = "全過" ] || [ "$1" = red-ok ] || stop "整包測試是「${V}」。先把收據貼回來判"
+  case "$V" in 全過|沒過) ;; *) stop "整包測試「${V}」,沒跑完不能編";; esac
+  [ -x "$TC/cargo" ] && [ -x "$TC/rustc" ] || stop "少 Rust 1.99.1(${TC})。先不要裝,告訴我們"
+  xcrun --show-sdk-version >/dev/null 2>&1 || stop "少 Command Line Tools"
+  src_ok || stop "原始碼不是乾淨的 68167a1f(${S})"
+  [ ! -e "$R" ] || stop "已經有 ${R}。看進度用 look;不補編"
+  B=$(busy); [ -z "$B" ] || { echo "$B"; stop "有人在編或在測,等它完"; }
+  G=$(gb); [ "$G" -ge "$NEED_GB" ] || stop "只剩 ${G} GB,要 ${NEED_GB} GB"
+  mkdir "$R" "$O" "$R/target" "$R/cargo" "$R/home" || stop "建不了 ${R}"
+  echo "$RID" > "$R/.mine"; echo "$V" > "$R/suite-verdict"; cp "$0" "$R/release.sh"
+  nohup /usr/bin/caffeinate -i -m -s /bin/bash "$R/release.sh" __run > "$R/run.out" 2>&1 < /dev/null &
+  echo "開始編了(剩 ${G} GB)。關掉視窗沒關係。看進度:bash \"$R/release.sh\" look"
+}
+look() {
+  [ -d "$R" ] || { echo "還沒開始過。"; return; }
+  if [ -f "$R/receipt.txt" ]; then cat "$R/receipt.txt"; return; fi
+  tail -n 3 "$R/progress.txt" 2>/dev/null; tail -n 1 "$R/build.log" 2>/dev/null | cut -c1-80
+  if [ -f "$R/pid" ] && kill -0 "$(cat "$R/pid")" 2>/dev/null; then echo "(還在編)"; else echo "沒在編,也沒有收據:中途斷了。把上面貼回來。"; fi
+}
+say() { echo "$(date '+%m-%d %H:%M:%S')  $*" >> "$R/progress.txt"; }
+iso() {  # 乾淨環境。路徑對照是後面的贏,所以家目錄放最前面(和 aibd-release.yml 一樣)
+  env -i PATH="$RP" HOME="$R/home" USER="$(id -un)" LANG=en_US.UTF-8 ${TMPDIR:+TMPDIR="$TMPDIR"} \
+    CARGO_HOME="$R/cargo" CARGO_TARGET_DIR="$R/target" CARGO_BUILD_JOBS=3 CARGO_TERM_COLOR=never GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1 \
+    AIBD_LOCAL_LABEL="$L" AIB_CAPTURE_TARGET="$TG" \
+    RUSTFLAGS="-D warnings --remap-path-prefix=$REAL=/home --remap-path-prefix=$R/cargo=/cargo --remap-path-prefix=$S=/src" "$@"
+}
+lease() { ( cd "$S" && env -i PATH="$TC:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" HOME="$R/home" LANG=en_US.UTF-8 PYTHONDONTWRITEBYTECODE=1 AIB_HOST_LEASE_FILE="$LEASE" python3 aib/cli.py lease "$@" ) >> "$R/lease.txt" 2>&1; }
+no_path() { local r=0; grep -a -q -F -e "$REAL" -e "$R" -e "$S" "$1" || r=$?; [ "$r" = 1 ]; }   # 只有「讀得到、而且沒有」才過
+cdh() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=\([0-9a-f]\{40\}\)$/\1/p'; }
+finish() {
+  [ "${GOT:-0}" = 1 ] && lease release --run-id "$RID"
+  { echo "== preview.27 正式檔收據 =="
+    echo "結論:${V2}"
+    echo "提交:$(git -C "$S" rev-parse HEAD 2>/dev/null)  樹:$(git -C "$S" rev-parse 'HEAD^{tree}' 2>/dev/null)  改過的檔:$(git -C "$S" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
+    echo "整包測試:$(cat "$R/suite-verdict")"
+    echo "版本字:$(cat "$R/version.txt" 2>/dev/null)"
+    cat "$R/SHA256SUMS" "$R/CDHASHES" "$R/capture-line.txt" 2>/dev/null
+    echo "$("$TC/rustc" -V);$(clang --version 2>/dev/null | head -1);SDK $(xcrun --show-sdk-version 2>/dev/null);macOS $(sw_vers -productVersion)"
+    echo "還沒做:預覽、真帳號送一句(要 Andy 同意)、換上和退回演練。這張不是換版許可。"
+    echo "紀錄寫法:維護者這次的例外,安全席不同意。"
+  } > "$R/receipt.tmp"; mv "$R/receipt.tmp" "$R/receipt.txt"; say "$V2"
+}
+run() {
+  echo $$ > "$R/pid"; V2="中途斷了"; GOT=0; trap finish EXIT; trap 'V2="被外面停掉"; exit 1' TERM INT
+  die() { V2="沒成:$1。不補編,整份貼回來"; exit 1; }
+  lease acquire --owner aib27 --what "preview.27 正式檔" --run-id "$RID" --pid $$ --ttl 10800 --exclusive || die "租約拿不到,別人在用"
+  GOT=1; cd "$S" || die "進不了原始碼夾"
+  say "編 aibd"; iso cargo build --release --locked -p aibd --target "$TG" > "$R/build.log" 2>&1 || die "aibd 編不過,看 build.log"
+  cp "$R/target/$TG/release/aibd" "$O/aibd" && no_path "$O/aibd" || die "aibd 裡有這台的路徑"
+  codesign -s - -f --options runtime --identifier app.Ez2.AIB.aibd "$O/aibd" >> "$R/build.log" 2>&1 || die "aibd 簽不了"
+  say "編 aib-capture"; iso bash scripts/release/aib-capture-mac.sh "$O/aibd" "$O/aib-capture" > "$R/capture.out" 2>> "$R/build.log" || die "aib-capture 沒成"
+  tail -n 1 "$R/capture.out" > "$R/capture-line.txt"
+  say "核對"
+  iso "$O/aibd" --version > "$R/version.txt" 2>&1; [ "$(cat "$R/version.txt")" = "$WANT" ] || die "版本字不對"
+  iso "$O/aibd" selfcheck --json > "$R/selfcheck.json" 2> "$R/selfcheck.err" || die "selfcheck 沒過"
+  python3 -I -c 'import json,sys
+a=[r for r in json.load(open(sys.argv[1])) if r.get("name")=="web_live"]
+sys.exit(not(len(a)==1 and a[0].get("web_live")=="false"))' "$R/selfcheck.json" || die "web_live 不是 false,這是開發用的檔"
+  for f in aibd aib-capture; do
+    codesign -v --strict "$O/$f" 2>> "$R/build.log" || die "${f} 簽章不對"
+    no_path "$O/$f" || die "${f} 裡有這台的路徑"
+    c=$(cdh "$O/$f"); [ "${#c}" = 40 ] || die "${f} 讀不到 CDHash"; echo "$c  $f" >> "$R/CDHASHES"
+  done
+  [ "$("$O/aib-capture" expect)" = "$(cdh "$O/aibd")" ] || die "aib-capture 不是配這顆 aibd"
+  chmod 555 "$O/aibd" "$O/aib-capture"; ( cd "$O" && shasum -a 256 aibd aib-capture ) > "$R/SHA256SUMS"
+  src_ok || die "編完原始碼有變"
+  [ "$(LC_ALL=C ls -A "$O" | tr '\n' ' ')" = "aib-capture aibd " ] || die "正式檔的夾裡多了別的"
+  V2="編好了,核對都過"
+}
+case "${1:-start}" in
+  start|red-ok) start "${1:-start}";; look) look;; __run) run;;
+  clean) [ "$(cat "$R/.mine" 2>/dev/null)" = "$RID" ] && [ ! -L "$R" ] || { echo "沒有這支建的夾"; exit 1; }
+    if [ -f "$R/pid" ] && kill -0 "$(cat "$R/pid")" 2>/dev/null; then echo "還在編,先不清"; exit 1; fi
+    drop "$R/target" "$R/cargo" "$R/home"; echo "清好了。正式檔在 ${O},收據在 ${R}/receipt.txt";;
+  *) echo "用法:bash aib27-release.sh [red-ok|look|clean]"; exit 2;;
+esac
