@@ -1,0 +1,139 @@
+diff --git a/crates/aib-cloud-host/knives/knives-cloud-host-1.sh b/crates/aib-cloud-host/knives/knives-cloud-host-1.sh
+index 8a9f0902d..9aa291005 100755
+--- a/crates/aib-cloud-host/knives/knives-cloud-host-1.sh
++++ b/crates/aib-cloud-host/knives/knives-cloud-host-1.sh
+@@ -215,9 +215,10 @@ hk customercmd.rs '    !under_sudo || records == RECORDS' '    !under_sudo || !r
+    through_sudo_the_records_directory_is_ours_only
+ # ct mask (r5, 3e53b 12-01): the wrapper writes on the host again (the old verdict removal
+ # went with 7c43201fa1; the hook runs as the container's root and must leave nothing there)
+-hk ../../aib-cloud/src/mask.rs 'see aib_cloud::mask\n/usr/bin/timeout 20 ' \
++python3 -I scripts/knife.py crates/aib-cloud/src/mask.rs 'see aib_cloud::mask\n/usr/bin/timeout 20 ' \
+    'see aib_cloud::mask\nrm -f /run/ez2-cloud/mask/x\n/usr/bin/timeout 20 ' \
+-   the_wrapper_writes_nothing_and_never_fails_a_start
++   --expect-fail the_wrapper_writes_nothing_and_never_fails_a_start \
++   -- cargo test -p aib-cloud-host --locked the_wrapper_writes_nothing_and_never_fails_a_start
+ # customer key: a site list that is not one is taken as it is
+ hk customercmd.rs '    ok.then_some(codes)' '    (ok || true).then_some(codes) // knife' \
+    the_site_list_of_an_entry_is_codes_or_an_error
+diff --git a/crates/aibd/knives/knives-r40-chat-b58db.sh b/crates/aibd/knives/knives-r40-chat-b58db.sh
+index dcbfb6da5..dd6ff945c 100755
+--- a/crates/aibd/knives/knives-r40-chat-b58db.sh
++++ b/crates/aibd/knives/knives-r40-chat-b58db.sh
+@@ -9,6 +9,9 @@ KNIFE_MISS=
+ k() { python3 -I scripts/knife.py "apps/web/dist/$1" "$2" "$3" \
+   --expect-fail the_page_is_checked_without_a_browser \
+   -- cargo test -p aibd --locked --test page_static the_page_is_checked_without_a_browser || { KNIFE_MISS="${KNIFE_MISS}x"; echo "KNIFE-MISS $1: $2" >&2; }; }
++kp() { python3 -I scripts/knife.py "apps/web/$1" "$2" "$3" \
++  --expect-fail the_page_is_checked_without_a_browser \
++  -- cargo test -p aibd --locked --test page_static the_page_is_checked_without_a_browser || { KNIFE_MISS="${KNIFE_MISS}x"; echo "KNIFE-MISS $1: $2" >&2; }; }
+ # CK1 @ 選單的整頁 MutationObserver 又一直掛著(r40_perf_at_observer_always_on;9ad07 page-perf)
+ k r40/r40-chat-data.js 'atWatch(AS.open); }); };' 'atWatch(true); }); };'
+ # CK2 分隔室簽章又放 ws.js 頭像 HTML 長度(r40_perf_room_sig_html_length)
+@@ -430,7 +433,7 @@ k r40/r40-set.js "if (m === 'windows_hello') now += OM.winHow;" "if (false) now
+ # CK214 別頁改本人確認方式被擋沒說只有內建頁能改(r40_set_owner_method)
+ k r40/r40-set.js "page_only: 'pageOnly' };" "page_only_x: 'pageOnly' };"
+ # CK215 設定頁沒接 r40-set 那一塊(r40_set_wiring;產生器規則 S32)
+-k ../tools/r40-split.mjs "'S32');" "'S32x');"
++kp tools/r40-split.mjs "'S32');" "'S32x');"
+ # CK216 自動接續上限收 100 次(r40_set_next_auto;aibd 只收 0–99)
+ k r40/r40-set.js "const naOk = (n) => Number.isInteger(n) && n >= 0 && n <= 99;" "const naOk = (n) => Number.isInteger(n) && n >= 0;"
+ # CK217 自動接續上限打開時沒有次數格(r40_set_next_auto)
+@@ -788,7 +791,7 @@ k r40/chat-room40.js "Click to open its own chat; double-click" "點一下開個
+ # CK390 路徑太長的字寫死上限數字(afb95 N1:上限在 aibd,字裡不寫數;r41_brainlib_afb95_fields)
+ k r40/widgets/aib-brain-lib/aib-brain-lib.js "The path is too long for" "The path is too long (over 80 characters) for"
+ # CK391 品牌圖整頁量測開 /(配好會跳 r40,量到 0 張;measure_tests_stay_on_old_home)
+-k ../test/logo-measure.test.cjs "srv.address().port + '/?home=1';" "srv.address().port + '/';"
++kp test/logo-measure.test.cjs "srv.address().port + '/?home=1';" "srv.address().port + '/';"
+ # CK392 設定窗開的選來源窗,關掉不回設定窗(r40_src_panel_row_opens_same_menu)
+ k r40/r40-src.js "const b = BACK; BACK = null; if (typeof b === 'function') b(); }" "const b = BACK; BACK = null; }"
+ # CK393 設定窗那一格點了不帶回程(r40_src_panel_row_opens_same_menu)
+@@ -844,9 +847,9 @@ k r40/r40-chat-data.js $'title="${agE(on ? agT(\'取消認同\') : agT(\'認同
+ # CK418 認同鈕的字不包 agE(afb95 N4;r40_agree_btn_escaped)
+ k r40/r40-chat-data.js $'>${agE(on ? agT(\'已認同\') : agT(\'認同\'))}<' $'>${on ? agT(\'已認同\') : agT(\'認同\')}<'
+ # CK419 品牌圖量測找不到新版面的 AI 登入(只找舊左欄分頁;measure_logo_new_home)
+-k ../test/logo-measure.test.cjs $'document.querySelector(\'[data-ftab="login"]\') || document.querySelector(\'[data-nptab="set"]\')' $'document.querySelector(\'[data-ftab="login"]\')'
++kp test/logo-measure.test.cjs $'document.querySelector(\'[data-ftab="login"]\') || document.querySelector(\'[data-nptab="set"]\')' $'document.querySelector(\'[data-ftab="login"]\')'
+ # CK420 網站清單量測回去量舊首頁(那裡沒有網站清單;measure_meters_on_ez2_page)
+-k ../test/meters-measure.test.cjs "PAGE = '/r40/ez2.html';" "PAGE = '/index.html';"
++kp test/meters-measure.test.cjs "PAGE = '/r40/ez2.html';" "PAGE = '/index.html';"
+ # CK421 決定卡的「回答」寫死中文(9ad07 舊字四語;need_card_words_four_lang)
+ k ws.js $'data-aseat="${esc(s.seat_id)}">${esc(needW(\'ans\'))}</button>' $'data-aseat="${esc(s.seat_id)}">回答</button>'
+ # CK422 被問卡的抬頭寫死中文(need_ask_head_four_lang)
+@@ -1115,7 +1118,7 @@ k r40/r40-upd.js "pad(d.getHours()) + ':' + pad(d.getMinutes());" "pad(d.getUTCH
+ # CK608 AI 登入「用完了 · 何時恢復」的時刻又寫成 UTC(reason: r40_acct_held_is_limit —— 同 CK607,afb95 附錄 25 T1;停用時刻 r40_acct_disable_rows 用同一個 hm 也會紅)。這台時區是 UTC 時這把會活下來
+ k r40/r40-acct.js "const hm = (sec) => { const d = new Date(sec * 1000); return String(d.getHours())" "const hm = (sec) => { const d = new Date(sec * 1000); return String(d.getUTCHours())"
+ # CK609 暫設 TZ 的檢查還原時停在 UTC(Windows 上 delete TZ 的樣子),之後用本地時間的預期全偏(reason: ws_static_tz_back_to_system —— ws-static 檔尾自我檢查;afb95 附錄 25 T2)。這台時區本來就是 UTC 時這把會活下來
+-k ../test/ws-static.test.cjs "else if (SYS_TZ) process.env.TZ = SYS_TZ;" "else if (SYS_TZ) process.env.TZ = 'UTC';"
++kp test/ws-static.test.cjs "else if (SYS_TZ) process.env.TZ = SYS_TZ;" "else if (SYS_TZ) process.env.TZ = 'UTC';"
+ # CK610 淺色下行事曆裡的年份框、「今天 / 本週」欄又只翻成淺底、字還是淺色(淺底淺字,對比約 1.1;aeb5c 測試機實走、9ad07 定「整塊留深底」)(reason: r45_pv3_light_keep_dark_whole)
+ k r40/r40-extra.css ':root[data-theme=light] .artlay .artbox{background:var(--panel)}' ':root[data-theme=light] .artlay .artbox{background:var(--panel)}:root[data-theme=light] .cbcaldlg .ez2cal input,:root[data-theme=light] .cbsched,:root[data-theme=light] .cbcaldlg .ez2cal-dt .tag{background:var(--panel2)}'
+ # CK626 /model 選單又只寫別名(fable fable),看不到數字版號(reason: r45_cmd_model_version_shown —— Andy 12-18「沒有帶出數字版號,這非常重要」)
+diff --git a/crates/aibd/knives/knives-r40-shell-39ac5.sh b/crates/aibd/knives/knives-r40-shell-39ac5.sh
+index efa9d909a..860bc953e 100755
+--- a/crates/aibd/knives/knives-r40-shell-39ac5.sh
++++ b/crates/aibd/knives/knives-r40-shell-39ac5.sh
+@@ -9,6 +9,9 @@ KNIFE_MISS=
+ k() { python3 -I scripts/knife.py "apps/web/dist/r40/$1" "$2" "$3" \
+   --expect-fail the_page_is_checked_without_a_browser \
+   -- cargo test -p aibd --locked --test page_static the_page_is_checked_without_a_browser || { KNIFE_MISS="${KNIFE_MISS}x"; echo "KNIFE-MISS r40/$1: $2" >&2; }; }
++kp() { python3 -I scripts/knife.py "apps/web/$1" "$2" "$3" \
++  --expect-fail the_page_is_checked_without_a_browser \
++  -- cargo test -p aibd --locked --test page_static the_page_is_checked_without_a_browser || { KNIFE_MISS="${KNIFE_MISS}x"; echo "KNIFE-MISS r40/$1: $2" >&2; }; }
+ # RS1 data-st 沒用 CSSOM 套上,CSP 下版面全跑掉(r40_data_st_not_applied)
+ k r40-data.js "el.style.cssText = v || ''" 'void v'
+ # RS2 模板又寫回行內 style(r40_shell_inline_style)
+@@ -806,9 +809,9 @@ k r40-perm.js "toSafe.length > 1 ? tr('關掉「{x}」其中任何一項" "toSaf
+ # RS402 剛取消過指紋窗(pair_touch_cooling)寫成「先關掉另一個驗證視窗」(afb95 附錄 7 N1;ez_add_forbidden_cooling_says_wait)
+ w "if (r === 'pair_touch_cooling') return ezW('forbidCool');" "if (r === 'pair_touch_coolingX') return ezW('forbidCool');"
+ # RS403 網站清單量測沒守門就開瀏覽器(本人那台也會開;r43_browser_tests_only_on_test_machine)
+-k ../../test/meters-measure.test.cjs "if (process.env.AIB_TEST_MACHINE !== '1' && process.env.CI" "if (false && process.env.AIB_TEST_MACHINE !== '1' && process.env.CI"
++kp test/meters-measure.test.cjs "if (process.env.AIB_TEST_MACHINE !== '1' && process.env.CI" "if (false && process.env.AIB_TEST_MACHINE !== '1' && process.env.CI"
+ # RS404 品牌圖量測沒守門就開瀏覽器(r43_browser_tests_only_on_test_machine)
+-k ../../test/logo-measure.test.cjs "if (process.env.AIB_TEST_MACHINE !== '1' && process.env.CI" "if (false && process.env.AIB_TEST_MACHINE !== '1' && process.env.CI"
++kp test/logo-measure.test.cjs "if (process.env.AIB_TEST_MACHINE !== '1' && process.env.CI" "if (false && process.env.AIB_TEST_MACHINE !== '1' && process.env.CI"
+ # RS405 貼卡冷卻秒數跟 aibd TOUCH_COOL 對不上(afb95 附錄 9 N1;r43_cooling_words_follow_touch_cool)
+ w "等一下(約 30 秒)再按一次" "等一下(約 20 秒)再按一次"
+ # RS406 閒著時打開權限頁,之後開始做事不會變灰(只在打開時就忙才讀;aeb5c VERIFY-r42-86911aa61f L1;r43_perm_goes_grey_when_turn_starts)
+@@ -968,7 +971,7 @@ k widgets/r40-widgets.css ".send>.hb{position:absolute;top:-17px;" ".send>.hb{po
+ # RS490 主機卡沒站到膠囊底,頭頂不露(r45_hostcap_head_above)
+ k widgets/r40-widgets.css ".send>.hb>.hbz{align-self:flex-end;align-items:flex-end;margin-bottom:-24px}" ".send>.hb>.hbz{align-self:flex-end;align-items:flex-end;margin-bottom:-12px}"
+ # RS491 產生器沒把 .gs 的邊、圈、底拿掉(r45_hostcap_one_rule)
+-k ../../tools/r40-chat.mjs "color:var(--gold-pale)}', 'C49');" "color:var(--gold-pale);height:32px}', 'C49');"
++kp tools/r40-chat.mjs "color:var(--gold-pale)}', 'C49');" "color:var(--gold-pale);height:32px}', 'C49');"
+ # RS492 主機的箭頭又自己一套(r45_hostcap_one_rule)
+ k widgets/r40-widgets.css ".cbarw,.hb .hbarw{flex:none;" ".cbarw{flex:none;"
+ # RS493 設定面板蓋到露出來的頭(r45_hostcap_arrow_pops;r45 定稿小窗拿掉、改設定面板)
+@@ -1218,7 +1221,7 @@ k r40-extra.css ':root[data-theme=light] .cmdpop{background:var(--panel);' ':roo
+ # RS652 淺色裡頂列分頁膠囊還是黑框(9ad07 同類;r45_pv3_light_like_dark)
+ k r40-extra.css ':root[data-theme=light] .head .tabs,:root[data-theme=light] .head .lk,' ':root[data-theme=light] .head .lk,'
+ # RS653 平台認不出來就當 Mac(9ad07 預覽 3;r45_pv3_os_from_browser)
+-k ../aib-page.js "? 'mac' : ''; };" "? 'mac' : 'mac'; };"
++kp dist/aib-page.js "? 'mac' : ''; };" "? 'mac' : 'mac'; };"
+ # RS654 右上角認不出來的電腦寫成「這台 Mac」(9ad07 預覽 3;r45_pv3_os_from_browser)
+ k shell.js ":'這台電腦'};" ":'這台 Mac'};"
+ # RS655 主機卡在 Windows 以外一律寫「這台 Mac」(9ad07 預覽 3;r45_pv3_os_from_browser)
+@@ -1230,19 +1233,19 @@ k r40-owner.js "k === 'mac' ? tr('{h}:確認是你本人', { h: 'Touch ID' })" "
+ # RS658 讀 sessions 時不再把新跑起來的席放進左欄(換版後還在接回的席一直不出現;r45 M3 A;r45_m3_sess_adds_live)
+ k r40-data.js " if (on && liveAdd(p, x)) ch = true; }" " }"
+ # RS659 只有斷線又接上才請外框讀 sessions,第一次接上不讀(開頁到接上之間開起來的席漏掉;r45 M3 B;r45_m3_connect_asks_sess)
+-k ../ws.js "      if (R40_FRAME) { try { parent.postMessage({ r40sess: 1 }, location.origin); } catch (e) { /* 外框不在 */ } }" "      if (R40_FRAME && PUSH.up) { try { parent.postMessage({ r40sess: 1 }, location.origin); } catch (e) { /* 外框不在 */ } }"
++kp dist/ws.js "      if (R40_FRAME) { try { parent.postMessage({ r40sess: 1 }, location.origin); } catch (e) { /* 外框不在 */ } }" "      if (R40_FRAME && PUSH.up) { try { parent.postMessage({ r40sess: 1 }, location.origin); } catch (e) { /* 外框不在 */ } }"
+ # RS660 框沒換到那一房也清掉 whereBack(之後不再試,換版前停的那一席回不去;r45 M3 C;r45_m3_back_waits_for_room)
+-k ../ws.js "      D.go(c); if (D.cur === c) S.whereBack = '';" "      D.go(c); S.whereBack = '';"
++kp dist/ws.js "      D.go(c); if (D.cur === c) S.whereBack = '';" "      D.go(c); S.whereBack = '';"
+ # RS661 r40 框裡又直接改 S.mode(這一層在 B、框還在共同對話 ⇒ B 的草稿出現在共同對話;r45 M3 C;r45_m3_back_waits_for_room)
+-k ../ws.js "    if (!R40_FRAME) { S.mode = wb; S.whereBack = ''; return; }" "    { S.mode = wb; S.whereBack = ''; return; }"
++kp dist/ws.js "    if (!R40_FRAME) { S.mode = wb; S.whereBack = ''; return; }" "    { S.mode = wb; S.whereBack = ''; return; }"
+ # RS662 框裡加了席不再請這一層再試換房(要等下一次剛好重畫;r45 M3 C;r45_m3_back_waits_for_room)
+ k r40-chat-data.js "    if (typeof window.__wsWhereBack === 'function') window.__wsWhereBack(); // r45 M3:換版前停的那一席剛進來 ⇒ 現在才換過去" "    // (拿掉)"
+ # RS663 重整後要回去的那一席還沒進左欄就放棄(r45 M3 D;r45_m3_back_waits_for_seat)
+ k r40-data.js "        if (!S.open.some((x) => x.code === want && x.st === 'ok')) return;" "        if (!S.open.some((x) => x.code === want && x.st === 'ok')) return clearInterval(t);"
+ # RS664 換版前停的那一席過了兩分鐘還帶人回去(B 幾分鐘後才被開起來,畫面沒人碰就自己跳;aeb5c VERIFY-r45-pv4 M;r45_m3_back_not_after_long)
+-k ../ws.js "    if (S.whereBackAt && Date.now() - S.whereBackAt > 120000) { S.whereBack = ''; return; }" "    if (false) { S.whereBack = ''; return; }"
++kp dist/ws.js "    if (S.whereBackAt && Date.now() - S.whereBackAt > 120000) { S.whereBack = ''; return; }" "    if (false) { S.whereBack = ''; return; }"
+ # RS665 放回時沒記下是什麼時候放的(兩分鐘的期限永遠不到;r45_m3_back_not_after_long)
+-k ../ws.js "{ S.whereBack = kw; S.whereBackAt = Date.now(); } };" "{ S.whereBack = kw; } };"
++kp dist/ws.js "{ S.whereBack = kw; S.whereBackAt = Date.now(); } };" "{ S.whereBack = kw; } };"
+ # RS666 開頁時一席都還沒接回(空畫面)就不再讀 sessions(席都回來了還寫「還沒有開 AI」,要手動重整;aeb5c VERIFY-r45-pv5 M;r45_empty_page_rereads_sessions)
+ k r40-data.js "if (S.open.length || ++emptyN > 40) return clearInterval(emptyT); sessRead(); }, 3000);" "if (true) return clearInterval(emptyT); sessRead(); }, 3000);"
+ # RS667 左欄已經有席了還一直讀(沒停;r45_empty_page_rereads_sessions)

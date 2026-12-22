@@ -154,7 +154,7 @@ PLAN … sha16=9d41273c08188113 knives=13902
 
 ### 順便查到、27 要留意的
 
-- **15 把在 GitHub 刀格跑不成**：刀檔把路徑寫成 `../…`，`aib-knife` 直接讀刀檔時會拒絕（`path escapes root`）。`r40-chat` 5 把、`r40-shell` 9 把、`cloud-host-1` 1 把；紀錄裡看到其中 3 把真的被拒。**引擎不受影響**：`plan` 會先把路徑整理好，`ee91b2e85` 上 19,274 把沒有一把還帶 `..`。
+- **路徑寫成 `../…` 的 15 把**：走引擎不會被拒，直接用 `aib-knife` 讀刀檔會被拒。查法和名單在第 8 節。
 - **#1027 另外有 4 支是紅的**，各有 1 把沒過。刀的字到 27 都沒改：
 
 | 刀 | 當時 | 它改的檔後來有沒有改 |
@@ -176,7 +176,49 @@ PLAN … sha16=9d41273c08188113 knives=13902
 | 兩席聯集 15,105 | 約 13 小時 | 約 22 小時 |
 | 全跑 19,315 | 約 18 小時 | 約 31 小時 |
 
-**測試機不是 GitHub 的機器，快慢沒量過，所以右欄不是預測。** 只說明原來的估計偏樂觀。要準，得用測試機 r47a 的舊帳本。
+**測試機不是 GitHub 的機器，快慢沒量過，所以右欄不是預測。** 只說明原來的估計偏樂觀。要準，得用測試機 r47a 的舊帳本；aib-開發bot 沒有那份，應該在測試機上。
+
+**沒有帳本就用實測換算**：每台開跑後，等頁面刀和其他刀各跑滿 30 把，從帳本取兩類各自的平均 `total_secs`（第一把含冷編的不算），乘上各自剩下的把數，除以那台分到的比例，再報一次新的時間。只重報時間，**不因此停、不少跑**。
+
+## 8. 路徑寫成 `../` 的 15 把（12-22 17:05 查，`ee91b2e85` 和 `e29037dd` 各排一次）
+
+**結論：走引擎不會被拒，27 不必為這件事改刀檔。**
+
+| 問題 | 答案 |
+|---|---|
+| `plan` 排不排得進去 | 15 把都在計畫裡，路徑都已整理好；整份計畫沒有一把帶 `..`，沒有拒絕也沒有略過。整理路徑的是 `xtask/src/knife_spec.rs` 的 `normal_path` |
+| 真的跑時會不會又用原來的路徑 | 不會。`knife_fleet.rs` 的 `cmd_run` 直接拿計畫裡的 `file`，不再讀刀檔；`runner.rs` 的 `resolve_safe_target` 檢查的是整理過的路徑。15 個檔都在、不是連結，原字各剛好一次 |
+| 有沒有在不走引擎的 913 把裡 | 沒有，0 把。整份刀檔用 `aib-knife` 跑的 11 支也用「只預檢」試過，11 支都 `READY` |
+| 直接用 `aib-knife` 讀這三支會怎樣 | 會被拒。`aib-knife <刀檔>` 是那一把 `NOT-RUN`；**`aib-knife run` 是整支不跑**（`ANCHOR-STOP`，三支都是） |
+| GitHub 上 | 兩支 `r40` 的 14 把在 Linux 刀格會 `NOT-RUN`。`cloud-host-1` 那一把由 macOS 的步驟用 bash 直接跑，不經過 `aib-knife`，不受這件事影響（草稿 PR 上那格不會跑） |
+
+| 刀檔:行（`e29037dd`） | 編號 | 引擎計畫裡的路徑 |
+|---|---|---|
+| `knives-r40-chat-b58db.sh:433` | `kdeacd36bff762a9a` | `apps/web/tools/r40-split.mjs` |
+| `…:791` | `kc6cdcc8bf23830a4` | `apps/web/test/logo-measure.test.cjs` |
+| `…:847` | `kc7f3030945a3c720` | `apps/web/test/logo-measure.test.cjs` |
+| `…:849` | `k94e61d532d91cbd5` | `apps/web/test/meters-measure.test.cjs` |
+| `…:1118` | `k8c392f661bd44739` | `apps/web/test/ws-static.test.cjs` |
+| `knives-r40-shell-39ac5.sh:809` | `kd0959cf0aeac6ac8` | `apps/web/test/meters-measure.test.cjs` |
+| `…:811` | `k8d9d69748493afed` | `apps/web/test/logo-measure.test.cjs` |
+| `…:971` | `kc5750d61d1220501` | `apps/web/tools/r40-chat.mjs` |
+| `…:1221` | `kaf6dbfcde94e7144` | `apps/web/dist/aib-page.js` |
+| `…:1233` | `k47bc763d8b18d2d6` | `apps/web/dist/ws.js` |
+| `…:1235` | `k017cdfa56f793a6f` | `apps/web/dist/ws.js` |
+| `…:1237` | `k89f01f236bde12b0` | `apps/web/dist/ws.js` |
+| `…:1243` | `k6e9b7f0f4f70b6dd` | `apps/web/dist/ws.js` |
+| `…:1245` | `k2c5299c131282602` | `apps/web/dist/ws.js` |
+| `knives-cloud-host-1.sh:218` | `ka1a1ecea62582b2d` | `crates/aib-cloud/src/mask.rs` |
+
+**改法已寫好，沒有推給任何人的分支**：`design/PATCH-dotdot-15-e29037dd-1222-r1.diff`。只把路徑寫正（兩支 `r40` 各加一個 `kp` 包裝，`cloud-host-1` 改成直接呼叫）。在暫存樹試過：三支都 `READY`、和 bash 讀法一致，全部 19,284 把的編號和內容一字不差。沒有跑刀。
+
+建議 **27 先不改**：引擎不受影響，改了要多審三個檔，而且兩支 `r40` 在 GitHub 本來就會逾時，改了那格還是紅。優點是最後提交少一個變數；缺點是那 14 把在 GitHub 仍然沒有證據，只靠測試機。之後的版本再改。
+
+### 同時查到：`e29037dd` 有 1 把刀的原字出現兩次，要在最後提交前修
+
+`k24b382668c62e957`（SGO34，`knives-relay-goes-on-1222.sh:79`）。原字 `countdowns_off(&st);`（前面 20 個空格）在 `account_relay.rs` 有兩處：第 3763 行的程式，和 `e29037dd` 新加的測試字串第 14053 行。`knife-anchors` 會紅，這把跑不成。`ee91b2e85` 和 `7fa40bb41` 上只有一處。
+改法（沒編過）：測試那行不要整串寫出來，例如 `.contains(&format!("\n{}countdowns_off(&st);", " ".repeat(20)))`。刀不用改。
+
 
 - 真的跑過：純文字的列刀、對錨、引擎的 `plan`、位址檢查。
 - 只讀過：27 的差異、引擎的 `run` 和 `merge`、GitHub 刀格的紀錄。
