@@ -1,4 +1,4 @@
-# 交接：寫四外掛（12-23 07:37，台北）
+# 交接：寫四外掛（12-23 07:54，台北）
 
 這份公開版和專案資料夾那份內容一樣。沒有帳號、金鑰、機器名、個人路徑。前一份（第 1、2 步的細節、判定的設計、已知限制）還有效：`HANDOVER-寫四外掛-1222-public.md`。
 
@@ -11,7 +11,7 @@
 | 內容 | 倉、分支 | 提交 |
 |---|---|---|
 | 第 1、2 步 | ez2app/ez2-aib `claude/project-thread-aelxka`（草稿 #1039，底 `base/r40-ui-same`） | `02f9ad8cf34299b8324dd6b840e29a9f64b45629` |
-| 第 3 到第 6 步、第 8 步第一版 | 這個倉 `progress/timesave-step5/step3-to-6.patch`，接在上面那個提交 | 套完等於本機 `020423d197a6e5d9b7e9c187c2d3afd304abfd2c`（驗過，一模一樣） |
+| 第 3 到第 6 步、第 8 步第一版 | 這個倉 `progress/timesave-step5/step3-to-6.patch`，接在上面那個提交 | 套完等於本機 `e0ed3a17bcb9562b4391be860220a70a89e8e163`（驗過，一模一樣） |
 | 裡面用到的測試工具 aib-test | ez2app/ez2-aib `claude/python-to-rust-80heg2`（別條線的，只能用不能改） | `6e66739e88ca33b18d8926b4e85f7e82d2137edb` |
 
 拿到能編的樣子：
@@ -23,7 +23,7 @@ cargo test --locked -p aib-timesave -p aib-timesave-api -p aib-timesave-plugins
 cargo clippy -p aib-timesave -p aib-timesave-api -p aib-timesave-plugins --all-targets -- -D warnings
 cargo run -q -p aib-xtask -- knife-anchors
 ```
-跑刀：`crates/aib-timesave/knives/knives-01-base.sh`（TB1–TB570）、`knives-02-page.sh`（結果頁，71 把）、`crates/aibd/knives/knives-timesave-page.sh`（aib 那一支，19 把）、`crates/aib-timesave-plugins/knives/knives-01-plugins.sh`（TP1–TP7），用倉裡的 aib-knife `--from-commit`。只在本機、分批跑。Andy：「原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
+跑刀：`crates/aib-timesave/knives/knives-01-base.sh`（TB1–TB581）、`knives-02-page.sh`（結果頁，73 把）、`crates/aibd/knives/knives-timesave-page.sh`（aib 那一支，19 把）、`crates/aib-timesave-plugins/knives/knives-01-plugins.sh`（TP1–TP7），用倉裡的 aib-knife `--from-commit`。只在本機、分批跑。Andy：「原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
 
 看它實際的樣子（在丟掉也沒關係的副本裡）：
 ```
@@ -49,6 +49,8 @@ cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # �
 - `page.rs`（第 6 步）把紀錄算成結果頁的一份 JSON。不知道就是 null，絕不寫 0；最後 `tidy` 把密碼、家目錄、會翻轉文字的符號拿掉。
 - `person.rs`（第 5 步）人自己開、關、交回自動：檢查和刀兩邊一起記；關了只是不問它，一項檢查都不會少。③ 說錯過的，要加 `--even-so` 才會再開。
 - `jobs.rs`（第 8 步）只提醒，不擋人。清單寫的和 git 看到的（每個工作資料夾、還沒併回主線的）合在一起比；看不到的會說（別台電腦、沒開資料夾的分支）。
+- `programs.rs`（第 9 步，Rust）`cargo test` 每次把所有測試程式重跑；它從那一次的輸出讀出每個程式過不過，和上一次比：程式一模一樣、別的檔也沒變，這次還是過 = 「可以不跑」說對。**只記不省**，記在 `programs.json`。測試自己去讀的 `.rs` 看不到，所以還不能拿來省。
+- `engines.rs` 的 `anew`（第 9 步，Go 等）發佈前叫會「重講上次結果」的工具全部真跑：go 加 `-count=1`、Gradle 加 `--rerun-tasks`、Turborepo、Nx 用設定。
 - `auto.rs`（第 5 步）十輪沒省到就自動關。`Opts.follow` 是空的 ⇒ 不生效。**要打開就是填它，先問 Andy。**
 
 ## 3. 結果
@@ -69,7 +71,8 @@ cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # �
    - 畫面只有中文；程式給的句子四種語言都有。
 2. 第 5 步打開前還缺：檔案要能同時跑好幾個；每天一列的加總檔。
 3. 第 8 步已知、先接受的：自己把已經被別人接走的改動拿掉（revert、刪掉）時不會說；主線中途把檔改名時，舊分支和新分支不會湊成一對（只會說「主線改過」）；清單裡中間有星號的寫法會多說（29,640 對裡 1,394 對），因為只看星號前後的字；同一個檔改不同地方也會提醒（故意的）。要改的話，先改清單那一項：`jobs.rs` 的 `fits` 換成一段一段比。還沒做：aib 裡開兩個 AI 之前先叫它（那是別人的檔，要先講好）。
-4. 第 9 步先量真的 PHP 專案；第 7 步等安全席和 Andy。
+4. 第 9 步：Go 量過（20 個套件、每個 0.2 秒：全跑 3.1 秒，`go test` 自己沿用 0.3 秒）⇒ 不用外掛再做。Rust 量過（12 個套件、每個 0.5 秒：沒改 6.4 秒、改一個 7.0 秒，都是全部重跑）⇒ 值得做，先只記。PHP 要先量真的專案（要 Andy）。手機 App 排最後。
+5. 第 7 步等安全席和 Andy。
 
 已照建議先做、要改回來很容易的選擇：
 - ③ 被自動關掉 30 天後再試一次：`auto.rs` 的 `AGAIN_MS` 改成 `None` 就回到不試。
@@ -96,6 +99,8 @@ cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # �
 - 正在 rebase 的資料夾，git 看到的只有做到一半的樣子；沒做完的在 `orig-head` 那個提交裡。
 - 併成一個提交進主線（squash）之後，主線同一個檔又被改過，內容就對不上了；要比「這一段改動」有沒有進去，不是比整個檔。
 - 考題裡兩個分支在同一秒做一模一樣的提交，git 會給同一個編號，考題就白考了。
+- 改過的考題一定要真的跑一次才算：aib 那邊有一題改完只編過、沒跑，三小時後才發現它自己寫錯。
+- `cargo test` 的「跑哪個程式」和「結果」是兩條不同的輸出，前後會分開；要照順序配，數量不一樣就不要猜。
 - `cargo fmt` 會動到刀要找的那段字，之後要重跑 `knife-anchors`。
 - 不要在雲端跑 `crates/aib-lease` 的 `tests/run.rs`，它會停掉整台的程式。
 

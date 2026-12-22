@@ -13579,7 +13579,7 @@ index ab7590ab..938b3089 100644
      }
  }
 diff --git a/crates/aib-timesave-plugins/tests/together.rs b/crates/aib-timesave-plugins/tests/together.rs
-index 427151b5..56d9d0fc 100644
+index 427151b5..6cf427ec 100644
 --- a/crates/aib-timesave-plugins/tests/together.rs
 +++ b/crates/aib-timesave-plugins/tests/together.rs
 @@ -4,12 +4,15 @@
@@ -13609,7 +13609,15 @@ index 427151b5..56d9d0fc 100644
              of_commit: false,
          }
      }
-@@ -287,6 +292,14 @@ fn every_combination_runs_every_item_and_ends_as_without_plugins() {
+@@ -105,6 +110,7 @@ impl World {
+             root: self.root.clone(),
+             limit: Duration::from_secs(60),
+             agreed: Box::new(|| Ok(())),
++            release: false,
+         };
+         self.go_with(items, opts, &engine)
+     }
+@@ -287,6 +293,14 @@ fn every_combination_runs_every_item_and_ends_as_without_plugins() {
              };
              assert_eq!(*h, want, "{name}");
          }
@@ -13624,7 +13632,7 @@ index 427151b5..56d9d0fc 100644
          // ① alone changes the order of the rest
          assert_ne!(slow_first, on[0], "reason: rank_not_used with {on:?}");
          written_down(&w, &s, on);
-@@ -609,6 +622,714 @@ fn a_plugin_that_guessed_wrong_is_named_with_the_check() {
+@@ -609,6 +623,714 @@ fn a_plugin_that_guessed_wrong_is_named_with_the_check() {
      assert_eq!(s.wrong, ["a", "gone"]);
  }
  
@@ -14339,6 +14347,38 @@ index 427151b5..56d9d0fc 100644
  #[test]
  fn an_engine_that_broke_is_never_all_well_whatever_the_items_say() {
      let w = world();
+@@ -629,6 +1351,7 @@ fn one_that_takes_too_long_is_ended_and_did_not_pass() {
+         root: w.root.clone(),
+         limit: Duration::from_secs(1),
+         agreed: Box::new(|| Ok(())),
++        release: false,
+     };
+     let t = Instant::now();
+     let list = vec![w.check("slow", 2, "pass", 60_000)];
+@@ -699,6 +1422,7 @@ fn a_change_is_told_when_it_happens_not_at_the_end() {
+         root: w.root.clone(),
+         limit: Duration::from_secs(60),
+         agreed: Box::new(|| Ok(())),
++        release: false,
+     };
+     run(
+         &w.root,
+@@ -740,6 +1464,7 @@ fn a_round_that_broke_off_goes_on_only_with_nothing_changed() {
+         root: w.root.clone(),
+         limit: Duration::from_secs(60),
+         agreed: Box::new(|| Ok(())),
++        release: false,
+     };
+     let list = || -> Vec<Item> {
+         ["a", "b", "c", "d"]
+@@ -803,6 +1528,7 @@ fn files_that_change_while_it_runs_are_said_and_the_results_stand_for_nothing_la
+         root: w.root.clone(),
+         limit: Duration::from_secs(60),
+         agreed: Box::new(|| Ok(())),
++        release: false,
+     };
+     let list = || vec![w.check("a", 0, "pass", 0), w.check("b", 0, "pass", 0)];
+     let file = w.root.join("src/a.txt");
 diff --git a/crates/aib-timesave/Cargo.toml b/crates/aib-timesave/Cargo.toml
 index c6da2ebc..1c3f2a8e 100644
 --- a/crates/aib-timesave/Cargo.toml
@@ -15608,7 +15648,7 @@ index 00000000..eed0414a
 +    Ok(c.fixed >= w.fixed && c.told < w.told)
 +}
 diff --git a/crates/aib-timesave/knives/knives-01-base.sh b/crates/aib-timesave/knives/knives-01-base.sh
-index a3108bfc..c556b5c2 100644
+index a3108bfc..35ad365d 100644
 --- a/crates/aib-timesave/knives/knives-01-base.sh
 +++ b/crates/aib-timesave/knives/knives-01-base.sh
 @@ -6,6 +6,10 @@
@@ -15641,7 +15681,7 @@ index a3108bfc..c556b5c2 100644
  ss() { python3 -I scripts/knife.py crates/aib-timesave/src/shell.rs "$1" "$2" --expect-fail "$3" \
           -- cargo test -p aib-timesave --locked --test samples "$3"; }
  sm() { python3 -I scripts/knife.py crates/aib-timesave/src/detect.rs "$1" "$2" --expect-fail "$3" \
-@@ -42,6 +58,20 @@ rc() { python3 -I scripts/knife.py crates/aib-timesave/src/round.rs "$1" "$2" --
+@@ -42,6 +58,24 @@ rc() { python3 -I scripts/knife.py crates/aib-timesave/src/round.rs "$1" "$2" --
           -- cargo test -p aib-timesave --locked --test cli "$3"; }
  sv() { python3 -I scripts/knife.py crates/aib-timesave/src/saved.rs "$1" "$2" --expect-fail "$3" \
           -- cargo test -p aib-timesave --locked --lib "$3"; }
@@ -15651,6 +15691,10 @@ index a3108bfc..c556b5c2 100644
 +         -- cargo test -p aib-timesave-plugins --locked --test together "$3"; }
 +tp() { python3 -I scripts/knife.py crates/aib-timesave/src/trust.rs "$1" "$2" --expect-fail "$3" \
 +         -- cargo test -p aib-timesave-plugins --locked --test together "$3"; }
++pr() { python3 -I scripts/knife.py crates/aib-timesave/src/programs.rs "$1" "$2" --expect-fail "$3" \
++         -- cargo test -p aib-timesave --locked --lib "$3"; }
++ew() { python3 -I scripts/knife.py crates/aib-timesave/src/engines.rs "$1" "$2" --expect-fail "$3" \
++         -- cargo test -p aib-timesave --locked --lib "$3"; }
 +go() { python3 -I scripts/knife.py crates/aib-timesave/src/going.rs "$1" "$2" --expect-fail "$3" \
 +         -- cargo test -p aib-timesave --locked --lib "$3"; }
 +jo() { python3 -I scripts/knife.py crates/aib-timesave/src/jobs.rs "$1" "$2" --expect-fail "$3" \
@@ -15662,7 +15706,7 @@ index a3108bfc..c556b5c2 100644
  # TB1 what ② would hold back is not run
  ro '        .filter(|n| state(*n) == State::Wait)' \
     '        .filter(|n| state(*n) == State::Wait && !said.cannot.contains_key(items[*n].id())) // knife' \
-@@ -72,7 +102,7 @@ as '            if !seen.insert(o.id()) {' '            if !seen.insert(o.id())
+@@ -72,7 +106,7 @@ as '            if !seen.insert(o.id()) {' '            if !seen.insert(o.id())
  as '    a.is_some() && a == b' '    a == b // knife' \
     same_is_judged_again_and_a_row_that_is_not_its_last_drops_the_answer
  # TB10 one that failed the last time counts as the same again
@@ -15671,7 +15715,7 @@ index a3108bfc..c556b5c2 100644
     same_is_judged_again_and_a_row_that_is_not_its_last_drops_the_answer
  # TB11 ② is believed without looking
  as '            if missing(Path::new(&self.ask.root), need) == Some(true) {' '            if !self.ask.root.is_empty() || missing(Path::new(""), need).is_some() { // knife' \
-@@ -160,7 +190,7 @@ le ' && ms.len() == 15 && digits(pid))' ' && digits(pid))' a_long_list_is_kept_w
+@@ -160,7 +194,7 @@ le ' && ms.len() == 15 && digits(pid))' ' && digits(pid))' a_long_list_is_kept_w
  tr_ '            if out.len() > FILES_MAX {' '            if out.last().is_some_and(|f| f.place == In::Packages) { out.pop(); } else if out.len() > FILES_MAX { // knife' \
     every_file_that_can_change_a_result_counts
  # TB41 a name is looked for in the wrong folder first
@@ -15680,7 +15724,7 @@ index a3108bfc..c556b5c2 100644
     a_name_is_looked_for_where_the_command_ran
  # TB42 what is missing is not in the list
  de '        for l in f.lacks.iter().filter(|l| **l != Lack::Tests || !quiet) {' '        for l in f.lacks.iter().filter(|l| **l == Lack::Tests && !quiet) { // knife' \
-@@ -182,7 +212,7 @@ cl '            t if t.is_empty() => c.escape_default().to_string(),' '
+@@ -182,7 +216,7 @@ cl '            t if t.is_empty() => c.escape_default().to_string(),' '
  cl '                p => p.map_or(State::Wait, |p| p.state),' '                p => p.or(h.last.get(id)).map_or(State::Wait, |p| p.state), // knife' \
     what_did_not_get_its_turn_is_shown_as_waiting
  # TB49 a word that means nothing to it is passed over
@@ -15689,7 +15733,7 @@ index a3108bfc..c556b5c2 100644
     a_folder_it_does_not_know_is_said_and_nothing_is_green
  # TB50 the tool says that a test failed, the line hides it, and it passes
  sa '    if s.failed {' '    if s.failed && !s.passed && false { // knife' a_failed_test_is_no_pass_whatever_the_line_ends_with
-@@ -314,7 +344,7 @@ sv '    let mut v: Vec<f64> = fit.take(3).map(|(s, _)| *s).collect();' '    let
+@@ -314,7 +348,7 @@ sv '    let mut v: Vec<f64> = fit.take(3).map(|(s, _)| *s).collect();' '    let
  sv '                SHADOW if !t.knows => Saved::none(p, cost, "no-data"),' '                SHADOW if !t.knows => Saved::of(p, cost, 0.0), // knife' \
     what_is_not_known_is_said_and_never_nought
  # TB108 an answer that was not used is a merit
@@ -15698,7 +15742,7 @@ index a3108bfc..c556b5c2 100644
     what_is_not_known_is_said_and_never_nought
  # TB109 one that took its time and was dropped cost nothing
  at '            if matches!(h, Heard::Taken(_) | Heard::Dropped(..)) {' '            if matches!(h, Heard::Taken(_)) { // knife' \
-@@ -352,8 +382,8 @@ ro '            lanes: self.engine.at_once(),' \
+@@ -352,8 +386,8 @@ ro '            lanes: self.engine.at_once(),' \
     '            lanes: 1, // knife' \
     what_is_written_down_is_what_the_round_was
  # TB130 ③ is said to know what a changed project read
@@ -15709,7 +15753,7 @@ index a3108bfc..c556b5c2 100644
     what_grade_showed_sooner_is_what_was_left_to_run_without_it
  # TB131 what never got its turn is taken for green
  ro '            s if !s.ended() => Red::Unknown,' \
-@@ -452,7 +482,7 @@ sm $'        .filter(|(_, all, _)| !only_talks(all))\n        .map(|(n, _, s)| r
+@@ -452,7 +486,7 @@ sm $'        .filter(|(_, all, _)| !only_talks(all))\n        .map(|(n, _, s)| r
     '        .map(|(n, _, s)| run(Job::Types, n, s)) // knife' \
     every_sample_project_is_read_as_it_was_agreed
  # TB164 ① is not told what a change is in
@@ -15718,7 +15762,7 @@ index a3108bfc..c556b5c2 100644
     '    touch(&mut items, &[]); // knife' \
     the_part_that_was_changed_runs_first
  # TB165 a round whose files moved is one to judge by
-@@ -592,7 +622,7 @@ sa 'let left = name.contains(" # TODO") || name.contains(" # SKIP");' \
+@@ -592,7 +626,7 @@ sa 'let left = name.contains(" # TODO") || name.contains(" # SKIP");' \
     'let left = name.contains(" # SKIP");' \
     the_tests_that_failed_are_named_as_their_tool_names_them
  # TB203 the file a test is in is named as one that failed
@@ -15727,7 +15771,7 @@ index a3108bfc..c556b5c2 100644
     '        // knife' \
     the_tests_that_failed_are_named_as_their_tool_names_them
  # TB204 what went wrong is gone when it is looked at later
-@@ -600,7 +630,7 @@ cl 'for t in &p.last_lines {' \
+@@ -600,7 +634,7 @@ cl 'for t in &p.last_lines {' \
     'for t in p.last_lines.iter().take(0) {' \
     a_projects_own_commands_run_only_after_a_person_saw_them_and_again_when_changed
  # TB205 a line of node that says why is one of its sums
@@ -15736,7 +15780,7 @@ index a3108bfc..c556b5c2 100644
     '' \
     the_end_of_what_it_said_speaks_of_what_went_wrong
  # TB206 a name that yarn may take for its own is the script
-@@ -664,8 +694,8 @@ wr '            if one.is_some() && out.is_some() {' \
+@@ -664,8 +698,8 @@ wr '            if one.is_some() && out.is_some() {' \
     '            if one.is_some() && out.is_some() && f.is_empty() {' \
     a_name_said_in_a_part_is_found_there_and_one_in_two_parts_is_not
  # TB221 what jest says twice is said twice
@@ -15747,7 +15791,7 @@ index a3108bfc..c556b5c2 100644
     the_end_of_what_it_said_speaks_of_what_went_wrong
  # TB222 what the test says itself is not said
  ru 'return own.clone().into_iter().chain(all).take(2).collect();' \
-@@ -688,10 +718,1380 @@ sa '        if own == "● Console" || starts(' \
+@@ -688,10 +722,1424 @@ sa '        if own == "● Console" || starts(' \
     '        if own.is_empty() && starts(' \
     what_a_test_wrote_while_it_ran_is_no_reason
  # TB227 a file of go is looked for at the top only
@@ -17130,6 +17174,50 @@ index a3108bfc..c556b5c2 100644
 +go '.filter(|(p, is)|' \
 +   '.filter(|(p, _)| p.is_empty()).filter(|(p, is)|' \
 +   what_the_main_line_changed_too_and_what_lies_open_in_its_own_folder_is_known
++# TB571 before a release go says its last run again
++ew 'args.insert(1, "-count=1".into());' \
++   'args.insert(1, "-v".into());' \
++   before_a_release_no_tool_says_its_last_run_again
++# TB572 what go was told before is lost
++ew 'format!("{is} -count=1").trim().into()' \
++   'format!("{} -count=1", &is[..0]).trim().into()' \
++   before_a_release_no_tool_says_its_last_run_again
++# TB573 a release is a day like any other
++ew 'if *test && self.release {' \
++   'if *test && self.release && argv.is_empty() {' \
++   a_test_is_told_so_in_a_release_only
++# TB574 a program that says nothing, and what came of the next one is taken for its own
++pr 'if run.len() > MOST || over.is_none_or(|n| n > examples) {' \
++   'if run.len() > MOST || over.is_some_and(|n| n > examples) {' \
++   which_programs_ran_and_what_came_of_each_is_read_from_what_cargo_says
++# TB575 one that did not pass would not have to run
++pr 'before.is_some_and(|b| b.ok && b.seen == *seen)' \
++   'before.is_some_and(|b| b.seen == *seen)' \
++   only_one_that_passed_and_is_the_same_would_not_have_to_run
++# TB576 one that was built anew would not have to run
++pr 'before.is_some_and(|b| b.ok && b.seen == *seen)' \
++   'before.is_some_and(|b| b.ok && !b.seen.is_empty())' \
++   only_one_that_passed_and_is_the_same_would_not_have_to_run
++# TB577 a file that a test may read is another, and nobody asks
++pr 'let still = self.others == others && self.env == env;' \
++   'let still = self.env == env;' \
++   only_one_that_passed_and_is_the_same_would_not_have_to_run
++# TB578 a source that a test reads is taken for one that is in the program
++pr 'n + 1 == way.len() && way[n] == "tests")' \
++   'n < way.len())' \
++   what_a_test_may_read_by_itself_is_not_taken_for_compiled
++# TB579 two of one name are one
++pr 'if now.insert(r.name.clone(), one).is_some() {' \
++   'if now.insert(r.name.clone(), one).is_some_and(|o| !o.ok) {' \
++   only_one_that_passed_and_is_the_same_would_not_have_to_run
++# TB580 it was wrong, and that is not told
++pr 'told.wrong.push(r.name.clone());' \
++   'told.right += 0;' \
++   only_one_that_passed_and_is_the_same_would_not_have_to_run
++# TB581 what is held against is what was there before the check, and not the files a test reads
++rc 'programs::others(look)' \
++   'programs::others(look).chars().take(0).collect()' \
++   the_test_programs_that_are_the_same_as_the_last_time_are_counted
 diff --git a/crates/aib-timesave/knives/knives-02-page.sh b/crates/aib-timesave/knives/knives-02-page.sh
 new file mode 100644
 index 00000000..84bc6e39
@@ -19112,7 +19200,7 @@ index 00000000..59933c72
 +    }
 +}
 diff --git a/crates/aib-timesave/src/bin/aib-timesave.rs b/crates/aib-timesave/src/bin/aib-timesave.rs
-index f074565e..beecf83a 100644
+index f074565e..a003777c 100644
 --- a/crates/aib-timesave/src/bin/aib-timesave.rs
 +++ b/crates/aib-timesave/src/bin/aib-timesave.rs
 @@ -5,43 +5,74 @@
@@ -19296,7 +19384,13 @@ index f074565e..beecf83a 100644
          }
          return Ok(3);
      }
-@@ -401,17 +468,42 @@ fn cmd_check(a: &Args) -> Result<u8, String> {
+@@ -396,22 +463,48 @@ fn cmd_check(a: &Args) -> Result<u8, String> {
+                 Err(names.join(", "))
+             })
+         },
++        release: a.opts.release,
+     };
+     // before the summary: that one stays the last line for programs
      if a.json {
          line(&not_run_json(&seen).to_string());
      }
@@ -19345,7 +19439,7 @@ index f074565e..beecf83a 100644
          }
      }
      Ok(code)
-@@ -479,9 +571,11 @@ fn cmd_knives(a: &Args) -> Result<u8, String> {
+@@ -479,9 +572,11 @@ fn cmd_knives(a: &Args) -> Result<u8, String> {
          Source::Commit(c) => Some(c.clone()),
          _ => None,
      };
@@ -19358,7 +19452,7 @@ index f074565e..beecf83a 100644
  fn go(
      a: &Args,
      root: &Path,
-@@ -490,11 +584,12 @@ fn go(
+@@ -490,11 +585,12 @@ fn go(
      items: Vec<Item>,
      engine: &dyn Engine,
      commit: Option<&str>,
@@ -19372,7 +19466,7 @@ index f074565e..beecf83a 100644
          .iter()
          .flat_map(|i| &i.ask.needs)
          .filter_map(|n| match n {
-@@ -502,6 +597,17 @@ fn go(
+@@ -502,6 +598,17 @@ fn go(
              _ => None,
          })
          .collect();
@@ -19390,7 +19484,7 @@ index f074565e..beecf83a 100644
      let programs: Vec<PathBuf> = programs.into_iter().collect();
      // a commit's knives are of the commit, not of the folder: what is in the folder says nothing
      let here = Here {
-@@ -511,6 +617,8 @@ fn go(
+@@ -511,6 +618,8 @@ fn go(
          },
          env: Some(tree::env_hash(std::env::vars_os(), &programs)),
          changed: changed(root),
@@ -19399,7 +19493,7 @@ index f074565e..beecf83a 100644
          of_commit: commit.is_some(),
      };
      let opts = Opts {
-@@ -520,7 +628,6 @@ fn go(
+@@ -520,7 +629,6 @@ fn go(
          }],
          ..a.opts.clone()
      };
@@ -19407,7 +19501,7 @@ index f074565e..beecf83a 100644
      let mut screen = Screen {
          json: a.json,
          lang: l,
-@@ -529,8 +636,15 @@ fn go(
+@@ -529,8 +637,15 @@ fn go(
          plan: BTreeMap::new(),
      };
      let mut show = move |e: &Event<'_>| screen.show(e);
@@ -19424,7 +19518,7 @@ index f074565e..beecf83a 100644
          Ok(s) => s,
          Err(e) => {
              let e = if e == BUSY { say(l, "running-now") } else { &e };
-@@ -538,6 +652,10 @@ fn go(
+@@ -538,6 +653,10 @@ fn go(
              return Ok(3);
          }
      };
@@ -19435,7 +19529,7 @@ index f074565e..beecf83a 100644
      if a.json {
          line(&s.json().to_string());
      } else {
-@@ -546,6 +664,26 @@ fn go(
+@@ -546,6 +665,26 @@ fn go(
      Ok(s.exit())
  }
  
@@ -19462,7 +19556,7 @@ index f074565e..beecf83a 100644
  /// What is said while it runs: first the list with what is known of each before it starts, then
  /// each change.
  struct Screen {
-@@ -557,6 +695,9 @@ struct Screen {
+@@ -557,6 +696,9 @@ struct Screen {
      plan: BTreeMap<String, usize>,
  }
  
@@ -19472,7 +19566,7 @@ index f074565e..beecf83a 100644
  /// A list up to this long is said one by one.
  const ONE_BY_ONE: usize = 60;
  
-@@ -597,6 +738,30 @@ fn before(e: &Event<'_>, l: Lang) -> String {
+@@ -597,6 +739,30 @@ fn before(e: &Event<'_>, l: Lang) -> String {
      if r.same {
          s.push_str(&format!("; {}", say(l, "would-same")));
      }
@@ -19503,7 +19597,7 @@ index f074565e..beecf83a 100644
      if let Some(m) = missing(r, l) {
          s.push_str(&format!("; {m}"));
      }
-@@ -616,7 +781,9 @@ fn event_json(e: &Event<'_>) -> serde_json::Value {
+@@ -616,7 +782,9 @@ fn event_json(e: &Event<'_>) -> serde_json::Value {
          "v": 1, "kind": "state", "id": e.item.id(), "label": clean(&e.item.label),
          "state": r.state.word(), "counts": e.counts,
      });
@@ -19514,7 +19608,7 @@ index f074565e..beecf83a 100644
      let mut put = |k: &str, v: serde_json::Value| {
          if !v.is_null() {
              o[k] = v;
-@@ -627,6 +794,7 @@ fn event_json(e: &Event<'_>) -> serde_json::Value {
+@@ -627,6 +795,7 @@ fn event_json(e: &Event<'_>) -> serde_json::Value {
      put("seconds", json!(r.secs));
      put("would_not_run", json!(r.cannot));
      put("host", json!(r.host));
@@ -19522,7 +19616,7 @@ index f074565e..beecf83a 100644
      if r.same {
          put("would_same", json!(true));
      }
-@@ -722,6 +890,42 @@ fn detail(
+@@ -722,6 +891,42 @@ fn detail(
      s
  }
  
@@ -19565,7 +19659,7 @@ index f074565e..beecf83a 100644
  fn show_summary(s: &Summary, knives: bool, l: Lang) {
      line("");
      let count = |x: State| format!("{} {}", say(l, &state_word(knives, x)), s.count(x));
-@@ -767,6 +971,20 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
+@@ -767,6 +972,20 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
      if red > 0 {
          line(&say_with(l, "some-failed", &[&red.to_string()]));
      }
@@ -19586,7 +19680,7 @@ index f074565e..beecf83a 100644
      let unsure = s.count(State::Unsure);
      if unsure > 0 {
          let passed = s.count(State::Bit).to_string();
-@@ -791,6 +1009,46 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
+@@ -791,6 +1010,59 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
      if s.unwatched {
          line(say(l, "unwatched"));
      }
@@ -19613,6 +19707,19 @@ index f074565e..beecf83a 100644
 +    if s.more_in_command && !s.release {
 +        line(say(l, "instead-not"));
 +    }
++    if let Some(p) = s.programs.as_ref().filter(|_| !s.release) {
++        let (right, wrong) = (p.right, p.wrong.len());
++        if right + wrong > 0 {
++            let n = [p.programs, right + wrong, right, wrong].map(|n| n.to_string());
++            let secs = format!("{:.1}", p.secs);
++            let mut t = say_with(l, "programs", &[&n[0], &n[1], &n[2], &n[3], &secs]);
++            if wrong > 0 {
++                let some: Vec<String> = p.wrong.iter().take(5).map(|f| clean(f)).collect();
++                t.push_str(&format!(" ({})", some.join(", ")));
++            }
++            line(&t);
++        }
++    }
 +    for t in &s.switched {
 +        line(&turn_line(t, l));
 +    }
@@ -19633,7 +19740,7 @@ index f074565e..beecf83a 100644
      line(say(l, "not-release"));
      let none = s.heard.iter().all(|(_, h)| *h == Heard::NotInstalled);
      if none {
-@@ -810,7 +1068,7 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
+@@ -810,7 +1082,7 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
              Heard::Taken(_) if *name == HOSTS && s.hosts < 2 => say(l, "one-computer").to_owned(),
              Heard::Taken(0) => say(l, "taken-none").to_owned(),
              Heard::Taken(n) => say_with(l, "taken", &[&n.to_string()]),
@@ -19642,7 +19749,7 @@ index f074565e..beecf83a 100644
                  say(l, h.word()).to_owned()
              }
              Heard::NotRun(w, _) => format!("{}: {}", say(l, "not-used"), why(w)),
-@@ -849,8 +1107,151 @@ fn ago(ms: i64, l: Lang) -> String {
+@@ -849,8 +1121,151 @@ fn ago(ms: i64, l: Lang) -> String {
      say_with(l, word, &[&n.to_string()])
  }
  
@@ -19794,7 +19901,7 @@ index f074565e..beecf83a 100644
  fn cmd_show(a: &Args) -> Result<u8, String> {
      let root = root(a)?;
      let l = lang(a);
-@@ -980,6 +1381,302 @@ fn cmd_show(a: &Args) -> Result<u8, String> {
+@@ -980,6 +1395,302 @@ fn cmd_show(a: &Args) -> Result<u8, String> {
      Ok(0)
  }
  
@@ -22944,7 +23051,7 @@ index 569b52a3..a8db84bc 100644
      #[test]
      fn ten_projects_are_each_known_for_what_they_are() {
 diff --git a/crates/aib-timesave/src/engines.rs b/crates/aib-timesave/src/engines.rs
-index 878be797..619ab547 100644
+index 878be797..0cc67d96 100644
 --- a/crates/aib-timesave/src/engines.rs
 +++ b/crates/aib-timesave/src/engines.rs
 @@ -1,7 +1,7 @@
@@ -22957,7 +23064,51 @@ index 878be797..619ab547 100644
  
  use crate::ask::program;
  use crate::decide::{decide, End};
-@@ -32,14 +32,7 @@ impl Engine for Commands {
+@@ -23,6 +23,43 @@ pub struct Commands {
+     /// Are the commands still the ones a person agreed to? Asked before each: a script may be
+     /// changed while the one before it runs. If not: which files are others now.
+     pub agreed: Box<dyn Fn() -> Result<(), String> + Send + Sync>,
++    /// A release: a tool that says again what came of its last run is told to run it anew.
++    pub release: bool,
++}
++
++/// Some tools keep what came of a test and say it again when nothing changed: `go test`, Gradle,
++/// Turborepo, Nx. Every day that is as good as a run and quicker than any plugin; before a release
++/// everything really runs. What is said to the tool: words after the command's own, and settings.
++/// `goflags`: what `go` is told already, when there is one.
++fn anew(argv: &[String], goflags: Option<String>) -> (Vec<OsString>, Vec<(OsString, OsString)>) {
++    let mut args: Vec<OsString> = argv.iter().skip(1).map(OsString::from).collect();
++    let first = argv.first().map_or("", String::as_str);
++    let first = first.rsplit(['/', '\\']).next().unwrap_or("");
++    match first.split('.').next() {
++        Some("go") if argv.get(1).is_some_and(|a| a == "test") => {
++            args.insert(1, "-count=1".into());
++        }
++        Some("gradle" | "gradlew") => args.push("--rerun-tasks".into()),
++        _ => {}
++    }
++    let mut env = vec![
++        ("TURBO_FORCE".into(), "true".into()),
++        ("NX_SKIP_NX_CACHE".into(), "true".into()),
++    ];
++    // a script of the project's own may start it
++    if let Some(is) = goflags {
++        env.push(("GOFLAGS".into(), format!("{is} -count=1").trim().into()));
++    }
++    (args, env)
++}
++
++/// What `go` is told wherever it runs. None: there is none here.
++fn goflags(cwd: &std::path::Path, limit: Duration) -> Option<String> {
++    let go = program("go", cwd)?;
++    let args = ["env", "GOFLAGS"].map(OsString::from);
++    let r = run_with_timeout(go.as_os_str(), &args, cwd, &[], limit).ok()?;
++    let line = r.output.lines().next().unwrap_or("").trim().to_owned();
++    (r.rc == Some(0)).then_some(line)
+ }
+ 
+ impl Engine for Commands {
+@@ -32,14 +69,7 @@ impl Engine for Commands {
      fn run(&self, items: &[&Item], _stop_at_red: bool, tell: Tell<'_>) -> Result<(), String> {
          for i in items {
              if let Err(files) = (self.agreed)() {
@@ -22973,7 +23124,7 @@ index 878be797..619ab547 100644
                  continue;
              }
              tell(i.id(), Now::at(State::Run));
-@@ -49,6 +42,15 @@ impl Engine for Commands {
+@@ -49,6 +79,15 @@ impl Engine for Commands {
      }
  }
  
@@ -22989,7 +23140,27 @@ index 878be797..619ab547 100644
  impl Commands {
      fn one(&self, i: &Item) -> Now {
          let no = |why: &str, output: Option<String>| Now {
-@@ -205,6 +207,7 @@ fn now(l: &live::Live) -> Now {
+@@ -77,12 +116,18 @@ impl Commands {
+                 argv.first().cloned(),
+             );
+         };
+-        let args: Vec<OsString> = argv[1..].iter().map(OsString::from).collect();
++        let mut args: Vec<OsString> = argv[1..].iter().map(OsString::from).collect();
+         let mut env = vec![(OsString::from("NO_COLOR"), OsString::from("1"))];
+         if *test {
+             // what a test runner that would stay and watch goes by to run once
+             env.push(("CI".into(), "true".into()));
+         }
++        if *test && self.release {
++            let ten = Duration::from_secs(10);
++            let (all, more) = anew(argv, goflags(&cwd, ten));
++            args = all;
++            env.extend(more);
++        }
+         let start = Instant::now();
+         let r = match run_with_timeout(exe.as_os_str(), &args, &cwd, &env, self.limit) {
+             Ok(r) => r,
+@@ -205,6 +250,67 @@ fn now(l: &live::Live) -> Now {
          secs: l.secs,
          failed: l.failed.clone(),
          output: l.output.clone(),
@@ -22997,6 +23168,66 @@ index 878be797..619ab547 100644
          left_out: 0,
      }
  }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn before_a_release_no_tool_says_its_last_run_again() {
++        let told = |line: &str, flags: Option<&str>| {
++            let argv: Vec<String> = line.split(' ').map(str::to_owned).collect();
++            let (args, env) = anew(&argv, flags.map(str::to_owned));
++            let text = |s: &OsString| s.to_str().unwrap().to_owned();
++            let args: Vec<String> = args.iter().map(text).collect();
++            let go = env
++                .iter()
++                .find(|(k, _)| k == "GOFLAGS")
++                .map(|(_, v)| text(v));
++            (args.join(" "), go)
++        };
++        let of = |line: &str| told(line, None).0;
++        assert_eq!(of("go test -v ./..."), "test -count=1 -v ./...");
++        assert_eq!(of("go vet ./..."), "vet ./...");
++        assert_eq!(of("./gradlew test"), "test --rerun-tasks");
++        assert_eq!(of("./gradlew.bat test"), "test --rerun-tasks");
++        assert_eq!(of("npm run test"), "run test");
++        // what it was told before stays
++        let flags = |is| told("npm run test", is).1;
++        assert_eq!(flags(Some("-mod=mod")).unwrap(), "-mod=mod -count=1");
++        assert_eq!(flags(Some("")).unwrap(), "-count=1");
++        assert_eq!(flags(None), None);
++        let (_, env) = anew(&["npm".into()], None);
++        for k in ["TURBO_FORCE", "NX_SKIP_NX_CACHE"] {
++            assert!(env.iter().any(|(is, v)| is == k && v == "true"), "{k}");
++        }
++    }
++
++    #[cfg(unix)]
++    #[test]
++    fn a_test_is_told_so_in_a_release_only() {
++        use std::os::unix::fs::PermissionsExt;
++        let d = tempfile::tempdir().unwrap();
++        let p = d.path().join("t");
++        std::fs::write(&p, "#!/bin/sh\necho \"turbo $TURBO_FORCE\"\n").unwrap();
++        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
++        for (release, test, says) in [
++            (true, true, "turbo true"),
++            (false, true, "turbo"),
++            (true, false, "turbo"),
++        ] {
++            let c = Commands {
++                root: d.path().into(),
++                limit: Duration::from_secs(30),
++                agreed: Box::new(|| Ok(())),
++                release,
++            };
++            let i = Item::command(0, "t".into(), vec!["./t".into()], String::new(), test);
++            let out = c.one(&i).output.unwrap();
++            assert_eq!(out.trim(), says, "reason: {release} {test}");
++        }
++    }
++}
 diff --git a/crates/aib-timesave/src/going.rs b/crates/aib-timesave/src/going.rs
 new file mode 100644
 index 00000000..cb730b1b
@@ -26323,14 +26554,15 @@ index 7dad3476..308fd9f1 100644
      /// runs is known to run.
      #[test]
 diff --git a/crates/aib-timesave/src/lib.rs b/crates/aib-timesave/src/lib.rs
-index 1db594de..63036498 100644
+index 1db594de..8cc68ac5 100644
 --- a/crates/aib-timesave/src/lib.rs
 +++ b/crates/aib-timesave/src/lib.rs
-@@ -9,9 +9,14 @@
+@@ -9,9 +9,15 @@
  //! - [`round`]: order, run, write down, show;
  //! - [`ledger`]: one file per round, one row per change;
  //! - [`engines`]: the project's own commands, and the knife engine;
 +//! - [`by_file`]: each test file of a Node project by itself, through `aib-test`;
++//! - [`programs`]: the test programs of a Rust project, held against their last run;
  //! - [`decide()`](decide::decide): did a command pass? The one place that says so;
  //! - [`said`]: what the output of a test tool says of how many ran;
  //! - [`saved`]: what each plugin would save and what it costs, only written down;
@@ -26341,7 +26573,7 @@ index 1db594de..63036498 100644
  //! - [`shell`]: whether a script's line can end well though a part of it did not.
  //!
  //! With no plugin at all everything still works and everything runs. **In this version no plugin
-@@ -20,17 +25,27 @@
+@@ -20,17 +26,28 @@
  //! Idle it costs nothing: it is a program that ends; nothing stays behind, nothing polls.
  
  pub mod ask;
@@ -26359,6 +26591,7 @@ index 1db594de..63036498 100644
 +pub mod page;
 +pub mod person;
 +pub mod place;
++pub mod programs;
  pub mod round;
  pub mod said;
  pub mod saved;
@@ -28829,11 +29062,358 @@ index 00000000..7c71023b
 +        assert_eq!(own.as_deref(), Some("~"), "reason: login_name");
 +    }
 +}
+diff --git a/crates/aib-timesave/src/programs.rs b/crates/aib-timesave/src/programs.rs
+new file mode 100644
+index 00000000..97e39cab
+--- /dev/null
++++ b/crates/aib-timesave/src/programs.rs
+@@ -0,0 +1,341 @@
++//! The test programs of a Rust project, held against their last run. **Only written down.**
++//!
++//! `cargo` builds only what changed, and then runs every test program again, changed or not (twelve
++//! small packages of half a second each: 6.4 seconds with nothing changed, 7.0 with one of them).
++//! (`go test` keeps what came of each package by itself: there is nothing to add for Go.) `cargo`
++//! says which program it ran and what came of it, so to know what could have been left out nothing
++//! has to run twice.
++//!
++//! A program would not have to run when it passed the last time, is the very same (`cargo` did not
++//! write it anew), and no file changed that the compiler does not take in. **What a test reads while
++//! it runs is not known here**: a `.rs` file that it reads by itself is not seen. That is why this
++//! may count for nothing yet, and why it is counted how often it would have been wrong.
++
++use crate::tree::Look;
++use serde_json::{json, Value};
++use std::collections::BTreeMap;
++use std::path::Path;
++
++/// One program that `cargo` ran to its end.
++#[derive(Debug, Clone, PartialEq)]
++pub struct Ran {
++    /// What it is called whatever is in it: `shop unittests src/lib.rs`.
++    pub name: String,
++    pub path: String,
++    pub ok: bool,
++    pub secs: f64,
++}
++
++/// More are not looked at.
++const MOST: usize = 5000;
++
++/// The programs in the output of `cargo test`. Which one it runs `cargo` says on one line, and what
++/// came of it the program itself on another, so the two are put together by their order. When one
++/// of them says nothing (it broke off, or is no usual test) that cannot be done: then none is told.
++pub fn read(output: &str) -> Vec<Ran> {
++    let (mut run, mut came, mut examples) = (Vec::new(), Vec::new(), 0);
++    for l in output.lines() {
++        let l = l.trim();
++        if let Some(rest) = l.strip_prefix("Running ") {
++            run.extend(program(rest));
++        } else if l.starts_with("Doc-tests ") {
++            examples += 1;
++        } else if let Some(rest) = l.strip_prefix("test result: ") {
++            let secs = rest.rsplit_once("finished in ");
++            let secs = secs.and_then(|(_, s)| s.trim_end_matches('s').parse::<f64>().ok());
++            let secs = secs.filter(|s| s.is_finite());
++            came.extend(secs.map(|s| (rest.starts_with("ok."), s)));
++        }
++    }
++    // the examples come after all programs, and those of one package may say it twice
++    let over = came.len().checked_sub(run.len() + examples);
++    if run.len() > MOST || over.is_none_or(|n| n > examples) {
++        return Vec::new();
++    }
++    let one = |((name, path), (ok, secs))| Ran {
++        name,
++        path,
++        ok,
++        secs,
++    };
++    run.into_iter().zip(came).map(one).collect()
++}
++
++/// `unittests src/lib.rs (target/debug/deps/shop-1234567890abcdef)`: its name and where it is.
++fn program(l: &str) -> Option<(String, String)> {
++    let (what, path) = l.strip_suffix(')')?.rsplit_once(" (")?;
++    let file = path.rsplit(['/', '\\']).next()?;
++    // what follows the name is another for other settings
++    let name = file
++        .strip_suffix(".exe")
++        .unwrap_or(file)
++        .rsplit_once('-')?
++        .0;
++    Some((format!("{name} {what}"), path.to_owned()))
++}
++
++#[derive(Debug, Clone, PartialEq)]
++struct One {
++    /// Its length and time: `cargo` writes one anew only when something in it changed.
++    seen: String,
++    ok: bool,
++}
++
++/// What is known of the last run, and how often it would have been right.
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Book {
++    others: String,
++    env: String,
++    programs: BTreeMap<String, One>,
++    /// Of all rounds together.
++    pub right: u64,
++    pub wrong: u64,
++}
++
++/// What came of one round.
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Told {
++    pub programs: usize,
++    /// They would not have had to run, and they passed.
++    pub right: usize,
++    /// They would not have had to run, and did not pass.
++    pub wrong: Vec<String>,
++    /// How long those took that were right.
++    pub secs: f64,
++}
++
++const LONGEST: u64 = 16 << 20;
++
++impl Book {
++    /// One that does not read is as if there were none.
++    pub fn open(file: &Path) -> Book {
++        let text = crate::ledger::own_file(file, LONGEST).ok();
++        text.and_then(|t| Book::of(&serde_json::from_slice(&t).ok()?))
++            .unwrap_or_default()
++    }
++
++    fn of(v: &Value) -> Option<Book> {
++        let word = |k: &str| Some(v[k].as_str()?.to_owned());
++        let one = |(name, o): (&String, &Value)| {
++            let seen = o["seen"].as_str()?.to_owned();
++            Some((
++                name.clone(),
++                One {
++                    seen,
++                    ok: o["ok"].as_bool()?,
++                },
++            ))
++        };
++        Some(Book {
++            others: word("others")?,
++            env: word("env")?,
++            programs: v["programs"].as_object()?.iter().filter_map(one).collect(),
++            right: v["right"].as_u64()?,
++            wrong: v["wrong"].as_u64()?,
++        })
++    }
++
++    pub fn save(&self, file: &Path) -> std::io::Result<()> {
++        let one = |(n, o): (&String, &One)| (n.clone(), json!({"seen": o.seen, "ok": o.ok}));
++        let programs: serde_json::Map<String, Value> = self.programs.iter().map(one).collect();
++        let v = json!({"v": 1, "others": self.others, "env": self.env, "right": self.right,
++            "wrong": self.wrong, "programs": programs});
++        // whole or not at all
++        let new = file.with_extension("new");
++        std::fs::write(&new, v.to_string())?;
++        std::fs::rename(&new, file)
++    }
++
++    /// `all`: what ran, each with [`seen`]. `others`: [`others`]. Afterwards this is what is known.
++    pub fn hold(&mut self, all: &[(Ran, Option<String>)], others: String, env: String) -> Told {
++        let still = self.others == others && self.env == env;
++        let mut told = Told {
++            programs: all.len(),
++            ..Told::default()
++        };
++        let mut now = BTreeMap::new();
++        for (r, seen) in all {
++            let Some(seen) = seen else { continue };
++            let before = self.programs.get(&r.name);
++            if still && before.is_some_and(|b| b.ok && b.seen == *seen) {
++                if r.ok {
++                    told.right += 1;
++                    told.secs += r.secs;
++                } else {
++                    told.wrong.push(r.name.clone());
++                }
++            }
++            let one = One {
++                seen: seen.clone(),
++                ok: r.ok,
++            };
++            // two of one name: which is which nobody knows, so none is the same the next time
++            if now.insert(r.name.clone(), one).is_some() {
++                now.insert(
++                    r.name.clone(),
++                    One {
++                        seen: String::new(),
++                        ok: false,
++                    },
++                );
++            }
++        }
++        self.right += told.right as u64;
++        self.wrong += told.wrong.len() as u64;
++        (self.programs, self.others, self.env) = (now, others, env);
++        told
++    }
++}
++
++impl Told {
++    pub fn json(&self) -> Value {
++        json!({"programs": self.programs, "right": self.right, "wrong": self.wrong,
++            "secs": self.secs})
++    }
++}
++
++/// How the program lies there. `dir`: where `cargo` ran.
++pub fn seen(dir: &Path, path: &str) -> Option<String> {
++    let m = dir.join(path).metadata().ok()?;
++    let at = m.modified().ok()?;
++    let at = at.duration_since(std::time::UNIX_EPOCH).ok()?;
++    m.is_file()
++        .then(|| format!("{}:{}", m.len(), at.as_nanos()))
++}
++
++/// All of the project's own files that no compiler takes in: a test may read any of them.
++pub fn others(look: &Look) -> String {
++    look.sum_of(|p| !compiled(p))
++}
++
++/// A source, and not one that lies there to be read by a test (`tests/ui/bad.rs`).
++fn compiled(p: &str) -> bool {
++    let mut way: Vec<&str> = p.split('/').collect();
++    let name = way.pop().unwrap_or("");
++    if name == "Cargo.toml" || name == "Cargo.lock" {
++        return true;
++    }
++    let read = ["tests", "fixtures", "testdata", "test-data", "examples"];
++    let deep = way.iter().position(|w| read.contains(w));
++    name.ends_with(".rs") && deep.is_none_or(|n| n + 1 == way.len() && way[n] == "tests")
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn which_programs_ran_and_what_came_of_each_is_read_from_what_cargo_says() {
++        // what the programs say comes first, and then what `cargo` does
++        let came = "test t::a ... ok\n\ntest result: ok. 1 passed; 0 failed; finished in 0.50s\n\
++            test result: FAILED. 0 passed; 1 failed; finished in 1.25s\n";
++        let run = "   Compiling c1 v0.1.0 (/x/c1)\n\
++            \x20    Running unittests src/lib.rs (target/debug/deps/c1-6c66b3de979a4d94)\n\
++            \x20    Running tests/a.rs (target\\debug\\deps\\my-app-b7d7ce54651d5009.exe)\n";
++        let all = read(&format!("{came}{run}"));
++        let is = |r: &Ran| (r.name.clone(), r.ok, r.secs);
++        let is: Vec<_> = all.iter().map(is).collect();
++        let (one, two) = ("c1 unittests src/lib.rs", "my-app tests/a.rs");
++        assert_eq!(is, [(one.into(), true, 0.5), (two.into(), false, 1.25)]);
++        assert_eq!(all[0].path, "target/debug/deps/c1-6c66b3de979a4d94");
++        // one that says nothing, and which one that is nobody knows
++        let more = "     Running tests/own.rs (target/debug/deps/own-b7d7ce54651d5009)\n";
++        assert_eq!(
++            read(&format!("{came}{run}{more}")),
++            [],
++            "reason: put_to_another"
++        );
++        // the examples are no program
++        let examples = "   Doc-tests c1\n";
++        assert_eq!(
++            read(&format!("{came}{run}{examples}")),
++            [],
++            "reason: broke_off"
++        );
++        let last = "test result: ok. 9 passed; 0 failed; finished in 9.00s\n";
++        for n in [1, 2] {
++            let said = format!("{came}{}{run}{examples}", last.repeat(n));
++            assert_eq!(read(&said), all, "reason: {n}");
++        }
++    }
++
++    fn ran(name: &str, ok: bool, seen: &str) -> (Ran, Option<String>) {
++        let r = Ran {
++            name: name.into(),
++            path: String::new(),
++            ok,
++            secs: 2.0,
++        };
++        (r, Some(seen.into()))
++    }
++
++    #[test]
++    fn only_one_that_passed_and_is_the_same_would_not_have_to_run() {
++        let first = [
++            ran("a", true, "1"),
++            ran("b", true, "1"),
++            ran("c", false, "1"),
++        ];
++        let go = |next: &[(Ran, Option<String>)], others: &str, env: &str| {
++            let mut b = Book::default();
++            assert_eq!(b.hold(&first, "o".into(), "e".into()).right, 0);
++            let t = b.hold(next, others.into(), env.into());
++            assert_eq!((b.right, b.wrong), (t.right as u64, t.wrong.len() as u64));
++            (t.right, t.wrong, t.secs)
++        };
++        let none = (0, vec![], 0.0);
++        // b was built anew, c did not pass before
++        let next = [
++            ran("a", true, "1"),
++            ran("b", true, "2"),
++            ran("c", true, "1"),
++        ];
++        assert_eq!(go(&next, "o", "e"), (1, vec![], 2.0));
++        assert_eq!(go(&next, "other", "e"), none, "reason: a_file_it_may_read");
++        assert_eq!(go(&next, "o", "other"), none, "reason: other_settings");
++        let red = [ran("a", false, "1")];
++        assert_eq!(go(&red, "o", "e").1, ["a"], "reason: wrong_and_not_told");
++        // two of one name
++        let mut b = Book::default();
++        let two = [ran("a", true, "1"), ran("a", true, "1")];
++        b.hold(&two, "o".into(), "e".into());
++        assert_eq!(b.hold(&two, "o".into(), "e".into()).right, 0);
++    }
++
++    #[test]
++    fn what_a_test_may_read_by_itself_is_not_taken_for_compiled() {
++        for p in [
++            "src/lib.rs",
++            "a/src/b/c.rs",
++            "Cargo.toml",
++            "a/Cargo.lock",
++            "tests/a.rs",
++            "build.rs",
++        ] {
++            assert!(compiled(p), "{p}");
++        }
++        for p in [
++            "src/a.html",
++            "tests/ui/bad.rs",
++            "a/tests/data/x.rs",
++            "README.md",
++            "fixtures/a.rs",
++            "src/testdata/a.rs",
++        ] {
++            assert!(!compiled(p), "reason: not_seen {p}");
++        }
++    }
++
++    #[test]
++    fn a_book_that_does_not_read_is_an_empty_one() {
++        let d = tempfile::tempdir().unwrap();
++        let f = d.path().join("programs.json");
++        assert_eq!(Book::open(&f), Book::default());
++        let mut b = Book::default();
++        b.hold(&[ran("a", true, "1")], "o".into(), "e".into());
++        b.save(&f).unwrap();
++        assert_eq!(Book::open(&f), b);
++        std::fs::write(&f, "{").unwrap();
++        assert_eq!(Book::open(&f), Book::default());
++    }
++}
 diff --git a/crates/aib-timesave/src/round.rs b/crates/aib-timesave/src/round.rs
-index e62afa04..2a59f290 100644
+index e62afa04..e390081f 100644
 --- a/crates/aib-timesave/src/round.rs
 +++ b/crates/aib-timesave/src/round.rs
-@@ -6,14 +6,18 @@
+@@ -6,14 +6,19 @@
  //! ([`Summary::cannot_wrong`], [`Summary::same_wrong`]). That is how the code is written, not a
  //! setting: there is no switch for it (r3 §1).
  
@@ -28845,6 +29425,7 @@ index e62afa04..2a59f290 100644
 -use crate::item::{twice, Item, State, What, STATES};
 +use crate::item::{twice, Guess, Item, State, What, STATES};
  use crate::ledger::{history, lock, now_ms, Head, Ledger, Past, Round, GO_ON_MS};
++use crate::programs;
  use crate::said::{is_sum, own_line, without_logs};
 -use crate::saved::{sooner, tell, usual, Day, Job, Red, Saved, Told};
 +use crate::saved::{sooner, tell, usual, Day, Instead, Job, Part, Red, Saved, Told};
@@ -28856,7 +29437,7 @@ index e62afa04..2a59f290 100644
  use aib_timesave_api as api;
  use serde_json::{json, Value};
  use std::path::{Path, PathBuf};
-@@ -30,6 +34,8 @@ pub struct Now {
+@@ -30,6 +35,8 @@ pub struct Now {
      pub output: Option<String>,
      /// Tests that were left out, as the tool says.
      pub left_out: u64,
@@ -28865,7 +29446,7 @@ index e62afa04..2a59f290 100644
  }
  
  impl Now {
-@@ -41,6 +47,7 @@ impl Now {
+@@ -41,6 +48,7 @@ impl Now {
              failed: Vec::new(),
              output: None,
              left_out: 0,
@@ -28873,7 +29454,7 @@ index e62afa04..2a59f290 100644
          }
      }
  }
-@@ -53,6 +60,10 @@ pub trait Engine {
+@@ -53,6 +61,10 @@ pub trait Engine {
      fn run(&self, items: &[&Item], stop_at_red: bool, tell: Tell<'_>) -> Result<(), String>;
      /// It is quick to start: given one at a time, so the round can stop after any of them.
      fn one_by_one(&self) -> bool;
@@ -28884,7 +29465,7 @@ index e62afa04..2a59f290 100644
      /// How many of a batch run at the same time.
      fn at_once(&self) -> usize {
          1
-@@ -72,6 +83,9 @@ pub struct Opts {
+@@ -72,6 +84,9 @@ pub struct Opts {
      pub go_on: bool,
      /// This machine first.
      pub hosts: Vec<api::Host>,
@@ -28894,7 +29475,7 @@ index e62afa04..2a59f290 100644
  }
  
  /// The project as it is at the start.
-@@ -79,7 +93,12 @@ pub struct Opts {
+@@ -79,7 +94,12 @@ pub struct Opts {
  pub struct Here {
      pub tree: Option<String>,
      pub env: Option<String>,
@@ -28908,7 +29489,7 @@ index e62afa04..2a59f290 100644
      /// What runs is a commit (`tree` is its), not the folder as it lies.
      pub of_commit: bool,
  }
-@@ -148,6 +167,30 @@ pub struct Summary {
+@@ -148,6 +168,32 @@ pub struct Summary {
      pub saved: Vec<Saved>,
      /// Why this round is none to judge a plugin by, if so: a fixed word.
      pub not_counted: Option<&'static str>,
@@ -28936,10 +29517,12 @@ index e62afa04..2a59f290 100644
 +    pub twice: usize,
 +    /// They left or wrote something in the project that is no source of it.
 +    pub left: bool,
++    /// The test programs that `cargo` ran, held against their last run ([`crate::programs`]).
++    pub programs: Option<programs::Told>,
      /// Whole outputs, one file per item.
      pub out: PathBuf,
  }
-@@ -187,6 +230,13 @@ impl Summary {
+@@ -187,6 +233,14 @@ impl Summary {
              // this version runs in the folder as it is, never in a clean copy
              "release_ok": false,
              "exit": self.exit(),
@@ -28949,11 +29532,12 @@ index e62afa04..2a59f290 100644
 +            "switched": self.switched.iter().map(Turn::json).collect::<Vec<_>>(),
 +            "switched_unsaved": self.unsaved,
 +            "guess_missed": self.guess_missed, "alone": self.alone, "left": self.left,
++            "programs": self.programs.as_ref().map(programs::Told::json),
 +            "files": {"total": self.files[0], "bit": self.files[1], "miss": self.files[2]},
              "saved": self.saved.iter().map(Saved::json).collect::<Vec<_>>(),
              "not_counted": self.not_counted,
              "plugins": self.heard.iter()
-@@ -359,9 +409,21 @@ pub fn run(
+@@ -359,9 +413,21 @@ pub fn run(
      if let Some((a, b)) = twice(&items) {
          return Err(format!("{} and {} are the same check", a.label, b.label));
      }
@@ -28976,7 +29560,7 @@ index e62afa04..2a59f290 100644
      for i in &mut items {
          let last = past.last.get(i.id());
          i.ask.secs = last.and_then(|p| p.secs);
-@@ -371,6 +433,7 @@ pub fn run(
+@@ -371,6 +437,7 @@ pub fn run(
              tree: p.tree.clone(),
              env: p.env.clone(),
          });
@@ -28984,7 +29568,7 @@ index e62afa04..2a59f290 100644
      }
      let (ids, count) = Head::items_of(items.iter().map(|i| i.id().to_owned()));
      let head = Head {
-@@ -417,16 +480,55 @@ pub fn run(
+@@ -417,16 +484,55 @@ pub fn run(
          v: api::V,
          root: root.to_string_lossy().into_owned(),
          items: items.iter().map(|i| i.ask.clone()).collect(),
@@ -29046,7 +29630,7 @@ index e62afa04..2a59f290 100644
  
      let rows: Vec<Row> = items
          .iter()
-@@ -457,7 +559,39 @@ pub fn run(
+@@ -457,7 +563,39 @@ pub fn run(
              }
          })
          .collect();
@@ -29087,7 +29671,25 @@ index e62afa04..2a59f290 100644
      let start = counts(&rows);
      for (item, row) in items.iter().zip(&rows) {
          show(&Event {
-@@ -492,11 +626,14 @@ pub fn run(
+@@ -475,10 +613,17 @@ pub fn run(
+     });
+     let index: std::collections::HashMap<&str, usize> =
+         items.iter().enumerate().map(|(n, i)| (i.id(), n)).collect();
++    // what `cargo` ran, as it lay right after: a later command may write it anew
++    let ran: Mutex<Vec<(programs::Ran, Option<String>)>> = Mutex::default();
+     let tell = |id: &str, now: Now| {
+         let Some(&n) = index.get(id) else {
+             return;
+         };
++        if let (Some(dir), Some(text)) = (cargo_test(&items[n], root), &now.output) {
++            let all = programs::read(text).into_iter();
++            let all = all.map(|p| (p.clone(), programs::seen(&dir, &p.path)));
++            ran.lock().unwrap_or_else(|e| e.into_inner()).extend(all);
++        }
+         let mut g = going.lock().unwrap_or_else(|e| e.into_inner());
+         // one end each: the first word stands
+         if g.rows[n].state.ended() {
+@@ -492,11 +637,14 @@ pub fn run(
          .into_iter()
          .filter(|n| state(*n) == State::Wait)
          .collect();
@@ -29103,7 +29705,7 @@ index e62afa04..2a59f290 100644
      for batch in &planned {
          for n in batch {
              if let What::Cannot { why, text } = &items[*n].what {
-@@ -544,6 +681,10 @@ pub fn run(
+@@ -544,6 +692,10 @@ pub fn run(
                  _ => unwatched = true,
              }
              unwatched |= now.as_ref().is_some_and(|l| !l.mark.whole);
@@ -29114,7 +29716,7 @@ index e62afa04..2a59f290 100644
              g.ledger.mark(now.as_ref().map(|l| &l.mark))?;
          }
          if failed.is_some() || stop || red {
-@@ -577,7 +718,7 @@ pub fn run(
+@@ -577,7 +729,7 @@ pub fn run(
          Some("broken-off")
      } else if !moved.is_empty() || unwatched {
          Some("files-moved")
@@ -29123,7 +29725,7 @@ index e62afa04..2a59f290 100644
          Some("record-damaged")
      } else if past.last.is_empty() {
          Some("first")
-@@ -595,10 +736,82 @@ pub fn run(
+@@ -595,10 +747,94 @@ pub fn run(
          let row = json!({"plugins": v, "at_once": engine.at_once(), "not_counted": not_counted});
          let _ = g.ledger.row("saved", row);
      }
@@ -29187,6 +29789,18 @@ index e62afa04..2a59f290 100644
 +            let _ = g.ledger.row("switched", json!({"all": all}));
 +        }
 +    }
++    let ran = ran.into_inner().unwrap_or_else(|e| e.into_inner());
++    let still = moved.is_empty() && !unwatched && !ran.is_empty();
++    let programs = first.as_ref().zip(here.env.clone()).filter(|_| still);
++    let programs = programs.map(|(look, env)| {
++        let file = dir.join("programs.json");
++        let mut book = programs::Book::open(&file);
++        let told = book.hold(&ran, programs::others(look), env);
++        // that it could not be written makes the next round say less, and no wrong word
++        let _ = book.save(&file);
++        let _ = g.ledger.row("programs", told.json());
++        told
++    });
 +    let trust = Trust::of(after.shown.iter().map(|(_, s)| s));
      let ran = |r: &Row| r.state.ended() && r.why.as_deref() != Some("this-round");
      // it went red: for want of just that, as likely as not
@@ -29206,7 +29820,7 @@ index e62afa04..2a59f290 100644
      Ok(Summary {
          round,
          release: opts.release,
-@@ -624,10 +837,61 @@ pub fn run(
+@@ -624,10 +860,74 @@ pub fn run(
          hosts: opts.hosts.len(),
          saved,
          not_counted,
@@ -29222,10 +29836,23 @@ index e62afa04..2a59f290 100644
 +        alone,
 +        twice,
 +        left,
++        programs,
          out,
      })
  }
  
++/// Where `cargo` runs, when this is its test command.
++fn cargo_test(i: &Item, root: &Path) -> Option<PathBuf> {
++    match &i.what {
++        What::Command { argv, dir, .. }
++            if argv.starts_with(&["cargo", "test"].map(str::to_owned)) =>
++        {
++            Some(root.join(dir))
++        }
++        _ => None,
++    }
++}
++
 +/// Why something did not run that is for want of a tool or a package: ② is for that.
 +const LACKS: [&str; 3] = ["tool-not-installed", "not-here", "not-started"];
 +
@@ -29268,7 +29895,7 @@ index e62afa04..2a59f290 100644
  /// A round that is over, for [`crate::saved`].
  struct Over<'a> {
      items: &'a [Item],
-@@ -642,6 +906,26 @@ struct Over<'a> {
+@@ -642,6 +942,26 @@ struct Over<'a> {
  }
  
  impl Over<'_> {
@@ -29295,7 +29922,7 @@ index e62afa04..2a59f290 100644
      fn saved(&self) -> Vec<Saved> {
          let asked: Vec<(&'static str, f64, bool)> = self
              .heard
-@@ -703,7 +987,7 @@ impl Over<'_> {
+@@ -703,7 +1023,7 @@ impl Over<'_> {
              // not those taken over from before it broke off
              .filter(|n| had.contains(n))
              .collect();
@@ -29304,7 +29931,7 @@ index e62afa04..2a59f290 100644
          let red = |n: usize| match self.rows[n].state {
              // red already the last time: the base runs those first by itself
              _ if self.items[n].red_before() => Red::No,
-@@ -724,8 +1008,14 @@ impl Over<'_> {
+@@ -724,8 +1044,14 @@ impl Over<'_> {
              usual: usual.as_ref(),
              in_order: self.engine.in_order(),
              sooner: sooner(&with, &without, self.engine.at_once(), &red, &timed),
@@ -29321,7 +29948,7 @@ index e62afa04..2a59f290 100644
              hosts: self.hosts,
          };
          tell(&asked, &told)
-@@ -735,12 +1025,13 @@ impl Over<'_> {
+@@ -735,12 +1061,13 @@ impl Over<'_> {
  /// The order cut into what the engine is given at once. Those
  /// red last time are a batch of their own at the front of their stage; a stage is never mixed
  /// with the next.
@@ -29337,7 +29964,7 @@ index e62afa04..2a59f290 100644
              _ => out.push(vec![*n]),
          }
      }
-@@ -765,16 +1056,26 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
+@@ -765,16 +1092,26 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
      if now.state.ended() {
          if let Some(text) = &now.output {
              let dir = match &item.what {
@@ -29370,7 +29997,7 @@ index e62afa04..2a59f290 100644
              for s in said {
                  if !places.contains(&s) {
                      places.push(s);
-@@ -801,6 +1102,17 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
+@@ -801,6 +1138,17 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
              keep_output(out, item.id(), text);
          }
      }
@@ -29388,7 +30015,7 @@ index e62afa04..2a59f290 100644
      let r = &mut g.rows[n];
      r.state = now.state;
      r.why = now.why;
-@@ -812,7 +1124,7 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
+@@ -812,7 +1160,7 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
          .failed
          .iter()
          .take(8)
@@ -29397,7 +30024,7 @@ index e62afa04..2a59f290 100644
          .collect();
      let written = g.ledger.row(
          "state",
-@@ -820,8 +1132,31 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
+@@ -820,8 +1168,31 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
              "id": item.id(), "state": r.state.word(), "why": r.why, "seconds": r.secs,
              "label": aib_ledger::events::clean_text(&item.label),
              "failed": r.failed, "left_out": r.left_out, "last_lines": r.last_lines,
@@ -29429,7 +30056,7 @@ index e62afa04..2a59f290 100644
          }),
      );
      if let (Err(e), None) = (written, &g.broken) {
-@@ -835,6 +1170,11 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
+@@ -835,6 +1206,11 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
      });
  }
  
@@ -29441,7 +30068,7 @@ index e62afa04..2a59f290 100644
  /// `postgres://name:secret@host`: a line for a screen does not carry the secret, nor a lone key in
  /// its place. The whole output in its file is as the tool said it.
  pub fn no_password(l: &str) -> String {
-@@ -858,7 +1198,11 @@ pub fn no_password(l: &str) -> String {
+@@ -858,7 +1234,11 @@ pub fn no_password(l: &str) -> String {
          }
          for p in parts {
              out.push_str("://");
@@ -29454,7 +30081,7 @@ index e62afa04..2a59f290 100644
                  Some((own, host)) => {
                      let name = own.split_once(':').map_or("", |(n, _)| n);
                      out.push_str(&format!("{name}:***@{host}"));
-@@ -871,6 +1215,33 @@ pub fn no_password(l: &str) -> String {
+@@ -871,6 +1251,33 @@ pub fn no_password(l: &str) -> String {
      l.split(' ').map(word).collect::<Vec<_>>().join(" ")
  }
  
@@ -29488,7 +30115,7 @@ index e62afa04..2a59f290 100644
  /// Two lines that say what went wrong: the first ones that name it (`expected 2 to be 3`), else the
  /// last ones that speak of it, else the last two that say anything. Sums are left out.
  fn end_of(text: &str) -> Vec<String> {
-@@ -890,41 +1261,18 @@ fn end_of(text: &str) -> Vec<String> {
+@@ -890,41 +1297,18 @@ fn end_of(text: &str) -> Vec<String> {
          words.iter().any(|w| l.contains(w))
      };
      let mut told: Vec<&String> = Vec::new();
@@ -29533,7 +30160,7 @@ index e62afa04..2a59f290 100644
      let weak = [
          "error",
          "fail",
-@@ -947,7 +1295,7 @@ fn end_of(text: &str) -> Vec<String> {
+@@ -947,7 +1331,7 @@ fn end_of(text: &str) -> Vec<String> {
          }
          v
      };
@@ -29542,7 +30169,7 @@ index e62afa04..2a59f290 100644
          if !v.is_empty() {
              return v;
          }
-@@ -974,24 +1322,100 @@ pub fn output_file(out: &Path, id: &str) -> PathBuf {
+@@ -974,24 +1358,100 @@ pub fn output_file(out: &Path, id: &str) -> PathBuf {
      out.join(format!("{}.txt", id.get(..16).unwrap_or(id)))
  }
  
@@ -29650,7 +30277,7 @@ index e62afa04..2a59f290 100644
      let r = aib_sys::filter::run_filter(
          &aib_sys::filter::Filter {
              program: &exe,
-@@ -1004,7 +1428,10 @@ fn git(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
+@@ -1004,7 +1464,10 @@ fn git(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
          Vec::new(),
      )
      .ok()?;
@@ -29662,7 +30289,7 @@ index e62afa04..2a59f290 100644
  }
  
  /// What git was told to leave out (`.gitignore`), relative to `root`; a folder ends with `/`.
-@@ -1034,41 +1461,248 @@ pub fn commit(root: &Path, name: &str) -> Option<String> {
+@@ -1034,41 +1497,248 @@ pub fn commit(root: &Path, name: &str) -> Option<String> {
  
  /// Files git says are not as committed, relative to `root`. Empty when git is not here, takes
  /// long or says no: then nothing counts as touched.
@@ -29925,7 +30552,7 @@ index e62afa04..2a59f290 100644
      use crate::ledger::Past;
  
      fn item(name: &str, stage: u32) -> Item {
-@@ -1137,12 +1771,12 @@ mod tests {
+@@ -1137,12 +1807,12 @@ mod tests {
          }
          // with no plugin at all, and whatever ranks one gave
          let own = order(&items, &Opinions::default());
@@ -29940,7 +30567,7 @@ index e62afa04..2a59f290 100644
      }
  
      #[test]
-@@ -1219,6 +1853,14 @@ mod tests {
+@@ -1219,6 +1889,14 @@ mod tests {
              last_lines: Vec::new(),
              spots: Vec::new(),
              built: None,
@@ -29955,7 +30582,7 @@ index e62afa04..2a59f290 100644
              again: false,
          };
          let now = here(Some("t"), "e");
-@@ -1256,25 +1898,101 @@ mod tests {
+@@ -1256,25 +1934,101 @@ mod tests {
          run(&["init", "-q"]);
          run(&["add", "."]);
          run(&["commit", "-q", "-m", "x"]);
@@ -31667,17 +32294,22 @@ index 00000000..607e4e90
 +    }
 +}
 diff --git a/crates/aib-timesave/src/tree.rs b/crates/aib-timesave/src/tree.rs
-index f24e62b3..86128bb2 100644
+index f24e62b3..8680ae16 100644
 --- a/crates/aib-timesave/src/tree.rs
 +++ b/crates/aib-timesave/src/tree.rs
-@@ -298,6 +298,15 @@ fn is_lock(rel: &str) -> bool {
+@@ -298,6 +298,20 @@ fn is_lock(rel: &str) -> bool {
  }
  
  impl Look {
 +    /// What says which packages are used, as it lies.
 +    pub fn locks(&self) -> String {
-+        let locks = self.files.iter().filter(|(p, _)| is_lock(p));
-+        let parts: Vec<&[u8]> = locks
++        self.sum_of(is_lock)
++    }
++
++    /// The project's own files that `which` names, as they lie.
++    pub fn sum_of(&self, which: impl Fn(&str) -> bool) -> String {
++        let some = self.files.iter().filter(|(p, _)| which(p));
++        let parts: Vec<&[u8]> = some
 +            .flat_map(|(p, o)| [p.as_bytes(), o.read.as_deref().unwrap_or(&o.seen)])
 +            .collect();
 +        hash_parts(parts)
@@ -31686,7 +32318,7 @@ index f24e62b3..86128bb2 100644
      /// The project's own files that are not as they were in `old`, by name. One that a tool wrote
      /// anew with the same bytes is as it was; a lock file that a tool wrote because there was none
      /// is no change of the project.
-@@ -425,6 +434,19 @@ const NOT_COUNTED: &[&str] = &[
+@@ -425,6 +439,19 @@ const NOT_COUNTED: &[&str] = &[
      "LINES",
  ];
  
@@ -31706,7 +32338,7 @@ index f24e62b3..86128bb2 100644
  /// The system, the settings (one hash over names and values together: none can be read back) and
  /// the programs used.
  pub fn env_hash(
-@@ -445,13 +467,7 @@ pub fn env_hash(
+@@ -445,13 +472,7 @@ pub fn env_hash(
          parts.push(k.into_encoded_bytes());
          parts.push(v.into_encoded_bytes());
      }
@@ -31721,7 +32353,7 @@ index f24e62b3..86128bb2 100644
      hash_parts(parts.iter().map(Vec::as_slice))
  }
  
-@@ -504,6 +520,20 @@ mod tests {
+@@ -504,6 +525,20 @@ mod tests {
          }
      }
  
@@ -31917,10 +32549,10 @@ index 00000000..c38de148
 +    }
 +}
 diff --git a/crates/aib-timesave/src/words.rs b/crates/aib-timesave/src/words.rs
-index 38019338..70f6af50 100644
+index 38019338..391ed79d 100644
 --- a/crates/aib-timesave/src/words.rs
 +++ b/crates/aib-timesave/src/words.rs
-@@ -58,6 +58,122 @@ const LINES: &[Line] = &[
+@@ -58,6 +58,123 @@ const LINES: &[Line] = &[
      ("nothing-ran", ["no test ran", "一支測試都沒跑到", "テストが一つも実行されていない", "실행된 테스트 없음"]),
      ("not-counted", ["it ended well, but does not say how many tests ran: look at its output", "它回報成功，但沒說跑了幾支測試；請打開完整輸出看一眼", "成功で終わったが、実行したテスト数が不明。出力を確認", "성공으로 끝났지만 실행한 테스트 수를 알려 주지 않음. 출력을 확인"]),
      ("end-hidden", ["whether all of this went well cannot be told from its end. After ← stands what could hide it: a mark, a script or file that was not found, a tool that is not known, or one that starts others. Look at its output to be sure", "從它最後的結果，看不出是不是每一步都成功，所以不能算過。← 後面是可能把失敗蓋掉的地方：一個符號、找不到的腳本或檔案、不認得的工具，或會再去叫別人做事的工具。請打開完整輸出確認", "最後の結果だけでは、すべて成功したか分からない。← の後ろが失敗を隠しうる箇所（記号、見つからないスクリプトやファイル、未知のツール、他を起動するツール）。出力を確認", "마지막 결과만으로는 모든 단계가 성공했는지 알 수 없음. ← 뒤는 실패를 가릴 수 있는 부분: 기호, 찾을 수 없는 스크립트나 파일, 모르는 도구, 다른 것을 실행하는 도구. 출력을 확인"]),
@@ -31930,6 +32562,7 @@ index 38019338..70f6af50 100644
 +    ("guess-same", ["the test tool: nothing changed in this part of the project, it would not have to run (it runs all the same)", "測試工具說：專案的這一部分什麼都沒改，可以不用跑（這次照樣真跑）", "テストツール: プロジェクトのこの部分に変更なし、実行不要（今回は実行する）", "테스트 도구: 프로젝트의 이 부분에 변경 없음, 실행 불필요 (이번에는 실행함)"]),
 +    ("guess-record", ["the test tool: nothing it reads changed (it runs all the same)", "測試工具說：它讀的檔案都沒改（這次照樣真跑）", "テストツール: 読むファイルに変更なし（今回は実行する）", "테스트 도구: 읽는 파일에 변경 없음 (이번에는 실행함)"]),
 +    ("guess-not", ["the test tool: it has to run: {}", "測試工具說：這個要跑，因為{}", "テストツール: 実行が必要: {}", "테스트 도구: 실행해야 함: {}"]),
++    ("programs", ["Of {} test programs {} are the same as the last time and ran all the same: right {}, wrong {}; without them it would have been {} seconds less", "測試程式有 {} 個，其中 {} 個和上次一模一樣，這次照樣真跑了：說「會過」說對 {} 個，說錯 {} 個；不跑的話可以少 {} 秒", "テストプログラム {} 個のうち {} 個は前回と同じだが、それでも実行した: 正 {}、誤 {}。実行しなければ {} 秒短い", "테스트 프로그램 {}개 중 {}개는 지난번과 같지만 그래도 실행함: 맞음 {}, 틀림 {}; 실행하지 않으면 {}초 짧음"]),
 +    ("guess-count", ["Of the files the test tool said need not run, {} ran all the same: right {}, wrong {}", "測試工具說不用跑、這次照樣跑了的檔案有 {} 個：說對 {} 個，說錯 {} 個", "テストツールが不要とし、それでも実行したファイル {} 個: 正 {}、誤 {}", "테스트 도구가 불필요하다고 했지만 실행한 파일 {}개: 맞음 {}, 틀림 {}"]),
 +    ("trust", ["Comparing what the test tool would leave out with what really happened. Right in a row: {} rounds (at least {} are asked for), {} times, {} different files. Nothing is left out yet", "正在比對「不用跑」說得準不準。連續說對：{} 輪（至少要 {} 輪），共 {} 次、{} 個不同的檔案。現在還沒有真的省，全部照跑", "「実行不要」の判断を実際の結果と比較中。連続で正しい: {} 回（最低 {} 回必要）、のべ {} 回、異なるファイル {} 個。まだ何も省いていない", "'실행 불필요' 판단을 실제 결과와 비교 중. 연속으로 맞음: {}번 (최소 {}번 필요), 모두 {}회, 서로 다른 파일 {}개. 아직 아무것도 생략하지 않음"]),
 +    ("trust-wrong", ["Counted from the last time it was wrong: it said that these need not run, and they did not pass: {}", "從最近一次說錯之後開始數；那次說不用跑、結果沒過的是：{}", "最後に誤った時から数えている。不要と言ったのに合格しなかったもの: {}", "마지막으로 틀린 때부터 셈. 불필요하다고 했지만 통과하지 못한 것: {}"]),
@@ -32043,7 +32676,7 @@ index 38019338..70f6af50 100644
      ("says-errors", ["it ended well, but in what it said a tool speaks of an error: look at its output", "它回報成功，但過程中有工具說出了錯誤，所以不能算過；請打開完整輸出看一眼", "成功で終わったが、途中でツールがエラーを出している。出力を確認", "성공으로 끝났지만 도중에 도구가 오류를 알림. 출력을 확인"]),
      ("tool-not-installed", ["a tool it needs is not installed yet (npm install, pip install, …)", "它要用的工具還沒安裝，請先照專案說明安裝（例如 npm install、pip install）", "必要なツールが未インストール（npm install、pip install など）", "필요한 도구가 아직 설치되지 않음 (npm install, pip install 등)"]),
      ("package-missing", ["perhaps a package is not installed yet (npm install, pip install, composer install)", "可能是套件還沒安裝（npm install、pip install、composer install）", "パッケージが未インストールかもしれない（npm install、pip install、composer install）", "패키지가 아직 설치되지 않았을 수 있음 (npm install, pip install, composer install)"]),
-@@ -127,6 +243,12 @@ const LINES: &[Line] = &[
+@@ -127,6 +244,12 @@ const LINES: &[Line] = &[
      ("need-text-once", ["the text to change in {}", "{} 裡要改的那段字", "{} の変更箇所", "{} 안의 바꿀 글"]),
      ("guess-wrong", ["The plugins guessed wrong on", "外掛猜錯的", "プラグインの予想が外れたもの", "플러그인이 잘못 짐작한 것"]),
      ("all-ran", ["Everything listed above ran.", "上面列的都跑完了。", "上に挙げたものはすべて実行した。", "위에 적힌 것은 모두 실행함."]),
@@ -32056,7 +32689,7 @@ index 38019338..70f6af50 100644
      ("go-on", ["To go on from here", "要接著跑", "続きから実行", "이어서 실행"]),
      ("go-on-knives", ["To go on from here, run the same line with --continue", "要接著跑，同一行指令後面加上 --continue 再執行一次", "続きから実行するには、同じ行に --continue を付ける", "이어서 하려면 같은 줄에 --continue를 붙여 실행"]),
      ("left-out", ["{} tests left out", "略過 {} 支測試", "スキップ {} 件", "건너뛴 테스트 {}개"]),
-@@ -184,17 +306,65 @@ const LINES: &[Line] = &[
+@@ -184,17 +307,65 @@ const LINES: &[Line] = &[
      ("tsc-skip-lib", ["tsconfig.json \"skipLibCheck\": true. Quicker; type errors inside packages are no longer said.", "tsconfig.json 加 \"skipLibCheck\": true。比較快；但套件自己的型別錯不會再報。", "tsconfig.json に \"skipLibCheck\": true。速いが、パッケージ内の型誤りは出なくなる。", "tsconfig.json에 \"skipLibCheck\": true. 빠르지만 패키지 안의 타입 오류는 안 나옴."]),
      ("eslint-cache", ["eslint --cache. Only changed files are looked at again; it writes one more file.", "eslint 加 --cache。只再看有改的檔；會多一個快取檔。", "eslint に --cache。変わったファイルだけ見直す。ファイルが一つ増える。", "eslint에 --cache. 바뀐 파일만 다시 봄. 파일이 하나 늘어남."]),
      ("confirm-first", ["These lines come from the project and run on this computer. Programs that they start in turn are not shown here. Read them, then run:", "這些指令是專案自己寫的，會在這台電腦上執行；它們再叫起來的程式不會列在這裡。看過沒問題，再執行這一行：", "これらはプロジェクトの指定で、この機械で実行される。そこから起動されるプログラムは表示されない。確認後、次を実行：", "이 명령은 프로젝트가 정한 것이며 이 컴퓨터에서 실행됨. 여기서 다시 시작되는 프로그램은 표시되지 않음. 확인 후 다음을 실행:"]),
@@ -32976,7 +33609,7 @@ index 00000000..af049979
 +    }
 +}
 diff --git a/crates/aib-timesave/tests/cli.rs b/crates/aib-timesave/tests/cli.rs
-index a13abfe3..ee03efa9 100644
+index a13abfe3..badf61bf 100644
 --- a/crates/aib-timesave/tests/cli.rs
 +++ b/crates/aib-timesave/tests/cli.rs
 @@ -143,6 +143,86 @@ fn what_did_not_get_its_turn_is_shown_as_waiting() {
@@ -33080,7 +33713,7 @@ index a13abfe3..ee03efa9 100644
      let pid = c.id().to_string();
      assert!(Command::new("kill")
          .args(["-INT", &pid])
-@@ -465,3 +552,801 @@ fn left_out_tests_and_missing_tools_are_said_for_what_they_are() {
+@@ -465,3 +552,854 @@ fn left_out_tests_and_missing_tools_are_said_for_what_they_are() {
          "reason: left_out_not_said {text}"
      );
  }
@@ -33881,6 +34514,59 @@ index a13abfe3..ee03efa9 100644
 +        !text.contains('\u{202e}'),
 +        "reason: a_sign_that_turns_a_line"
 +    );
++}
++
++/// Only written down: every one of them runs, and it is held against what came of it.
++#[test]
++fn the_test_programs_that_are_the_same_as_the_last_time_are_counted() {
++    let p = Small::new();
++    std::fs::create_dir_all(p.root.join("tests")).unwrap();
++    let data = p.root.join("data.txt");
++    std::fs::write(&data, "1").unwrap();
++    let other =
++        "#[test]\nfn reads() {\n    let t = std::fs::read_to_string(\"data.txt\").unwrap();\n    \
++        assert_eq!(t, \"1\");\n    assert!(std::env::var_os(\"P_RED\").is_none());\n}\n";
++    std::fs::write(p.root.join("tests/other.rs"), other).unwrap();
++    let sum = p.sum();
++    let told = |text: &str| {
++        let last: serde_json::Value = serde_json::from_str(text.lines().last().unwrap()).unwrap();
++        let t = &last["programs"];
++        (
++            t["programs"].clone(),
++            t["right"].clone(),
++            t["wrong"].clone(),
++        )
++    };
++    let n = |n: u64| serde_json::json!(n);
++    let none = serde_json::json!([]);
++    let check = || p.run(&["check", "--json"]);
++    let (code, text) = p.run(&["check", "--confirm", &sum, "--json"]);
++    assert_eq!(code, 0, "{text}");
++    assert_eq!(told(&text), (n(2), n(0), none.clone()), "{text}");
++    assert_eq!(told(&check().1), (n(2), n(2), none.clone()));
++    let (_, text) = p.run(&["check", "--lang", "zh-TW"]);
++    assert!(text.contains("其中 2 個和上次一模一樣"), "{text}");
++    // a file that a test may read
++    std::fs::write(&data, "1 ").unwrap();
++    let (code, text) = check();
++    assert_eq!(
++        (code, told(&text)),
++        (1, (n(2), n(0), none.clone())),
++        "reason: not_seen"
++    );
++    std::fs::write(&data, "1").unwrap();
++    assert_eq!(check().0, 0);
++    // one of them is another now
++    std::fs::write(
++        p.root.join("tests/other.rs"),
++        format!("{other}// more\nconst _: u8 = 1;\n"),
++    )
++    .unwrap();
++    let one = (n(2), n(1), none.clone());
++    assert_eq!(told(&check().1), one, "reason: built_anew");
++    // and what all of them are made of
++    p.lib("1 + 1");
++    assert_eq!(told(&check().1), (n(2), n(0), none), "reason: built_anew");
 +}
 diff --git a/crates/aib-timesave/tests/samples/outputs.txt b/crates/aib-timesave/tests/samples/outputs.txt
 new file mode 100644
@@ -39882,10 +40568,10 @@ index c6d4cd12..4bf407d7 100644
              crate::account_usage::maybe_probe_agy(&st);
 diff --git a/crates/aibd/src/timesave_page.rs b/crates/aibd/src/timesave_page.rs
 new file mode 100644
-index 00000000..86777f2f
+index 00000000..df7abab8
 --- /dev/null
 +++ b/crates/aibd/src/timesave_page.rs
-@@ -0,0 +1,288 @@
+@@ -0,0 +1,294 @@
 +//! The results page of the time-saving plugins (step 6): `POST /api/v1/act
 +//! {"type":"timesave_page","lang":"zh-TW","project":"<id>","have":"<sum>"}`.
 +//!
@@ -40130,9 +40816,9 @@ index 00000000..86777f2f
 +        let d = tempfile::tempdir().unwrap();
 +        let home = d.path().join("home");
 +        let a = project(&home, &d.path().join("a"), 1_000);
-+        // the record of this one has two rows that do not read, and not one
++        // this one has two rounds that do not read, and not one
 +        let b = project(&home, &d.path().join("b"), 1_000);
-+        std::fs::write(b.join("rounds/000000000001000-1.jsonl"), "{}\n{}\n").unwrap();
++        std::fs::write(b.join("rounds/000000000002000-1.jsonl"), "{}\n").unwrap();
 +        let mut kept = None;
 +        let mut state = |body: Value| {
 +            let v = answer(&home, None, &ask(body), &mut kept);
@@ -40163,15 +40849,21 @@ index 00000000..86777f2f
 +    #[test]
 +    fn nobody_waits_on_a_thread_for_the_page_of_another() {
 +        let held = LAST.lock().unwrap();
-+        let rt = tokio::runtime::Builder::new_current_thread()
-+            .build()
-+            .unwrap();
-+        let b = rt.block_on(async {
-+            let r = page_act(json!({})).await;
-+            axum::body::to_bytes(r.into_body(), 1000).await.unwrap()
++        // on a thread of its own: if it waits, that is what is told here, and nobody waits for it
++        let (tx, rx) = std::sync::mpsc::channel();
++        std::thread::spawn(move || {
++            let rt = tokio::runtime::Builder::new_current_thread()
++                .build()
++                .unwrap();
++            let b = rt.block_on(async {
++                let r = page_act(json!({})).await;
++                axum::body::to_bytes(r.into_body(), 1000).await.unwrap()
++            });
++            let _ = tx.send(b);
 +        });
++        let b = rx.recv_timeout(std::time::Duration::from_secs(20));
 +        drop(held);
-+        assert_eq!(b, r#"{"state":"busy"}"#);
++        assert_eq!(b.expect("reason: it_waits"), r#"{"state":"busy"}"#);
 +    }
 +}
 diff --git a/crates/aibd/tests/static_files.rs b/crates/aibd/tests/static_files.rs
