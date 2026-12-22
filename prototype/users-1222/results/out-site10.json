@@ -1,0 +1,89 @@
+{
+ "檢查|第一次|沒開": {
+  "med": 9.67,
+  "min": 9.64,
+  "max": 9.98
+ },
+ "檢查|第一次|只並排、不沿用": {
+  "med": 9.09,
+  "min": 8.92,
+  "max": 9.22
+ },
+ "檢查|第一次|有開": {
+  "med": 8.96,
+  "min": 8.94,
+  "max": 9.11
+ },
+ "檢查|小改一支(coupon.ts)|沒開": {
+  "med": 9.7,
+  "min": 9.68,
+  "max": 9.88
+ },
+ "檢查|小改一支(coupon.ts)|有開": {
+  "med": 2.98,
+  "min": 2.96,
+  "max": 3.08
+ },
+ "檢查|小改一支(coupon.ts)|重跑幾項": "17/142",
+ "檢查|小改共用(money.ts)|沒開": {
+  "med": 9.66,
+  "min": 9.64,
+  "max": 9.73
+ },
+ "檢查|小改共用(money.ts)|有開": {
+  "med": 3.03,
+  "min": 2.98,
+  "max": 3.07
+ },
+ "檢查|小改共用(money.ts)|重跑幾項": "16/142",
+ "檢查|改翻譯(en.json)|沒開": {
+  "med": 9.65,
+  "min": 9.58,
+  "max": 9.84
+ },
+ "檢查|改翻譯(en.json)|有開": {
+  "med": 0.71,
+  "min": 0.71,
+  "max": 0.73
+ },
+ "檢查|改翻譯(en.json)|重跑幾項": "13/142",
+ "檢查|改錯再修好|沒開 看到紅": {
+  "med": 9.52,
+  "min": 9.52,
+  "max": 9.63
+ },
+ "檢查|改錯再修好|沒開 全部": {
+  "med": 19.28,
+  "min": 19.28,
+  "max": 19.33
+ },
+ "redsample": [
+  [
+   "pkgs/m0/tests/coupon.test.ts",
+   {
+    "ok": 0,
+    "n": "minimum counts the exact amount",
+    "file": "/WORK/m/tmp/runx-site10/pkgs/m0/tests/coupon.test.ts",
+    "line": 5,
+    "code": "ERR_ASSERTION",
+    "msg": "Expected values to be strictly equal:",
+    "op": "strictEqual",
+    "expected": "900",
+    "actual": "1000",
+    "via": [
+     "/WORK/m/tmp/runx-site10/pkgs/m0/tests/coupon.test.ts:5"
+    ]
+   }
+  ]
+ ],
+ "檢查|改錯再修好|有開 看到紅": {
+  "med": 0.3,
+  "min": 0.29,
+  "max": 0.34
+ },
+ "檢查|改錯再修好|有開 全部": {
+  "med": 6.03,
+  "min": 5.99,
+  "max": 6.1
+ }
+}

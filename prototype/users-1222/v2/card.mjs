@@ -1,0 +1,7 @@
+import fs from 'node:fs';import {spawnSync} from 'node:child_process';import {check,fresh} from './ts4.mjs';
+const D='tmp/cd',L='tmp/cd.l';const cases=[['一個錯','src/coupon.ts','cents < c.min','cents <= c.min'],['共用檔錯、連帶很多支','src/money.ts','rest === 0','rest !== 0'],['型別錯','src/coupon.ts','return Math.max(0, cents - cut)','return String(cents - cut)']];
+for(const[n,f,a,b]of cases){fs.rmSync(L,{force:true});fresh('site',D);await check(D,{ledger:L});const p=D+'/'+f;const s=fs.readFileSync(p,'utf8');if(!s.includes(a))throw a;fs.writeFileSync(p,s.replace(a,b));const t=new Date(Date.now()-6e4);fs.utimesSync(p,t,t);
+ let full='';for(const x of [['node_modules/typescript/bin/tsc','--noEmit','-p','.'],['--no-warnings','--test',...fs.globSync('tests/*.test.ts',{cwd:D})]]){const r=spawnSync('node',x,{cwd:D,encoding:'utf8'});full+=r.stdout+r.stderr}
+ const ledger=new Map(fs.readFileSync(L,'utf8').trim().split('\n').map(l=>{const r=JSON.parse(l);return[r.id,r]}));const r=await check(D,{ledger:L});const red=Object.entries(r.res).filter(x=>!x[1].good);
+ const card=[`沒過 ${red.length} / ${Object.keys(r.res).length}。`,...red.slice(0,5).map(([id,v])=>{const e=v.fail,reads=ledger.get(id)?.deps?.files??{};return `- ${e.file?e.file.split('/cd/')[1]+' 第 '+e.line+' 行':id}:${e.n??''} ${e.expected!==undefined?`應該 ${e.expected} 實際 ${e.actual}`:(e.msg??'').slice(0,160)}${reads[f]?` 這次改過而且它讀過:${f}`:''}`}),red.length>5?`另外 ${red.length-5} 個`:''].filter(Boolean).join('\n');
+ console.log(`== ${n}: 整份 ${[...full].length} 字,卡片 ${[...card].length} 字`);console.log(card)}

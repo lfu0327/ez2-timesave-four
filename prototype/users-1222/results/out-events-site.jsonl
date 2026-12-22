@@ -1,0 +1,89 @@
+{"t":0.001,"id":"cart:6:1mtpk2w","state":"沿用","why":"它讀過的 11 個檔都沒變"}
+{"t":0.001,"id":"cart:9:7g1b8l","state":"沿用","why":"它讀過的 11 個檔都沒變"}
+{"t":0.001,"id":"cart:11:dn7a6g","state":"沿用","why":"它讀過的 11 個檔都沒變"}
+{"t":0.001,"id":"cart:13:1ktuyvv","state":"沿用","why":"它讀過的 11 個檔都沒變"}
+{"t":0.001,"id":"cart:13:1crea0q","state":"沿用","why":"它讀過的 11 個檔都沒變"}
+{"t":0.001,"id":"cart:17:z66jdq","state":"沿用","why":"它讀過的 11 個檔都沒變"}
+{"t":0.001,"id":"coupon:3:17b30sj","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:3:1vccd0n","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:4:jx8wqo","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:4:wjnmrv","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:4:194d5bj","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:5:129skih","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:5:18x4s50","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:6:4n85pj","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:8:1ovqj26","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"coupon:8:1d3g0ea","state":"等待","why":"上次不是好結果"}
+{"t":0.001,"id":"i18n:3:18b58pg","state":"等待","why":"上次不是好結果"}
+{"t":0.001,"id":"i18n:6:vqf8gh","state":"沿用","why":"它讀過的 8 個檔都沒變"}
+{"t":0.001,"id":"money:1:67rnfp","state":"等待","why":"上次不是好結果"}
+{"t":0.001,"id":"money:4:10jrvcv","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"money:7:y4vaj","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"money:7:1o0lhgw","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"money:11:1t9q8m9","state":"沿用","why":"它讀過的 6 個檔都沒變"}
+{"t":0.001,"id":"order:6:j3xvz4","state":"等待","why":"判不了:uses random numbers、reads the clock"}
+{"t":0.001,"id":"order:6:1u6fwgb","state":"等待","why":"判不了:uses random numbers、reads the clock"}
+{"t":0.001,"id":"order:6:1x434mn","state":"等待","why":"判不了:uses random numbers、reads the clock"}
+{"t":0.001,"id":"order:6:1wtpl7j","state":"等待","why":"上次不是好結果"}
+{"t":0.001,"id":"order:9:u5dk41","state":"等待","why":"判不了:uses random numbers、reads the clock"}
+{"t":0.001,"id":"cartpage:8:c99x95","state":"等待","why":"tests/pages.test.ts 變了"}
+{"t":0.001,"id":"home:7:frru44","state":"等待","why":"tests/pages.test.ts 變了"}
+{"t":0.001,"id":"home:7:zviekr","state":"等待","why":"tests/pages.test.ts 變了"}
+{"t":0.001,"id":"home:7:1h7yd6v","state":"等待","why":"上次不是好結果"}
+{"t":0.001,"id":"layout:5:1wy5l5l","state":"等待","why":"上次不是好結果"}
+{"t":0.001,"id":"product:8:7evy6u","state":"等待","why":"tests/pages.test.ts 變了"}
+{"t":0.001,"id":"product:9:230z6q","state":"等待","why":"上次不是好結果"}
+{"t":0.001,"id":"search:4:1hmnn69","state":"等待","why":"上次不是好結果"}
+{"t":0.001,"id":"search:6:wcfb4u","state":"沿用","why":"它讀過的 8 個檔都沒變"}
+{"t":0.002,"id":"search:6:barczk","state":"沿用","why":"它讀過的 8 個檔都沒變"}
+{"t":0.002,"id":"search:10:14eqx4x","state":"沿用","why":"它讀過的 8 個檔都沒變"}
+{"t":0.002,"id":"seo:4:1tmdyyy","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"seo:4:1xkahpx","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"seo:4:1ptlypt","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"server:12:4orwyl","state":"沿用","why":"它讀過的 22 個檔都沒變"}
+{"t":0.002,"id":"server:13:n25h16","state":"沿用","why":"它讀過的 24 個檔都沒變"}
+{"t":0.002,"id":"server:14:1ymhger","state":"沿用","why":"它讀過的 24 個檔都沒變"}
+{"t":0.002,"id":"server:17:147xvw4","state":"沿用","why":"它讀過的 24 個檔都沒變"}
+{"t":0.002,"id":"server:20:1nu8sfx","state":"沿用","why":"它讀過的 24 個檔都沒變"}
+{"t":0.002,"id":"slug:1:pzhvc","state":"等待","why":"上次不是好結果"}
+{"t":0.002,"id":"stock:5:1ick8sp","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"stock:6:tklqjg","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"stock:6:12t1d1c","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"stock:6:1mt7h7r","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"stock:6:btcrgr","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"tax:6:p9r7ww","state":"沿用","why":"它讀過的 7 個檔都沒變"}
+{"t":0.002,"id":"tax:7:6u63ib","state":"沿用","why":"它讀過的 11 個檔都沒變"}
+{"t":0.005,"id":"coupon:8:1d3g0ea","state":"跑中"}
+{"t":0.008,"id":"i18n:3:18b58pg","state":"跑中"}
+{"t":0.01,"id":"money:1:67rnfp","state":"跑中"}
+{"t":0.308,"id":"coupon:8:1d3g0ea","state":"SURVIVED","fail":{"file":"src/coupon.ts","line":8,"n":"percent and fixed","expected":"測試要變紅","actual":"測試還是綠的"},"cause":"測試沒抓到:補測試,或程式少一道檢查"}
+{"t":0.308,"id":"order:6:1wtpl7j","state":"跑中"}
+{"t":0.311,"id":"money:1:67rnfp","state":"SURVIVED","fail":{"file":"src/money.ts","line":1,"n":"format puts commas and cents","expected":"測試要變紅","actual":"測試還是綠的"},"cause":"測試沒抓到:補測試,或程式少一道檢查"}
+{"t":0.311,"id":"home:7:1h7yd6v","state":"跑中"}
+{"t":0.358,"id":"i18n:3:18b58pg","state":"SURVIVED","fail":{"file":"src/i18n.ts","line":3,"n":"every language has the same keys","expected":"測試要變紅","actual":"測試還是綠的"},"cause":"測試沒抓到:補測試,或程式少一道檢查"}
+{"t":0.358,"id":"layout:5:1wy5l5l","state":"跑中"}
+{"t":0.632,"id":"order:6:1wtpl7j","state":"SURVIVED","fail":{"file":"src/order.ts","line":6,"n":"arrival skips the weekend","expected":"測試要變紅","actual":"測試還是綠的"},"cause":"測試沒抓到:補測試,或程式少一道檢查"}
+{"t":0.632,"id":"product:9:230z6q","state":"跑中"}
+{"t":0.701,"id":"layout:5:1wy5l5l","state":"BIT","fail":{"ok":0,"n":"title is escaped","file":"/WORK/m/tmp/w16723-1/tests/pages.test.ts","line":8,"code":"ERR_ASSERTION","msg":"The input did not match the regular expression /<title>&lt;b&gt;/. Input:","op":"match","expected":"{}","actual":"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title><b></title><link rel=\"stylesheet\" href=\"/site.css\"></head><body><nav><a href=\"/?lang=en\">Home</a><a href=\"/cart?lang=en\">Cart</a></nav><script type=\"module\" src=\"/main.js\"></script></body></html>","via":["/WORK/m/tmp/w16723-1/tests/pages.test.ts:8"]},"cause":null}
+{"t":0.701,"id":"search:4:1hmnn69","state":"跑中"}
+{"t":0.704,"id":"home:7:1h7yd6v","state":"SURVIVED","fail":{"file":"src/pages/home.ts","line":7,"n":"home lists forty and greys the sold out","expected":"測試要變紅","actual":"測試還是綠的"},"cause":"測試沒抓到:補測試,或程式少一道檢查"}
+{"t":0.704,"id":"slug:1:pzhvc","state":"跑中"}
+{"t":0.798,"id":"product:9:230z6q","state":"SURVIVED","fail":{"file":"src/pages/product.ts","line":9,"n":"home lists forty and greys the sold out","expected":"測試要變紅","actual":"測試還是綠的"},"cause":"測試沒抓到:補測試,或程式少一道檢查"}
+{"t":0.798,"id":"order:6:j3xvz4","state":"跑中"}
+{"t":0.934,"id":"order:6:j3xvz4","state":"BIT","fail":{"ok":0,"n":"arrival skips the weekend","file":"/WORK/m/tmp/w16723-0/tests/order.test.ts","line":4,"code":"ERR_ASSERTION","msg":"Expected values to be strictly equal:","op":"strictEqual","expected":"2026-01-05","actual":"2026-01-06","via":["/WORK/m/tmp/w16723-0/tests/order.test.ts:4"]},"cause":null}
+{"t":0.935,"id":"order:6:1u6fwgb","state":"跑中"}
+{"t":1.008,"id":"search:4:1hmnn69","state":"SURVIVED","fail":{"file":"src/search.ts","line":4,"n":"name before tag, sold out last","expected":"測試要變紅","actual":"測試還是綠的"},"cause":"測試沒抓到:補測試,或程式少一道檢查"}
+{"t":1.008,"id":"order:6:1x434mn","state":"跑中"}
+{"t":1.069,"id":"slug:1:pzhvc","state":"SURVIVED","fail":{"file":"src/slug.ts","line":1,"n":"slug","expected":"測試要變紅","actual":"測試還是綠的"},"cause":"測試沒抓到:補測試,或程式少一道檢查"}
+{"t":1.07,"id":"order:9:u5dk41","state":"跑中"}
+{"t":1.109,"id":"order:6:1u6fwgb","state":"BIT","fail":{"ok":0,"n":"arrival skips the weekend","file":"/WORK/m/tmp/w16723-0/tests/order.test.ts","line":4,"code":"ERR_ASSERTION","msg":"Expected values to be strictly equal:","op":"strictEqual","expected":"2026-01-05","actual":"2026-01-04","via":["/WORK/m/tmp/w16723-0/tests/order.test.ts:4"]},"cause":null}
+{"t":1.109,"id":"cartpage:8:c99x95","state":"跑中"}
+{"t":1.165,"id":"order:6:1x434mn","state":"BIT","fail":{"ok":0,"n":"arrival skips the weekend","file":"/WORK/m/tmp/w16723-1/tests/order.test.ts","line":4,"code":"ERR_ASSERTION","msg":"Expected values to be strictly equal:","op":"strictEqual","expected":"2026-01-05","actual":"2026-01-03","via":["/WORK/m/tmp/w16723-1/tests/order.test.ts:4"]},"cause":null}
+{"t":1.165,"id":"home:7:frru44","state":"跑中"}
+{"t":1.23,"id":"order:9:u5dk41","state":"BIT","fail":{"ok":0,"n":"isToday","file":"/WORK/m/tmp/w16723-2/tests/order.test.ts","line":6,"code":"ERR_ASSERTION","msg":"Expected values to be strictly equal:","op":"strictEqual","expected":"true","actual":"false","via":["/WORK/m/tmp/w16723-2/tests/order.test.ts:6"]},"cause":null}
+{"t":1.23,"id":"home:7:zviekr","state":"跑中"}
+{"t":1.278,"id":"cartpage:8:c99x95","state":"BIT","fail":{"ok":0,"n":"cart page","file":"/WORK/m/tmp/w16723-0/tests/pages.test.ts","line":10,"code":"ERR_ASSERTION","msg":"The input did not match the regular expression /Your cart is empty/. Input:","op":"match","expected":"{}","actual":"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Cart</title><link rel=\"stylesheet\" href=\"/site.css\"></head><body><nav><a href=\"/?lang=en\">Home</a><a href=\"/cart?lang=en\">Cart</a></nav><table></table><p class=\"sum\">NT$0</p><p class=\"total\">NT$0</p><script type=\"module\" src=\"/main.js","via":["/WORK/m/tmp/w16723-0/tests/pages.test.ts:10"]},"cause":null}
+{"t":1.278,"id":"product:8:7evy6u","state":"跑中"}
+{"t":1.366,"id":"home:7:frru44","state":"BIT","fail":{"ok":0,"n":"home lists forty and greys the sold out","file":"/WORK/m/tmp/w16723-1/tests/pages.test.ts","line":6,"code":"ERR_ASSERTION","msg":"The input did not match the regular expression /class=\"off\".*?Sold out/. Input:","op":"match","expected":"{}","actual":"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Home</title><link rel=\"stylesheet\" href=\"/site.css\"></head><body><nav><a href=\"/?lang=en\">Home</a><a href=\"/cart?lang=en\">Cart</a></nav><ul><li class=\"on\"><a href=\"/p/p000\">茶杯 1</a><b>NT$100</b><span>Sold out</span></li><li class=\"on\"","via":["/WORK/m/tmp/w16723-1/tests/pages.test.ts:6"]},"cause":null}
+{"t":1.432,"id":"home:7:zviekr","state":"BIT","fail":{"ok":0,"n":"home lists forty and greys the sold out","file":"/WORK/m/tmp/w16723-2/tests/pages.test.ts","line":6,"code":"ERR_ASSERTION","msg":"Expected values to be strictly equal:","op":"strictEqual","expected":"40","actual":"39","via":["/WORK/m/tmp/w16723-2/tests/pages.test.ts:6"]},"cause":null}
+{"t":1.484,"id":"product:8:7evy6u","state":"BIT","fail":{"ok":0,"n":"product","file":"/WORK/m/tmp/w16723-0/tests/pages.test.ts","line":9,"code":"ERR_ASSERTION","msg":"Expected values to be strictly equal:","op":"strictEqual","actual":"","via":["/WORK/m/tmp/w16723-0/tests/pages.test.ts:9"]},"cause":null}

@@ -1,0 +1,1 @@
+import fs from 'node:fs';import vm from 'node:vm';const s=fs.readFileSync('out/index.html','utf8');const i=s.indexOf('<script>const PG=');new vm.Script(s.slice(i+8,s.lastIndexOf('</script>')));console.log('ok')

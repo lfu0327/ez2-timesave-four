@@ -1,0 +1,119 @@
+{
+ "edits": 14,
+ "checks": {
+  "total": 238,
+  "reused": 135,
+  "wrong": 0
+ },
+ "knives": {
+  "total": 770,
+  "reused": 405,
+  "wrong": 0
+ },
+ "list": [
+  {
+   "what": "資料檔改稅率",
+   "reusedChecks": 11,
+   "reusedKnives": 26,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "多一個語言檔(列夾)",
+   "reusedChecks": 12,
+   "reusedKnives": 36,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "改翻譯",
+   "reusedChecks": 12,
+   "reusedKnives": 33,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "改庫存資料",
+   "reusedChecks": 9,
+   "reusedKnives": 18,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "刪掉語言檔",
+   "reusedChecks": 11,
+   "reusedKnives": 32,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "改套件清單",
+   "reusedChecks": 0,
+   "reusedKnives": 0,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "改測試自己",
+   "reusedChecks": 13,
+   "reusedKnives": 38,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "深層共用檔",
+   "reusedChecks": 8,
+   "reusedKnives": 30,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "tests/order.test.ts:0→1",
+   "reusedChecks": 14,
+   "reusedKnives": 42,
+   "wrong": [],
+   "otherDiff": [
+    "order:6:j3xvz4",
+    "order:6:1u6fwgb",
+    "order:6:1x434mn",
+    "order:6:1wtpl7j",
+    "order:9:u5dk41"
+   ]
+  },
+  {
+   "what": "src/seo.ts:100→101",
+   "reusedChecks": 9,
+   "reusedKnives": 30,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "src/tax.ts:<→<=",
+   "reusedChecks": 8,
+   "reusedKnives": 25,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "src/i18n.ts:<→<=",
+   "reusedChecks": 9,
+   "reusedKnives": 32,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "src/seo.ts:100→101",
+   "reusedChecks": 9,
+   "reusedKnives": 30,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "src/pages/home.ts:'b'→'zz'",
+   "reusedChecks": 10,
+   "reusedKnives": 33,
+   "wrong": [],
+   "otherDiff": []
+  }
+ ]
+}

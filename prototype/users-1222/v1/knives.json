@@ -1,0 +1,506 @@
+[
+ {
+  "file": "src/cart.ts",
+  "line": 6,
+  "old": "  const had = cart.find((l) => l.id === id);",
+  "new": "  const had = cart.find((l) => l.id !== id);",
+  "test": "tests/cart.test.ts",
+  "expect": "add joins the same item",
+  "id": "cart:6:1mtpk2w"
+ },
+ {
+  "file": "src/cart.ts",
+  "line": 9,
+  "old": "  return had ? cart.map((l) => (l.id === id ? { ...l, qty: want } : l)) : [...cart, { id, qty }];",
+  "new": "  return had ? cart.map((l) => (l.id !== id ? { ...l, qty: want } : l)) : [...cart, { id, qty }];",
+  "test": "tests/cart.test.ts",
+  "expect": "add joins the same item",
+  "id": "cart:9:7g1b8l"
+ },
+ {
+  "file": "src/cart.ts",
+  "line": 11,
+  "old": "export function subtotal(cart: Line[]): number { return cart.reduce((s, l) => s + (find(l.id)?.cents ?? 0) * l.qty, 0); }",
+  "new": "export function subtotal(cart: Line[]): number { return cart.reduce((s, l) => s - (find(l.id)?.cents ?? 0) * l.qty, 0); }",
+  "test": "tests/cart.test.ts",
+  "expect": "total = goods - coupon + tax + shipping",
+  "id": "cart:11:dn7a6g"
+ },
+ {
+  "file": "src/cart.ts",
+  "line": 13,
+  "old": "export function shipping(cents: number): number { return cents === 0 || cents >= FREE_SHIPPING ? 0 : 8000; }",
+  "new": "export function shipping(cents: number): number { return cents === 0 || cents > FREE_SHIPPING ? 0 : 8000; }",
+  "test": "tests/cart.test.ts",
+  "expect": "free shipping starts at the limit",
+  "id": "cart:13:1ktuyvv"
+ },
+ {
+  "file": "src/cart.ts",
+  "line": 13,
+  "old": "export function shipping(cents: number): number { return cents === 0 || cents >= FREE_SHIPPING ? 0 : 8000; }",
+  "new": "export function shipping(cents: number): number { return cents !== 0 || cents >= FREE_SHIPPING ? 0 : 8000; }",
+  "test": "tests/cart.test.ts",
+  "expect": "free shipping starts at the limit",
+  "id": "cart:13:1crea0q"
+ },
+ {
+  "file": "src/cart.ts",
+  "line": 17,
+  "old": "  return after + taxOf(after, region) + shipping(after);",
+  "new": "  return after - taxOf(after, region) + shipping(after);",
+  "test": "tests/cart.test.ts",
+  "expect": "total = goods - coupon + tax + shipping",
+  "id": "cart:17:z66jdq"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 3,
+  "old": "  if (c.min !== undefined && cents < c.min) return cents;",
+  "new": "  if (c.min === undefined && cents < c.min) return cents;",
+  "test": "tests/coupon.test.ts",
+  "expect": "minimum counts the exact amount",
+  "id": "coupon:3:17b30sj"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 3,
+  "old": "  if (c.min !== undefined && cents < c.min) return cents;",
+  "new": "  if (c.min !== undefined || cents < c.min) return cents;",
+  "test": "tests/coupon.test.ts",
+  "expect": "minimum counts the exact amount",
+  "id": "coupon:3:1vccd0n"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 4,
+  "old": "  if (c.until !== undefined && today > c.until) return cents;",
+  "new": "  if (c.until !== undefined && today >= c.until) return cents;",
+  "test": "tests/coupon.test.ts",
+  "expect": "last day still works",
+  "id": "coupon:4:jx8wqo"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 4,
+  "old": "  if (c.until !== undefined && today > c.until) return cents;",
+  "new": "  if (c.until === undefined && today > c.until) return cents;",
+  "test": "tests/coupon.test.ts",
+  "expect": "last day still works",
+  "id": "coupon:4:wjnmrv"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 4,
+  "old": "  if (c.until !== undefined && today > c.until) return cents;",
+  "new": "  if (c.until !== undefined || today > c.until) return cents;",
+  "test": "tests/coupon.test.ts",
+  "expect": "last day still works",
+  "id": "coupon:4:194d5bj"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 5,
+  "old": "  const cut = c.kind === 'percent' ? Math.floor((cents * c.value) / 100) : c.value;",
+  "new": "  const cut = c.kind !== 'percent' ? Math.floor((cents * c.value) / 100) : c.value;",
+  "test": "tests/coupon.test.ts",
+  "expect": "percent and fixed",
+  "id": "coupon:5:129skih"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 5,
+  "old": "  const cut = c.kind === 'percent' ? Math.floor((cents * c.value) / 100) : c.value;",
+  "new": "  const cut = c.kind === 'percent' ? Math.ceil((cents * c.value) / 100) : c.value;",
+  "test": "tests/coupon.test.ts",
+  "expect": "percent and fixed",
+  "id": "coupon:5:18x4s50"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 6,
+  "old": "  return Math.max(0, cents - cut);",
+  "new": "  return Math.max(0, cents + cut);",
+  "test": "tests/coupon.test.ts",
+  "expect": "percent and fixed",
+  "id": "coupon:6:4n85pj"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 8,
+  "old": "export function normalize(code: string): string { return code.trim().toUpperCase().replace(/\\s+/g, ''); }",
+  "new": "export function normalize(code: string): string { return code.trim().toLowerCase().replace(/\\s+/g, ''); }",
+  "test": "tests/coupon.test.ts",
+  "expect": "normalize",
+  "id": "coupon:8:1ovqj26"
+ },
+ {
+  "file": "src/coupon.ts",
+  "line": 8,
+  "old": "export function normalize(code: string): string { return code.trim().toUpperCase().replace(/\\s+/g, ''); }",
+  "new": "export function normalize(code: string): string { return code.toUpperCase().replace(/\\s+/g, ''); }",
+  "test": "tests/coupon.test.ts",
+  "expect": "percent and fixed",
+  "survives": 1,
+  "id": "coupon:8:1d3g0ea"
+ },
+ {
+  "file": "src/i18n.ts",
+  "line": 3,
+  "old": "export function languages(): string[] { return readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort(); }",
+  "new": "export function languages(): string[] { return readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).reverse(); }",
+  "test": "tests/i18n.test.ts",
+  "expect": "every language has the same keys",
+  "survives": 1,
+  "id": "i18n:3:18b58pg"
+ },
+ {
+  "file": "src/i18n.ts",
+  "line": 6,
+  "old": "  const s = load(lang)[key] ?? load('zh-Hant')[key] ?? key;",
+  "new": "  const s = load(lang)[key] ?? load('zh-Hant')[key] ?? '';",
+  "test": "tests/i18n.test.ts",
+  "expect": "falls back and fills in",
+  "id": "i18n:6:vqf8gh"
+ },
+ {
+  "file": "src/money.ts",
+  "line": 1,
+  "old": "export function toCents(yuan: number): number { return Math.round(yuan * 100); }",
+  "new": "export function toCents(yuan: number): number { return Math.floor(yuan * 100); }",
+  "test": "tests/money.test.ts",
+  "expect": "format puts commas and cents",
+  "survives": 1,
+  "id": "money:1:67rnfp"
+ },
+ {
+  "file": "src/money.ts",
+  "line": 4,
+  "old": "  const whole = Math.floor(Math.abs(cents) / 100);",
+  "new": "  const whole = Math.ceil(Math.abs(cents) / 100);",
+  "test": "tests/money.test.ts",
+  "expect": "format puts commas and cents",
+  "id": "money:4:10jrvcv"
+ },
+ {
+  "file": "src/money.ts",
+  "line": 7,
+  "old": "  return rest === 0 ? `${sign}${symbol}${body}` : `${sign}${symbol}${body}.${rest.toString().padStart(2, '0')}`;",
+  "new": "  return rest !== 0 ? `${sign}${symbol}${body}` : `${sign}${symbol}${body}.${rest.toString().padStart(2, '0')}`;",
+  "test": "tests/money.test.ts",
+  "expect": "format puts commas and cents",
+  "id": "money:7:y4vaj"
+ },
+ {
+  "file": "src/money.ts",
+  "line": 7,
+  "old": "  return rest === 0 ? `${sign}${symbol}${body}` : `${sign}${symbol}${body}.${rest.toString().padStart(2, '0')}`;",
+  "new": "  return rest === 0 ? `${sign}${symbol}${body}` : `${sign}${symbol}${body}.${rest.toString().padStart(1, '0')}`;",
+  "test": "tests/money.test.ts",
+  "expect": "format puts commas and cents",
+  "id": "money:7:1o0lhgw"
+ },
+ {
+  "file": "src/money.ts",
+  "line": 11,
+  "old": "  const base = Math.floor(cents / parts);",
+  "new": "  const base = Math.ceil(cents / parts);",
+  "test": "tests/money.test.ts",
+  "expect": "split loses nothing",
+  "id": "money:11:1t9q8m9"
+ },
+ {
+  "file": "src/order.ts",
+  "line": 6,
+  "old": "  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left--; }",
+  "new": "  while (left >= 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left--; }",
+  "test": "tests/order.test.ts",
+  "expect": "arrival skips the weekend",
+  "id": "order:6:j3xvz4"
+ },
+ {
+  "file": "src/order.ts",
+  "line": 6,
+  "old": "  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left--; }",
+  "new": "  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() === 0 && d.getUTCDay() !== 6) left--; }",
+  "test": "tests/order.test.ts",
+  "expect": "arrival skips the weekend",
+  "id": "order:6:1u6fwgb"
+ },
+ {
+  "file": "src/order.ts",
+  "line": 6,
+  "old": "  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left--; }",
+  "new": "  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0 || d.getUTCDay() !== 6) left--; }",
+  "test": "tests/order.test.ts",
+  "expect": "arrival skips the weekend",
+  "id": "order:6:1x434mn"
+ },
+ {
+  "file": "src/order.ts",
+  "line": 6,
+  "old": "  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left--; }",
+  "new": "  while (left > 0) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left -= 2; }",
+  "test": "tests/order.test.ts",
+  "expect": "arrival skips the weekend",
+  "survives": 1,
+  "id": "order:6:1wtpl7j"
+ },
+ {
+  "file": "src/order.ts",
+  "line": 9,
+  "old": "export function isToday(iso: string): boolean { return iso === new Date().toISOString().slice(0, 10); }",
+  "new": "export function isToday(iso: string): boolean { return iso !== new Date().toISOString().slice(0, 10); }",
+  "test": "tests/order.test.ts",
+  "expect": "isToday",
+  "id": "order:9:u5dk41"
+ },
+ {
+  "file": "src/pages/cartpage.ts",
+  "line": 8,
+  "old": "  if (cart.length === 0) return layout(lang, t(lang, 'cart'), tag('p', { class: 'empty' }, esc(t(lang, 'empty'))));",
+  "new": "  if (cart.length !== 0) return layout(lang, t(lang, 'cart'), tag('p', { class: 'empty' }, esc(t(lang, 'empty'))));",
+  "test": "tests/pages.test.ts",
+  "expect": "cart page",
+  "id": "cartpage:8:c99x95"
+ },
+ {
+  "file": "src/pages/home.ts",
+  "line": 7,
+  "old": "  const cards = items().slice(0, 40).map((i) => tag('li', { class: i.stock > 0 ? 'on' : 'off' }, tag('a', { href: `/p/${i.id}` }, esc(i.name)) + tag('b', {}, format(i.cents)) + tag('span', {}, esc(t(lang, i.stock > 0 ? 'buy' : 'sold')))));",
+  "new": "  const cards = items().slice(0, 40).map((i) => tag('li', { class: i.stock >= 0 ? 'on' : 'off' }, tag('a', { href: `/p/${i.id}` }, esc(i.name)) + tag('b', {}, format(i.cents)) + tag('span', {}, esc(t(lang, i.stock > 0 ? 'buy' : 'sold')))));",
+  "test": "tests/pages.test.ts",
+  "expect": "home lists forty and greys the sold out",
+  "id": "home:7:frru44"
+ },
+ {
+  "file": "src/pages/home.ts",
+  "line": 7,
+  "old": "  const cards = items().slice(0, 40).map((i) => tag('li', { class: i.stock > 0 ? 'on' : 'off' }, tag('a', { href: `/p/${i.id}` }, esc(i.name)) + tag('b', {}, format(i.cents)) + tag('span', {}, esc(t(lang, i.stock > 0 ? 'buy' : 'sold')))));",
+  "new": "  const cards = items().slice(0, 39).map((i) => tag('li', { class: i.stock > 0 ? 'on' : 'off' }, tag('a', { href: `/p/${i.id}` }, esc(i.name)) + tag('b', {}, format(i.cents)) + tag('span', {}, esc(t(lang, i.stock > 0 ? 'buy' : 'sold')))));",
+  "test": "tests/pages.test.ts",
+  "expect": "home lists forty and greys the sold out",
+  "id": "home:7:zviekr"
+ },
+ {
+  "file": "src/pages/home.ts",
+  "line": 7,
+  "old": "  const cards = items().slice(0, 40).map((i) => tag('li', { class: i.stock > 0 ? 'on' : 'off' }, tag('a', { href: `/p/${i.id}` }, esc(i.name)) + tag('b', {}, format(i.cents)) + tag('span', {}, esc(t(lang, i.stock > 0 ? 'buy' : 'sold')))));",
+  "new": "  const cards = items().slice(0, 40).map((i) => tag('li', { class: i.stock > 0 ? 'on' : 'off' }, tag('a', { href: `/p/${i.id}` }, i.name) + tag('b', {}, format(i.cents)) + tag('span', {}, esc(t(lang, i.stock > 0 ? 'buy' : 'sold')))));",
+  "test": "tests/pages.test.ts",
+  "expect": "home lists forty and greys the sold out",
+  "survives": 1,
+  "id": "home:7:1h7yd6v"
+ },
+ {
+  "file": "src/pages/layout.ts",
+  "line": 5,
+  "old": "  return `<!doctype html><html lang=\"${lang}\"><head><meta charset=\"utf-8\"><title>${esc(title)}</title><link rel=\"stylesheet\" href=\"/site.css\"></head><body>${nav}${body}<script type=\"module\" src=\"/main.js\"></script></body></html>`;",
+  "new": "  return `<!doctype html><html lang=\"${lang}\"><head><meta charset=\"utf-8\"><title>${title}</title><link rel=\"stylesheet\" href=\"/site.css\"></head><body>${nav}${body}<script type=\"module\" src=\"/main.js\"></script></body></html>`;",
+  "test": "tests/pages.test.ts",
+  "expect": "home lists forty and greys the sold out",
+  "survives": 1,
+  "id": "layout:5:1wy5l5l"
+ },
+ {
+  "file": "src/pages/product.ts",
+  "line": 8,
+  "old": "  if (!i) return undefined;",
+  "new": "  if (!i) return '';",
+  "test": "tests/pages.test.ts",
+  "expect": "product",
+  "id": "product:8:7evy6u"
+ },
+ {
+  "file": "src/pages/product.ts",
+  "line": 9,
+  "old": "  return layout(lang, i.name, tag('h1', {}, esc(i.name)) + tag('p', { class: 'price' }, format(i.cents)) + seo(i));",
+  "new": "  return layout(lang, i.name, tag('h1', {}, i.name) + tag('p', { class: 'price' }, format(i.cents)) + seo(i));",
+  "test": "tests/pages.test.ts",
+  "expect": "home lists forty and greys the sold out",
+  "survives": 1,
+  "id": "product:9:230z6q"
+ },
+ {
+  "file": "src/search.ts",
+  "line": 4,
+  "old": "  if (i.name.includes(q)) s += 10;",
+  "new": "  if (i.name.includes(q)) s += 1;",
+  "test": "tests/search.test.ts",
+  "expect": "name before tag, sold out last",
+  "survives": 1,
+  "id": "search:4:1hmnn69"
+ },
+ {
+  "file": "src/search.ts",
+  "line": 6,
+  "old": "  if (i.stock === 0) s -= 3;",
+  "new": "  if (i.stock !== 0) s -= 3;",
+  "test": "tests/search.test.ts",
+  "expect": "name before tag, sold out last",
+  "id": "search:6:wcfb4u"
+ },
+ {
+  "file": "src/search.ts",
+  "line": 6,
+  "old": "  if (i.stock === 0) s -= 3;",
+  "new": "  if (i.stock === 0) s += 3;",
+  "test": "tests/search.test.ts",
+  "expect": "name before tag, sold out last",
+  "id": "search:6:barczk"
+ },
+ {
+  "file": "src/search.ts",
+  "line": 10,
+  "old": "  return items().map((i) => ({ i, s: score(i, q) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.i.id.localeCompare(b.i.id)).slice(0, limit).map((x) => x.i);",
+  "new": "  return items().map((i) => ({ i, s: score(i, q) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s || a.i.id.localeCompare(b.i.id)).slice(0, limit).map((x) => x.i);",
+  "test": "tests/search.test.ts",
+  "expect": "name before tag, sold out last",
+  "id": "search:10:14eqx4x"
+ },
+ {
+  "file": "src/seo.ts",
+  "line": 4,
+  "old": "  const data = { '@type': 'Product', name: i.name, sku: i.id, url: `/p/${i.id}/${slug(i.name)}`, offers: { price: (i.cents / 100).toFixed(2), availability: i.stock > 0 ? 'InStock' : 'OutOfStock' } };",
+  "new": "  const data = { '@type': 'Product', name: i.name, sku: i.id, url: `/p/${i.id}/${slug(i.name)}`, offers: { price: (i.cents / 100).toFixed(2), availability: i.stock >= 0 ? 'InStock' : 'OutOfStock' } };",
+  "test": "tests/seo.test.ts",
+  "expect": "structured data cannot close the script",
+  "id": "seo:4:1tmdyyy"
+ },
+ {
+  "file": "src/seo.ts",
+  "line": 4,
+  "old": "  const data = { '@type': 'Product', name: i.name, sku: i.id, url: `/p/${i.id}/${slug(i.name)}`, offers: { price: (i.cents / 100).toFixed(2), availability: i.stock > 0 ? 'InStock' : 'OutOfStock' } };",
+  "new": "  const data = { '@type': 'Product', name: i.name, sku: i.id, url: `/p/${i.id}/${slug(i.name)}`, offers: { price: (i.cents / 100).toFixed(2), availability: i.stock > 0 ? 'OutOfStock' : 'InStock' } };",
+  "test": "tests/seo.test.ts",
+  "expect": "structured data cannot close the script",
+  "id": "seo:4:1xkahpx"
+ },
+ {
+  "file": "src/seo.ts",
+  "line": 4,
+  "old": "  const data = { '@type': 'Product', name: i.name, sku: i.id, url: `/p/${i.id}/${slug(i.name)}`, offers: { price: (i.cents / 100).toFixed(2), availability: i.stock > 0 ? 'InStock' : 'OutOfStock' } };",
+  "new": "  const data = { '@type': 'Product', name: i.name, sku: i.id, url: `/p/${i.id}/${slug(i.name)}`, offers: { price: (i.cents / 100).toFixed(0), availability: i.stock > 0 ? 'InStock' : 'OutOfStock' } };",
+  "test": "tests/seo.test.ts",
+  "expect": "structured data cannot close the script",
+  "id": "seo:4:1ptlypt"
+ },
+ {
+  "file": "src/server.ts",
+  "line": 12,
+  "old": "  if (u.pathname === '/') return html(home(lang));",
+  "new": "  if (u.pathname !== '/') return html(home(lang));",
+  "test": "tests/links.test.ts",
+  "expect": "no broken links from home",
+  "id": "server:12:4orwyl"
+ },
+ {
+  "file": "src/server.ts",
+  "line": 13,
+  "old": "  if (u.pathname === '/cart') { const c = (u.searchParams.get('c') ?? '').split(',').filter(Boolean).map((x) => { const [id, q] = x.split(':'); return { id: id!, qty: Number(q) }; }); return html(cartPage(lang, c, '2026-01-01')); }",
+  "new": "  if (u.pathname !== '/cart') { const c = (u.searchParams.get('c') ?? '').split(',').filter(Boolean).map((x) => { const [id, q] = x.split(':'); return { id: id!, qty: Number(q) }; }); return html(cartPage(lang, c, '2026-01-01')); }",
+  "test": "tests/server.test.ts",
+  "expect": "every page answers",
+  "id": "server:13:n25h16"
+ },
+ {
+  "file": "src/server.ts",
+  "line": 14,
+  "old": "  if (u.pathname === '/api/search') return { status: 200, type: 'application/json', body: JSON.stringify(search(u.searchParams.get('q') ?? '')) };",
+  "new": "  if (u.pathname !== '/api/search') return { status: 200, type: 'application/json', body: JSON.stringify(search(u.searchParams.get('q') ?? '')) };",
+  "test": "tests/server.test.ts",
+  "expect": "every page answers",
+  "id": "server:14:1ymhger"
+ },
+ {
+  "file": "src/server.ts",
+  "line": 17,
+  "old": "  return page ? html(page) : html('not found', 404);",
+  "new": "  return page ? html(page) : html('not found', 200);",
+  "test": "tests/server.test.ts",
+  "expect": "every page answers",
+  "id": "server:17:147xvw4"
+ },
+ {
+  "file": "src/server.ts",
+  "line": 20,
+  "old": "  return createServer((q, r) => { const a = route(q.url ?? '/'); r.writeHead(a.status, { 'content-type': a.type, 'x-content-type-options': 'nosniff' }); r.end(a.body); });",
+  "new": "  return createServer((q, r) => { const a = route(q.url ?? '/'); r.writeHead(a.status, { 'content-type': a.type, 'x-content-type-options': '' }); r.end(a.body); });",
+  "test": "tests/server.test.ts",
+  "expect": "every page answers",
+  "id": "server:20:1nu8sfx"
+ },
+ {
+  "file": "src/slug.ts",
+  "line": 1,
+  "old": "export function slug(s: string): string { return s.trim().toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''); }",
+  "new": "export function slug(s: string): string { return s.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''); }",
+  "test": "tests/slug.test.ts",
+  "expect": "slug",
+  "survives": 1,
+  "id": "slug:1:pzhvc"
+ },
+ {
+  "file": "src/stock.ts",
+  "line": 5,
+  "old": "export function find(id: string): Item | undefined { return items().find((i) => i.id === id); }",
+  "new": "export function find(id: string): Item | undefined { return items().find((i) => i.id !== id); }",
+  "test": "tests/stock.test.ts",
+  "expect": "stock",
+  "id": "stock:5:1ick8sp"
+ },
+ {
+  "file": "src/stock.ts",
+  "line": 6,
+  "old": "export function canSell(id: string, qty: number): boolean { const i = find(id); return i !== undefined && qty > 0 && i.stock >= qty; }",
+  "new": "export function canSell(id: string, qty: number): boolean { const i = find(id); return i !== undefined && qty > 0 && i.stock > qty; }",
+  "test": "tests/stock.test.ts",
+  "expect": "stock",
+  "id": "stock:6:tklqjg"
+ },
+ {
+  "file": "src/stock.ts",
+  "line": 6,
+  "old": "export function canSell(id: string, qty: number): boolean { const i = find(id); return i !== undefined && qty > 0 && i.stock >= qty; }",
+  "new": "export function canSell(id: string, qty: number): boolean { const i = find(id); return i !== undefined && qty >= 0 && i.stock >= qty; }",
+  "test": "tests/stock.test.ts",
+  "expect": "stock",
+  "id": "stock:6:12t1d1c"
+ },
+ {
+  "file": "src/stock.ts",
+  "line": 6,
+  "old": "export function canSell(id: string, qty: number): boolean { const i = find(id); return i !== undefined && qty > 0 && i.stock >= qty; }",
+  "new": "export function canSell(id: string, qty: number): boolean { const i = find(id); return i === undefined && qty > 0 && i.stock >= qty; }",
+  "test": "tests/stock.test.ts",
+  "expect": "stock",
+  "id": "stock:6:1mt7h7r"
+ },
+ {
+  "file": "src/stock.ts",
+  "line": 6,
+  "old": "export function canSell(id: string, qty: number): boolean { const i = find(id); return i !== undefined && qty > 0 && i.stock >= qty; }",
+  "new": "export function canSell(id: string, qty: number): boolean { const i = find(id); return i !== undefined || qty > 0 && i.stock >= qty; }",
+  "test": "tests/stock.test.ts",
+  "expect": "stock",
+  "id": "stock:6:btcrgr"
+ },
+ {
+  "file": "src/tax.ts",
+  "line": 6,
+  "old": "  if (r === undefined) throw new Error(`no rate for ${region}`);",
+  "new": "  if (r !== undefined) throw new Error(`no rate for ${region}`);",
+  "test": "tests/tax.test.ts",
+  "expect": "tax by region",
+  "id": "tax:6:p9r7ww"
+ },
+ {
+  "file": "src/tax.ts",
+  "line": 7,
+  "old": "  return Math.round((cents * r) / 100);",
+  "new": "  return Math.floor((cents * r) / 100);",
+  "test": "tests/cart.test.ts",
+  "expect": "total = goods - coupon + tax + shipping",
+  "id": "tax:7:6u63ib"
+ }
+]

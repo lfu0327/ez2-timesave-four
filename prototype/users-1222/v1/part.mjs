@@ -1,0 +1,1 @@
+import {knives} from './ts4.mjs';import fs from 'node:fs';const[,,d,m,l,n,b]=process.argv;await knives(d,JSON.parse(fs.readFileSync(b==='site'?'knives.json':'knives10.json')),{ledger:l,mode:m,stopAfter:+n});

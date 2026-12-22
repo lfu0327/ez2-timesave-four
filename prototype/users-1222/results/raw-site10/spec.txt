@@ -1,0 +1,1650 @@
+TAP version 13
+# Subtest: add joins the same item
+ok 1 - add joins the same item
+  ---
+  duration_ms: 2.902512
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 2 - free shipping starts at the limit
+  ---
+  duration_ms: 0.179461
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 3 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.445433
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 4 - percent and fixed
+  ---
+  duration_ms: 2.042593
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+not ok 5 - minimum counts the exact amount
+  ---
+  duration_ms: 0.902475
+  type: 'test'
+  location: '/WORK/m/tmp/rm-site10/pkgs/m0/tests/coupon.test.ts:5:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1000 !== 900
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 900
+  actual: 1000
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///WORK/m/tmp/rm-site10/pkgs/m0/tests/coupon.test.ts:5:176)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: last day still works
+ok 6 - last day still works
+  ---
+  duration_ms: 0.135319
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 7 - normalize
+  ---
+  duration_ms: 0.177458
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 8 - escapes
+  ---
+  duration_ms: 2.528274
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 9 - every language has the same keys
+  ---
+  duration_ms: 2.309858
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 10 - falls back and fills in
+  ---
+  duration_ms: 0.473713
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 11 - no broken links from home
+  ---
+  duration_ms: 8.469146
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 12 - format puts commas and cents
+  ---
+  duration_ms: 1.908486
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 13 - split loses nothing
+  ---
+  duration_ms: 1.495472
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 14 - toCents rounds
+  ---
+  duration_ms: 0.133393
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 15 - arrival skips the weekend
+  ---
+  duration_ms: 1.028946
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 16 - order id carries the day
+  ---
+  duration_ms: 0.514833
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 17 - isToday
+  ---
+  duration_ms: 0.150805
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 18 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.896639
+  type: 'test'
+  ...
+# Subtest: product
+ok 19 - product
+  ---
+  duration_ms: 2.007831
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 20 - cart page
+  ---
+  duration_ms: 0.529698
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 21 - name before tag, sold out last
+  ---
+  duration_ms: 8.772912
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 22 - structured data cannot close the script
+  ---
+  duration_ms: 1.679414
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 23 - every page answers
+  ---
+  duration_ms: 65.147114
+  type: 'test'
+  ...
+# Subtest: slug
+ok 24 - slug
+  ---
+  duration_ms: 3.221255
+  type: 'test'
+  ...
+# Subtest: stock
+ok 25 - stock
+  ---
+  duration_ms: 1.360403
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 26 - tax by region
+  ---
+  duration_ms: 1.24028
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 27 - unknown region is refused
+  ---
+  duration_ms: 0.528304
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 28 - add joins the same item
+  ---
+  duration_ms: 2.913805
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 29 - free shipping starts at the limit
+  ---
+  duration_ms: 0.195102
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 30 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.408137
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 31 - percent and fixed
+  ---
+  duration_ms: 1.740325
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 32 - minimum counts the exact amount
+  ---
+  duration_ms: 0.162078
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 33 - last day still works
+  ---
+  duration_ms: 0.106446
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 34 - normalize
+  ---
+  duration_ms: 0.177851
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 35 - escapes
+  ---
+  duration_ms: 2.113286
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 36 - every language has the same keys
+  ---
+  duration_ms: 2.321589
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 37 - falls back and fills in
+  ---
+  duration_ms: 0.529344
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 38 - no broken links from home
+  ---
+  duration_ms: 8.793135
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 39 - format puts commas and cents
+  ---
+  duration_ms: 1.998637
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 40 - split loses nothing
+  ---
+  duration_ms: 1.435013
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 41 - toCents rounds
+  ---
+  duration_ms: 0.150765
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 42 - arrival skips the weekend
+  ---
+  duration_ms: 0.990113
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 43 - order id carries the day
+  ---
+  duration_ms: 0.45015
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 44 - isToday
+  ---
+  duration_ms: 0.136849
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 45 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.860386
+  type: 'test'
+  ...
+# Subtest: product
+ok 46 - product
+  ---
+  duration_ms: 2.050491
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 47 - cart page
+  ---
+  duration_ms: 0.604419
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 48 - name before tag, sold out last
+  ---
+  duration_ms: 8.934451
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 49 - structured data cannot close the script
+  ---
+  duration_ms: 1.657795
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 50 - every page answers
+  ---
+  duration_ms: 54.987933
+  type: 'test'
+  ...
+# Subtest: slug
+ok 51 - slug
+  ---
+  duration_ms: 3.037321
+  type: 'test'
+  ...
+# Subtest: stock
+ok 52 - stock
+  ---
+  duration_ms: 1.294487
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 53 - tax by region
+  ---
+  duration_ms: 1.213891
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 54 - unknown region is refused
+  ---
+  duration_ms: 0.512157
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 55 - add joins the same item
+  ---
+  duration_ms: 2.958543
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 56 - free shipping starts at the limit
+  ---
+  duration_ms: 0.205031
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 57 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.463263
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 58 - percent and fixed
+  ---
+  duration_ms: 2.338304
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 59 - minimum counts the exact amount
+  ---
+  duration_ms: 0.269108
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 60 - last day still works
+  ---
+  duration_ms: 0.162121
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 61 - normalize
+  ---
+  duration_ms: 0.1897
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 62 - escapes
+  ---
+  duration_ms: 2.48761
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 63 - every language has the same keys
+  ---
+  duration_ms: 2.346747
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 64 - falls back and fills in
+  ---
+  duration_ms: 0.452157
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 65 - no broken links from home
+  ---
+  duration_ms: 9.818586
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 66 - format puts commas and cents
+  ---
+  duration_ms: 1.865289
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 67 - split loses nothing
+  ---
+  duration_ms: 1.526085
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 68 - toCents rounds
+  ---
+  duration_ms: 0.181936
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 69 - arrival skips the weekend
+  ---
+  duration_ms: 1.075081
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 70 - order id carries the day
+  ---
+  duration_ms: 0.451035
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 71 - isToday
+  ---
+  duration_ms: 0.135029
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 72 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.720488
+  type: 'test'
+  ...
+# Subtest: product
+ok 73 - product
+  ---
+  duration_ms: 1.988331
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 74 - cart page
+  ---
+  duration_ms: 0.500809
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 75 - name before tag, sold out last
+  ---
+  duration_ms: 8.651161
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 76 - structured data cannot close the script
+  ---
+  duration_ms: 1.650501
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 77 - every page answers
+  ---
+  duration_ms: 55.247925
+  type: 'test'
+  ...
+# Subtest: slug
+ok 78 - slug
+  ---
+  duration_ms: 2.997256
+  type: 'test'
+  ...
+# Subtest: stock
+ok 79 - stock
+  ---
+  duration_ms: 1.37213
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 80 - tax by region
+  ---
+  duration_ms: 1.225209
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 81 - unknown region is refused
+  ---
+  duration_ms: 0.46495
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 82 - add joins the same item
+  ---
+  duration_ms: 2.818224
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 83 - free shipping starts at the limit
+  ---
+  duration_ms: 0.169921
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 84 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.450981
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 85 - percent and fixed
+  ---
+  duration_ms: 1.841252
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 86 - minimum counts the exact amount
+  ---
+  duration_ms: 0.145488
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 87 - last day still works
+  ---
+  duration_ms: 0.156
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 88 - normalize
+  ---
+  duration_ms: 0.212671
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 89 - escapes
+  ---
+  duration_ms: 1.881506
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 90 - every language has the same keys
+  ---
+  duration_ms: 2.394915
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 91 - falls back and fills in
+  ---
+  duration_ms: 0.468775
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 92 - no broken links from home
+  ---
+  duration_ms: 8.236724
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 93 - format puts commas and cents
+  ---
+  duration_ms: 2.227359
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 94 - split loses nothing
+  ---
+  duration_ms: 1.465955
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 95 - toCents rounds
+  ---
+  duration_ms: 0.134515
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 96 - arrival skips the weekend
+  ---
+  duration_ms: 1.045787
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 97 - order id carries the day
+  ---
+  duration_ms: 0.448258
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 98 - isToday
+  ---
+  duration_ms: 0.187503
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 99 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.629213
+  type: 'test'
+  ...
+# Subtest: product
+ok 100 - product
+  ---
+  duration_ms: 2.041685
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 101 - cart page
+  ---
+  duration_ms: 0.578717
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 102 - name before tag, sold out last
+  ---
+  duration_ms: 8.707999
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 103 - structured data cannot close the script
+  ---
+  duration_ms: 1.66237
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 104 - every page answers
+  ---
+  duration_ms: 61.689989
+  type: 'test'
+  ...
+# Subtest: slug
+ok 105 - slug
+  ---
+  duration_ms: 3.099363
+  type: 'test'
+  ...
+# Subtest: stock
+ok 106 - stock
+  ---
+  duration_ms: 1.412498
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 107 - tax by region
+  ---
+  duration_ms: 1.183823
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 108 - unknown region is refused
+  ---
+  duration_ms: 0.492156
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 109 - add joins the same item
+  ---
+  duration_ms: 2.846013
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 110 - free shipping starts at the limit
+  ---
+  duration_ms: 0.163674
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 111 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.521777
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 112 - percent and fixed
+  ---
+  duration_ms: 2.08753
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 113 - minimum counts the exact amount
+  ---
+  duration_ms: 0.14266
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 114 - last day still works
+  ---
+  duration_ms: 0.124284
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 115 - normalize
+  ---
+  duration_ms: 0.183466
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 116 - escapes
+  ---
+  duration_ms: 1.824941
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 117 - every language has the same keys
+  ---
+  duration_ms: 2.447898
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 118 - falls back and fills in
+  ---
+  duration_ms: 0.489601
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 119 - no broken links from home
+  ---
+  duration_ms: 9.944912
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 120 - format puts commas and cents
+  ---
+  duration_ms: 2.218779
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 121 - split loses nothing
+  ---
+  duration_ms: 1.458177
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 122 - toCents rounds
+  ---
+  duration_ms: 0.129912
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 123 - arrival skips the weekend
+  ---
+  duration_ms: 1.235778
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 124 - order id carries the day
+  ---
+  duration_ms: 0.625641
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 125 - isToday
+  ---
+  duration_ms: 0.14838
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 126 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.948292
+  type: 'test'
+  ...
+# Subtest: product
+ok 127 - product
+  ---
+  duration_ms: 2.071316
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 128 - cart page
+  ---
+  duration_ms: 0.532572
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 129 - name before tag, sold out last
+  ---
+  duration_ms: 8.75845
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 130 - structured data cannot close the script
+  ---
+  duration_ms: 1.789021
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 131 - every page answers
+  ---
+  duration_ms: 67.68318
+  type: 'test'
+  ...
+# Subtest: slug
+ok 132 - slug
+  ---
+  duration_ms: 3.300202
+  type: 'test'
+  ...
+# Subtest: stock
+ok 133 - stock
+  ---
+  duration_ms: 1.407023
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 134 - tax by region
+  ---
+  duration_ms: 1.226766
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 135 - unknown region is refused
+  ---
+  duration_ms: 0.471121
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 136 - add joins the same item
+  ---
+  duration_ms: 2.998786
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 137 - free shipping starts at the limit
+  ---
+  duration_ms: 0.255464
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 138 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.501673
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 139 - percent and fixed
+  ---
+  duration_ms: 2.126469
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 140 - minimum counts the exact amount
+  ---
+  duration_ms: 0.157063
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 141 - last day still works
+  ---
+  duration_ms: 0.108416
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 142 - normalize
+  ---
+  duration_ms: 0.179542
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 143 - escapes
+  ---
+  duration_ms: 2.143948
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 144 - every language has the same keys
+  ---
+  duration_ms: 2.290961
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 145 - falls back and fills in
+  ---
+  duration_ms: 0.415707
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 146 - no broken links from home
+  ---
+  duration_ms: 9.331451
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 147 - format puts commas and cents
+  ---
+  duration_ms: 2.376554
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 148 - split loses nothing
+  ---
+  duration_ms: 1.450594
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 149 - toCents rounds
+  ---
+  duration_ms: 0.1332
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 150 - arrival skips the weekend
+  ---
+  duration_ms: 1.285418
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 151 - order id carries the day
+  ---
+  duration_ms: 0.527049
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 152 - isToday
+  ---
+  duration_ms: 0.152654
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 153 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.809505
+  type: 'test'
+  ...
+# Subtest: product
+ok 154 - product
+  ---
+  duration_ms: 2.099234
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 155 - cart page
+  ---
+  duration_ms: 0.505163
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 156 - name before tag, sold out last
+  ---
+  duration_ms: 8.862848
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 157 - structured data cannot close the script
+  ---
+  duration_ms: 1.892262
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 158 - every page answers
+  ---
+  duration_ms: 78.253304
+  type: 'test'
+  ...
+# Subtest: slug
+ok 159 - slug
+  ---
+  duration_ms: 3.174639
+  type: 'test'
+  ...
+# Subtest: stock
+ok 160 - stock
+  ---
+  duration_ms: 1.366209
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 161 - tax by region
+  ---
+  duration_ms: 1.240008
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 162 - unknown region is refused
+  ---
+  duration_ms: 0.551962
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 163 - add joins the same item
+  ---
+  duration_ms: 2.929358
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 164 - free shipping starts at the limit
+  ---
+  duration_ms: 0.160659
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 165 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.446436
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 166 - percent and fixed
+  ---
+  duration_ms: 1.821775
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 167 - minimum counts the exact amount
+  ---
+  duration_ms: 0.189291
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 168 - last day still works
+  ---
+  duration_ms: 0.122438
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 169 - normalize
+  ---
+  duration_ms: 0.187344
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 170 - escapes
+  ---
+  duration_ms: 2.039111
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 171 - every language has the same keys
+  ---
+  duration_ms: 2.307066
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 172 - falls back and fills in
+  ---
+  duration_ms: 0.483478
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 173 - no broken links from home
+  ---
+  duration_ms: 7.081718
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 174 - format puts commas and cents
+  ---
+  duration_ms: 2.010592
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 175 - split loses nothing
+  ---
+  duration_ms: 1.4553
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 176 - toCents rounds
+  ---
+  duration_ms: 0.167824
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 177 - arrival skips the weekend
+  ---
+  duration_ms: 1.047344
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 178 - order id carries the day
+  ---
+  duration_ms: 0.515597
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 179 - isToday
+  ---
+  duration_ms: 0.149228
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 180 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.40969
+  type: 'test'
+  ...
+# Subtest: product
+ok 181 - product
+  ---
+  duration_ms: 2.080496
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 182 - cart page
+  ---
+  duration_ms: 0.524921
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 183 - name before tag, sold out last
+  ---
+  duration_ms: 8.443612
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 184 - structured data cannot close the script
+  ---
+  duration_ms: 1.730182
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 185 - every page answers
+  ---
+  duration_ms: 53.095801
+  type: 'test'
+  ...
+# Subtest: slug
+ok 186 - slug
+  ---
+  duration_ms: 2.983877
+  type: 'test'
+  ...
+# Subtest: stock
+ok 187 - stock
+  ---
+  duration_ms: 1.313665
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 188 - tax by region
+  ---
+  duration_ms: 1.244311
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 189 - unknown region is refused
+  ---
+  duration_ms: 0.525232
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 190 - add joins the same item
+  ---
+  duration_ms: 2.781741
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 191 - free shipping starts at the limit
+  ---
+  duration_ms: 0.190275
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 192 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.453909
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 193 - percent and fixed
+  ---
+  duration_ms: 1.75972
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 194 - minimum counts the exact amount
+  ---
+  duration_ms: 0.16199
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 195 - last day still works
+  ---
+  duration_ms: 0.112956
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 196 - normalize
+  ---
+  duration_ms: 0.176785
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 197 - escapes
+  ---
+  duration_ms: 2.199016
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 198 - every language has the same keys
+  ---
+  duration_ms: 2.522083
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 199 - falls back and fills in
+  ---
+  duration_ms: 0.432788
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 200 - no broken links from home
+  ---
+  duration_ms: 6.984111
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 201 - format puts commas and cents
+  ---
+  duration_ms: 1.963796
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 202 - split loses nothing
+  ---
+  duration_ms: 1.524618
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 203 - toCents rounds
+  ---
+  duration_ms: 0.141365
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 204 - arrival skips the weekend
+  ---
+  duration_ms: 1.047465
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 205 - order id carries the day
+  ---
+  duration_ms: 4.346705
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 206 - isToday
+  ---
+  duration_ms: 0.214841
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 207 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.952297
+  type: 'test'
+  ...
+# Subtest: product
+ok 208 - product
+  ---
+  duration_ms: 2.042721
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 209 - cart page
+  ---
+  duration_ms: 0.607195
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 210 - name before tag, sold out last
+  ---
+  duration_ms: 8.643184
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 211 - structured data cannot close the script
+  ---
+  duration_ms: 1.707602
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 212 - every page answers
+  ---
+  duration_ms: 58.400695
+  type: 'test'
+  ...
+# Subtest: slug
+ok 213 - slug
+  ---
+  duration_ms: 2.926679
+  type: 'test'
+  ...
+# Subtest: stock
+ok 214 - stock
+  ---
+  duration_ms: 1.32518
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 215 - tax by region
+  ---
+  duration_ms: 1.202238
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 216 - unknown region is refused
+  ---
+  duration_ms: 0.503832
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 217 - add joins the same item
+  ---
+  duration_ms: 2.814148
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 218 - free shipping starts at the limit
+  ---
+  duration_ms: 0.171275
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 219 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.440014
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 220 - percent and fixed
+  ---
+  duration_ms: 2.171624
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 221 - minimum counts the exact amount
+  ---
+  duration_ms: 0.152547
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 222 - last day still works
+  ---
+  duration_ms: 0.10573
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 223 - normalize
+  ---
+  duration_ms: 0.187589
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 224 - escapes
+  ---
+  duration_ms: 1.676045
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 225 - every language has the same keys
+  ---
+  duration_ms: 2.563967
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 226 - falls back and fills in
+  ---
+  duration_ms: 0.490438
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 227 - no broken links from home
+  ---
+  duration_ms: 6.928529
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 228 - format puts commas and cents
+  ---
+  duration_ms: 1.988075
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 229 - split loses nothing
+  ---
+  duration_ms: 1.691312
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 230 - toCents rounds
+  ---
+  duration_ms: 0.194417
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 231 - arrival skips the weekend
+  ---
+  duration_ms: 1.043603
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 232 - order id carries the day
+  ---
+  duration_ms: 0.445465
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 233 - isToday
+  ---
+  duration_ms: 0.134681
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 234 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.527654
+  type: 'test'
+  ...
+# Subtest: product
+ok 235 - product
+  ---
+  duration_ms: 2.02204
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 236 - cart page
+  ---
+  duration_ms: 0.525675
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 237 - name before tag, sold out last
+  ---
+  duration_ms: 8.504911
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 238 - structured data cannot close the script
+  ---
+  duration_ms: 1.741492
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 239 - every page answers
+  ---
+  duration_ms: 56.227845
+  type: 'test'
+  ...
+# Subtest: slug
+ok 240 - slug
+  ---
+  duration_ms: 2.777804
+  type: 'test'
+  ...
+# Subtest: stock
+ok 241 - stock
+  ---
+  duration_ms: 1.336746
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 242 - tax by region
+  ---
+  duration_ms: 1.166723
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 243 - unknown region is refused
+  ---
+  duration_ms: 0.477962
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 244 - add joins the same item
+  ---
+  duration_ms: 2.877332
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 245 - free shipping starts at the limit
+  ---
+  duration_ms: 0.166609
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 246 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.438022
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 247 - percent and fixed
+  ---
+  duration_ms: 2.148961
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+ok 248 - minimum counts the exact amount
+  ---
+  duration_ms: 0.140907
+  type: 'test'
+  ...
+# Subtest: last day still works
+ok 249 - last day still works
+  ---
+  duration_ms: 0.148127
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 250 - normalize
+  ---
+  duration_ms: 0.199586
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 251 - escapes
+  ---
+  duration_ms: 1.669233
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 252 - every language has the same keys
+  ---
+  duration_ms: 2.788973
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 253 - falls back and fills in
+  ---
+  duration_ms: 0.50147
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 254 - no broken links from home
+  ---
+  duration_ms: 7.118812
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 255 - format puts commas and cents
+  ---
+  duration_ms: 1.966071
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 256 - split loses nothing
+  ---
+  duration_ms: 1.75101
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 257 - toCents rounds
+  ---
+  duration_ms: 0.15875
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 258 - arrival skips the weekend
+  ---
+  duration_ms: 1.062564
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 259 - order id carries the day
+  ---
+  duration_ms: 0.498652
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 260 - isToday
+  ---
+  duration_ms: 0.158415
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 261 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.888892
+  type: 'test'
+  ...
+# Subtest: product
+ok 262 - product
+  ---
+  duration_ms: 2.175672
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 263 - cart page
+  ---
+  duration_ms: 0.609248
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 264 - name before tag, sold out last
+  ---
+  duration_ms: 8.697704
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 265 - structured data cannot close the script
+  ---
+  duration_ms: 1.917741
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 266 - every page answers
+  ---
+  duration_ms: 53.706552
+  type: 'test'
+  ...
+# Subtest: slug
+ok 267 - slug
+  ---
+  duration_ms: 3.089761
+  type: 'test'
+  ...
+# Subtest: stock
+ok 268 - stock
+  ---
+  duration_ms: 1.434521
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 269 - tax by region
+  ---
+  duration_ms: 1.201372
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 270 - unknown region is refused
+  ---
+  duration_ms: 0.471228
+  type: 'test'
+  ...
+1..270
+# tests 270
+# suites 0
+# pass 269
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7015.452838

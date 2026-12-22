@@ -1,0 +1,12 @@
+import fs from 'node:fs';import vm from 'node:vm';import {make} from './dom.mjs';
+const V=JSON.parse(fs.readFileSync('out/variants.json'));const PG={fix:fs.readFileSync('out/fix.html','utf8'),patched:fs.readFileSync('out/patched.html','utf8')};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+export async function open_(k,h='#t4213'){const v=V[k];const html=PG[v.page].replace('/*H*/',()=>h).replace('/*F*/{}',()=>JSON.stringify(v.data).replace(/<\//g,'<\\/'));const errs=[];
+ class Ob{observe(){}unobserve(){}};const w={console,Math,Date,performance,setTimeout,clearTimeout,setInterval:()=>0,requestAnimationFrame:f=>setTimeout(()=>f(performance.now()),0),cancelAnimationFrame:clearTimeout,matchMedia:()=>({matches:false}),IntersectionObserver:Ob,ResizeObserver:Ob,getComputedStyle:()=>({opacity:1}),addEventListener(){},innerWidth:1280,innerHeight:900,scrollY:0,localStorage:{m:{},getItem(k){return this.m[k]??null},setItem(k,v){this.m[k]=String(v)}}};w.window=w;const{doc,parse}=make(w);w.document=doc;vm.createContext(w);w.__eval=c=>{try{vm.runInContext(c,w)}catch(e){errs.push(String(e))}};parse(html);
+ for(const s of doc.querySelectorAll('script'))w.__eval(s.text);await wait(80);w.errs=errs;return w}
+const ck=fs.readFileSync('check.js','utf8');const CK=vm.runInThisContext(ck.replace('const CK=','globalThis.CK=').replace('const SHAPE=','globalThis.SHAPE='))&&globalThis.CK;
+const only=process.argv[2];
+if(0)for(const k of Object.keys(V)){if(only&&!only.includes(k[0]))continue;const w=await open_(k);try{const r=await globalThis.CK(w);console.log(`${k}\n  有 ${r.ok} 沒有 ${r.no.length} [${r.no.join(' ')}]\n  壞字 ${r.bad.length} ${JSON.stringify(r.bad.slice(0,10))}\n  ${r.read} 錯誤 ${JSON.stringify([...new Set(w.errs)].slice(0,3))}`)}catch(e){console.log(k,'CRASH',e.stack.split('\n').slice(0,4).join(' | '),w.errs.slice(0,3),w.document.getElementById('read')?.textContent)}}
+
+
+for(const k of Object.keys(V).filter(x=>process.argv[2].includes(x[0]))){const w=await open_(k),d=w.document;console.log('=====',k,'|',d.getElementById('read').textContent);const T=e=>e.innerText.replace(/\n+/g,'\n').replace(/\n/g,' / ').slice(0,1500);for(const i of['stage','sum','c9','c0'])console.log('##',i,T(d.getElementById(i)));for(const t of[6,5,2,1,3,4]){const b=d.querySelector(`[data-tab="${t}"]`);if(!b||b.disabled)continue;b.click();await wait(20);console.log('##',t,T(d.getElementById('c'+t)))}}process.exit(0)

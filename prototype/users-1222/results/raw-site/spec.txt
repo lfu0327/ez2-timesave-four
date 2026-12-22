@@ -1,0 +1,198 @@
+TAP version 13
+# Subtest: the bundle is small and has no node code
+ok 1 - the bundle is small and has no node code
+  ---
+  duration_ms: 122.526287
+  type: 'test'
+  ...
+# Subtest: add joins the same item
+ok 2 - add joins the same item
+  ---
+  duration_ms: 2.949602
+  type: 'test'
+  ...
+# Subtest: free shipping starts at the limit
+ok 3 - free shipping starts at the limit
+  ---
+  duration_ms: 0.172244
+  type: 'test'
+  ...
+# Subtest: total = goods - coupon + tax + shipping
+ok 4 - total = goods - coupon + tax + shipping
+  ---
+  duration_ms: 0.983182
+  type: 'test'
+  ...
+# Subtest: percent and fixed
+ok 5 - percent and fixed
+  ---
+  duration_ms: 1.833137
+  type: 'test'
+  ...
+# Subtest: minimum counts the exact amount
+not ok 6 - minimum counts the exact amount
+  ---
+  duration_ms: 0.872682
+  type: 'test'
+  location: '/WORK/m/tmp/rm-site/tests/coupon.test.ts:5:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1000 !== 900
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 900
+  actual: 1000
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///WORK/m/tmp/rm-site/tests/coupon.test.ts:5:176)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: last day still works
+ok 7 - last day still works
+  ---
+  duration_ms: 0.153317
+  type: 'test'
+  ...
+# Subtest: normalize
+ok 8 - normalize
+  ---
+  duration_ms: 0.247025
+  type: 'test'
+  ...
+# Subtest: escapes
+ok 9 - escapes
+  ---
+  duration_ms: 0.823893
+  type: 'test'
+  ...
+# Subtest: every language has the same keys
+ok 10 - every language has the same keys
+  ---
+  duration_ms: 2.307542
+  type: 'test'
+  ...
+# Subtest: falls back and fills in
+ok 11 - falls back and fills in
+  ---
+  duration_ms: 0.746321
+  type: 'test'
+  ...
+# Subtest: no broken links from home
+ok 12 - no broken links from home
+  ---
+  duration_ms: 6.78745
+  type: 'test'
+  ...
+# Subtest: format puts commas and cents
+ok 13 - format puts commas and cents
+  ---
+  duration_ms: 2.238327
+  type: 'test'
+  ...
+# Subtest: split loses nothing
+ok 14 - split loses nothing
+  ---
+  duration_ms: 1.36332
+  type: 'test'
+  ...
+# Subtest: toCents rounds
+ok 15 - toCents rounds
+  ---
+  duration_ms: 0.127923
+  type: 'test'
+  ...
+# Subtest: arrival skips the weekend
+ok 16 - arrival skips the weekend
+  ---
+  duration_ms: 1.039173
+  type: 'test'
+  ...
+# Subtest: order id carries the day
+ok 17 - order id carries the day
+  ---
+  duration_ms: 0.481042
+  type: 'test'
+  ...
+# Subtest: isToday
+ok 18 - isToday
+  ---
+  duration_ms: 0.160966
+  type: 'test'
+  ...
+# Subtest: home lists forty and greys the sold out
+ok 19 - home lists forty and greys the sold out
+  ---
+  duration_ms: 3.579711
+  type: 'test'
+  ...
+# Subtest: product
+ok 20 - product
+  ---
+  duration_ms: 2.015299
+  type: 'test'
+  ...
+# Subtest: cart page
+ok 21 - cart page
+  ---
+  duration_ms: 0.594433
+  type: 'test'
+  ...
+# Subtest: name before tag, sold out last
+ok 22 - name before tag, sold out last
+  ---
+  duration_ms: 10.668389
+  type: 'test'
+  ...
+# Subtest: structured data cannot close the script
+ok 23 - structured data cannot close the script
+  ---
+  duration_ms: 3.44987
+  type: 'test'
+  ...
+# Subtest: every page answers
+ok 24 - every page answers
+  ---
+  duration_ms: 52.608
+  type: 'test'
+  ...
+# Subtest: slug
+ok 25 - slug
+  ---
+  duration_ms: 1.931752
+  type: 'test'
+  ...
+# Subtest: stock
+ok 26 - stock
+  ---
+  duration_ms: 2.630802
+  type: 'test'
+  ...
+# Subtest: tax by region
+ok 27 - tax by region
+  ---
+  duration_ms: 1.318429
+  type: 'test'
+  ...
+# Subtest: unknown region is refused
+ok 28 - unknown region is refused
+  ---
+  duration_ms: 0.564389
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 27
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 818.745437

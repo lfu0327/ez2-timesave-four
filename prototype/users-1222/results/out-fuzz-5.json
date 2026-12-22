@@ -1,0 +1,78 @@
+{
+ "edits": 9,
+ "checks": {
+  "total": 153,
+  "reused": 95,
+  "wrong": 0
+ },
+ "knives": {
+  "total": 495,
+  "reused": 298,
+  "wrong": 0
+ },
+ "list": [
+  {
+   "what": "src/tax.ts:<→<=",
+   "reusedChecks": 8,
+   "reusedKnives": 25,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "src/tax.ts:<→<=",
+   "reusedChecks": 8,
+   "reusedKnives": 25,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "src/cart.ts:0→1",
+   "reusedChecks": 9,
+   "reusedKnives": 26,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "tests/html.test.ts:<→<=",
+   "reusedChecks": 13,
+   "reusedKnives": 42,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "tests/html.test.ts:'escapes'→'zz'",
+   "reusedChecks": 13,
+   "reusedKnives": 42,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "tests/server.test.ts:0→1",
+   "reusedChecks": 13,
+   "reusedKnives": 38,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "src/cart.ts:+→-",
+   "reusedChecks": 9,
+   "reusedKnives": 26,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "tests/html.test.ts:<→<=",
+   "reusedChecks": 13,
+   "reusedKnives": 42,
+   "wrong": [],
+   "otherDiff": []
+  },
+  {
+   "what": "src/i18n.ts:5→6",
+   "reusedChecks": 9,
+   "reusedKnives": 32,
+   "wrong": [],
+   "otherDiff": []
+  }
+ ]
+}

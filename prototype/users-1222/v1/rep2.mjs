@@ -1,0 +1,3 @@
+import fs from 'node:fs';import {fresh,knives} from './ts4.mjs';const KN=JSON.parse(fs.readFileSync('knives.json')).filter(k=>k.test.includes('order'));
+const src=fs.readFileSync('site/tests/order.test.ts','utf8');const ms=[...src.matchAll(/\d+/g)].filter(m=>m[0]==='0');console.log(ms.length);
+for(const m of ms){fresh('site','tmp/r2');fs.writeFileSync('tmp/r2/tests/order.test.ts',src.slice(0,m.index)+'1'+src.slice(m.index+1));const c=await knives('tmp/r2',KN,{ledger:'tmp/r2.l',par:2}),d=await knives('tmp/r2',KN,{mode:'off',par:2});fs.rmSync('tmp/r2.l');console.log(src.slice(m.index-8,m.index+6),KN.map(k=>c.res[k.id].s+'/'+d.res[k.id].s+(c.res[k.id].cause??'')).join('  '))}

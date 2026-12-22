@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"es2022","module":"nodenext","moduleResolution":"nodenext","strict":true,"noEmit":true,"allowImportingTsExtensions":true,"lib":["es2022","dom","dom.iterable"],"types":["node"],"skipLibCheck":false},"include":["src","tests"]}
