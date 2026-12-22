@@ -23,7 +23,9 @@ gb() { df -g "$REAL" | awk 'NR==2{print $4}'; }
 sha() { shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'; }
 is64() { [ "${#1}" = 64 ] && case "$1" in *[!0-9a-f]*) false;; esac; }
 mine() { [ -d "$W" ] && [ ! -L "$W" ] && [ "$(cat "$W/.mine" 2>/dev/null)" = "$RID" ]; }
-alive() { [ -f "$W/pid" ] && kill -0 "$(cat "$W/pid")" 2>/dev/null; }
+alive() {  # 編號在,而且真的是這支(重開機後編號可能換成別人的)
+  [ -f "$W/pid" ] && ps -o args= -p "$(cat "$W/pid")" 2>/dev/null | grep -qF "$W/knives.sh"
+}
 say() { echo "$(date '+%m-%d %H:%M:%S')  $*" >> "$W/log.txt"; }
 drop() {  # 只刪這支自己建的
   for x in "$@"; do
@@ -186,13 +188,20 @@ edit() {  # take / give
   mine || exit 1; k=$1; shift
   for b in "$@"; do case "$b" in [A-Z]*-[0-9]*) case "$b" in *[!A-Z0-9-]*) echo "看不懂 $b"; exit 2;; esac;; *) echo "看不懂 $b"; exit 2;; esac; done
   for b in "$@"; do grep -qx "$b" "$W/run/order.batches" 2>/dev/null || cut -f1 "$W/run/order.tsv" | grep -qx "$b" || { echo "單子上沒有 $b"; exit 2; }; done
-  printf '%s\n' "$@" >> "$W/run/$k"; echo "記下了,下一批開始前生效"
+  o=take; [ "$k" = give ] || o=give   # 拿回來就從「少拿」劃掉,反過來也一樣
+  if [ -f "$W/run/$o" ]; then
+    { grep -vxF "$(printf '%s\n' "$@")" "$W/run/$o" || true; } > "$W/run/$o.new" && mv "$W/run/$o.new" "$W/run/$o"
+  fi
+  mkdir -p "$W/run"; printf '%s\n' "$@" >> "$W/run/$k"; echo "記下了,下一批開始前生效"
 }
 case "${1:-}" in
   start) shift; start "$@";; __run) run;; __hook) shift; hook "$@";; look) look;;
-  stop) mine && echo "有人用 stop 按了停" > "$W/run/stop" && echo "已要求停,只停這支自己開的;幾秒後用 look 看";;
+  stop) mine && mkdir -p "$W/run" && echo "有人用 stop 按了停" > "$W/run/stop" && echo "已要求停,只停這支自己開的;幾秒後用 look 看";;
   go-on) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }
-    [ ! -f "$W/run/STOPPED" ] || { echo "上次停的原因:$(cat "$W/run/STOPPED")"; mv "$W/run/STOPPED" "$W/run/STOPPED.$(date +%m%d%H%M%S)"; }
+    [ ! -f "$W/run/STOPPED" ] || { echo "上次停的原因:$(cat "$W/run/STOPPED")"; 
+      # 同一批跑太多趟才停的:看過了、要再試,就重新數
+      if grep -q '趟還有不算的' "$W/run/STOPPED"; then mv "$W/run/tries.tsv" "$W/run/tries.tsv.$(date +%m%d%H%M%S)"; fi
+      mv "$W/run/STOPPED" "$W/run/STOPPED.$(date +%m%d%H%M%S)"; }
     rm -f -- "${W:?}/run/stop"; spin;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; tar czf "$P" --exclude run/full --exclude plan.json -C "$W" run log.txt bin/SHA256SUMS && echo "$P sha256 $(sha "$P")";;

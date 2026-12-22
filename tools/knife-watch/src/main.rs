@@ -27,6 +27,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// 引擎放在自己工作夾裡的記號檔(runner.rs 的 MARKER_FILE)。
 const MARKER: &str = ".aib-knife-root";
+/// 這一趟自己的引擎建了哪些工作夾,一行一個。只清這裡面的。
+const MINE: &str = "roots-mine.txt";
 
 type R<T> = Result<T, String>;
 
@@ -81,6 +83,8 @@ struct Job {
 struct Shared {
     /// 正在跑的(我們自己開的):批名 → 程序編號
     kids: BTreeMap<String, u32>,
+    /// 確定是自己開的引擎建的工作夾
+    roots: BTreeSet<PathBuf>,
     why: Option<String>,
 }
 
@@ -173,12 +177,10 @@ fn pass(j: &Arc<Job>, lists: &[PathBuf], streams: usize) -> R<(Option<String>, V
     }
     println!("{} 排好 {} 批,開始", clock(), names.len());
     let before = roots();
-    let t: String = before
-        .iter()
-        .map(|p| format!("{}\n", p.display()))
-        .collect();
-    fs::write(j.out.join("roots-before.txt"), t).map_err(|e| e.to_string())?;
-    let sh = Arc::new(Mutex::new(Shared::default()));
+    let sh = Arc::new(Mutex::new(Shared {
+        roots: before,
+        ..Shared::default()
+    }));
     let queue = Arc::new(Mutex::new(
         names.into_iter().collect::<std::collections::VecDeque<_>>(),
     ));
@@ -199,7 +201,7 @@ fn pass(j: &Arc<Job>, lists: &[PathBuf], streams: usize) -> R<(Option<String>, V
         }
     }
     let why = sh.lock().map_err(|_| "鎖壞了")?.why.clone();
-    clean(&before);
+    clean(&j.out.join(MINE));
     let done = done.lock().map_err(|_| "鎖壞了")?;
     let res = report(j, &done, why.as_deref())?;
     Ok((why, res))
@@ -289,6 +291,7 @@ fn engine(j: &Job, exe: &Path) -> Command {
             "EZ2_",
             "AIB_",
             "AIBD_",
+            "AIB27K_",
             "XDG_",
             "CLAUDE_",
             "GIT_",
@@ -413,6 +416,7 @@ fn one(j: &Job, name: &str, sh: &Mutex<Shared>) -> R<bool> {
         // 引擎一直印字時也要看得到有人要求停
         if looked.elapsed() >= Duration::from_secs(1) {
             looked = std::time::Instant::now();
+            note_roots(j, sh)?;
             if let Some(w) = j.stop.as_deref().and_then(|p| fs::read_to_string(p).ok()) {
                 stop_all(sh, w.trim());
             }
@@ -463,6 +467,12 @@ fn ledger(d: &Path) -> R<Vec<rules::Row>> {
     // 斷電時最後一行可能只寫一半:沒有換行的那一行不算
     let whole = t.rfind('\n').map_or("", |i| &t[..=i]);
     rules::read_ledger(whole).map_err(|e| format!("{}:{e}", p.display()))
+}
+
+/// 這一批裡基準紅過的指令。
+fn red_in(d: &Path, plan: &BTreeMap<String, rules::Knife>) -> BTreeSet<Vec<String>> {
+    let t = fs::read(d.join("run.out")).unwrap_or_default();
+    rules::reds(&String::from_utf8_lossy(&t), plan)
 }
 
 fn stop_all(sh: &Mutex<Shared>, why: &str) {
@@ -549,14 +559,53 @@ fn roots() -> BTreeSet<PathBuf> {
         .unwrap_or_default()
 }
 
-/// 被停掉的引擎來不及清自己的工作夾。只清開跑以後才出現、裡面的記號和夾名對得上的。
-fn clean_new(list: &Path) {
-    if let Ok(t) = fs::read_to_string(list) {
-        clean(&t.lines().map(PathBuf::from).collect());
+/// 新出現的工作夾,只有在這台沒有別人的引擎在跑時才認得出是自己的;認不出就不記,也就不會清。
+fn note_roots(j: &Job, sh: &Mutex<Shared>) -> R<()> {
+    let mut s = sh.lock().map_err(|_| "鎖壞了")?;
+    let new: Vec<PathBuf> = roots().difference(&s.roots).cloned().collect();
+    if new.is_empty() {
+        return Ok(());
     }
+    let kids: BTreeSet<u32> = s.kids.values().copied().collect();
+    if only_ours(&kids) {
+        let t: String = new.iter().map(|p| format!("{}\n", p.display())).collect();
+        go::append(&j.out.join(MINE), &t)?;
+    }
+    s.roots.extend(new);
+    Ok(())
 }
-fn clean(before: &BTreeSet<PathBuf>) {
-    for p in roots().difference(before) {
+
+/// 這台現在跑著的引擎都是自己開的嗎。看不到程序清單就當作不是。
+fn only_ours(kids: &BTreeSet<u32>) -> bool {
+    let Ok(o) = Command::new("ps")
+        .args(["-axo", "pid=,ppid=,comm="])
+        .output()
+    else {
+        return false;
+    };
+    let t = String::from_utf8_lossy(&o.stdout).into_owned();
+    let rows: Vec<(u32, u32, &str)> = t
+        .lines()
+        .filter_map(|l| {
+            let mut w = l.split_whitespace();
+            let (p, pp) = (w.next()?.parse().ok()?, w.next()?.parse().ok()?);
+            Some((p, pp, w.next()?.rsplit('/').next()?))
+        })
+        .collect();
+    !rows.is_empty()
+        && rows
+            .iter()
+            .filter(|(_, _, c)| ["aib-xtask", "aib-knife"].contains(c))
+            .all(|(p, pp, _)| kids.contains(p) || kids.contains(pp))
+}
+
+/// 被停掉的引擎來不及清自己的工作夾。只清記下來是自己的、裡面的記號和夾名對得上的。
+fn clean(list: &Path) {
+    let Ok(t) = fs::read_to_string(list) else {
+        return;
+    };
+    let there = roots();
+    for p in t.lines().map(PathBuf::from).filter(|p| there.contains(p)) {
         let tok = p
             .file_name()
             .and_then(|n| n.to_str())
@@ -564,12 +613,44 @@ fn clean(before: &BTreeSet<PathBuf>) {
             .unwrap_or("");
         if fs::read_to_string(p.join(MARKER)).ok().as_deref() != Some(tok) {
             println!("留著沒清(記號對不上):{}", p.display());
-        } else if let Err(e) = fs::remove_dir_all(p) {
+            continue;
+        }
+        writable(&p);
+        if let Err(e) = fs::remove_dir_all(&p) {
             println!("留著沒清({e}):{}", p.display());
         } else {
             println!("清掉被停掉那批的工作夾:{}", p.display());
         }
     }
+}
+
+/// 有的測試會留下唯讀的夾,不先打開就刪不掉,一次可能留 9 GB。連結不跟。
+fn writable(root: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut todo = vec![root.to_path_buf()];
+        while let Some(p) = todo.pop() {
+            let Ok(m) = fs::symlink_metadata(&p) else {
+                continue;
+            };
+            if !m.is_dir() {
+                continue;
+            }
+            if m.permissions().mode() & 0o700 != 0o700 {
+                let _ = fs::set_permissions(&p, fs::Permissions::from_mode(0o700));
+            }
+            todo.extend(
+                fs::read_dir(&p)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .map(|e| e.path()),
+            );
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = root;
 }
 
 fn report(j: &Job, done: &[Done], why: Option<&str>) -> R<Vec<Res>> {
@@ -581,7 +662,10 @@ fn report(j: &Job, done: &[Done], why: Option<&str>) -> R<Vec<Res>> {
         let dir = j.out.join(&d.name);
         let plan = rules::read_plan(&read(&dir.join("plan.json"))?)?;
         let rows = ledger(&dir)?;
-        let v: BTreeSet<String> = rules::void(&rows, &plan, d.tail).into_iter().collect();
+        let red = red_in(&dir, &plan);
+        let v: BTreeSet<String> = rules::void(&rows, &plan, d.tail, &red)
+            .into_iter()
+            .collect();
         let mut got: BTreeMap<&str, usize> = BTreeMap::new();
         for r in &rows {
             let c = match r.status.as_str() {
@@ -643,15 +727,26 @@ fn same(a: &str, b: &str) -> R<i32> {
 
 /// 以總單子逐把對。每一把要剛好有一次算數的 BIT;todo 名單裡的那一次不算。
 fn total(ids: &str, dirs: &[String]) -> R<i32> {
+    // 一行一把;有好幾欄時編號在最後一欄(領批表就是這樣)
     let want: BTreeSet<String> = read(Path::new(ids))?
-        .split_whitespace()
-        .map(str::to_owned)
+        .lines()
+        .filter_map(|l| l.split_whitespace().last().map(str::to_owned))
         .collect();
+    let mut same: Option<(String, &String)> = None;
     let mut ok: BTreeMap<String, usize> = BTreeMap::new();
     for d in dirs {
         let d = Path::new(d);
         // go 的夾:它自己記了哪幾把算數
         if d.join("valid.tsv").exists() {
+            // 提交、引擎三台要是同一份
+            let t = read(&d.join("same.txt"))?;
+            let t = t.lines().take(3).collect::<Vec<_>>().join(" ");
+            match &same {
+                Some((x, w)) if *x != t => {
+                    return Err(format!("{} 和 {w} 的提交或引擎不一樣", d.display()))
+                }
+                _ => same = Some((t, &dirs[0])),
+            }
             for k in go::valid(d)? {
                 *ok.entry(k).or_default() += 1;
             }

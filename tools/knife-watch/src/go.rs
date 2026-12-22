@@ -12,7 +12,7 @@
 //! 結束碼:0 這台的都算數;1 跑完但有要人看的;2 用法或讀檔錯;3 停了。
 use crate::cut::{lanes, page_batch, render, secs, Order};
 use crate::json::{parse, V};
-use crate::{abs, clean_new, clock, engine, ledger, now, pass, plan, read, rules, Job, Res, R};
+use crate::{abs, clean, clock, engine, ledger, now, pass, plan, read, red_in, rules, Job, Res, R};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
@@ -25,6 +25,8 @@ use std::time::Duration;
 const PAGE_CHUNK: usize = 12;
 /// 同一批最多幾趟;還有不算的就停下來給人看。
 const TRIES: usize = 4;
+/// 有人在用這台,最多等多久。
+const BUSY_MAX: u64 = 6 * 3600;
 /// 這一輪一定要寫在每張收據上的話。
 const WORDS: &str = "維護者這次的例外(Andy 12-23 00:17「可以,換版後再跑」),安全席不同意。\n\
 這個提交的 cargo-audit 是紅的:fips204 0.5.0,RUSTSEC-2026-0682(中 6.5)、RUSTSEC-2026-0707(低 3.7),aib-login-ticket 用到;處理方式由負責的人寫。\n\
@@ -68,13 +70,16 @@ fn first(p: &Path) -> R<BTreeSet<String>> {
         .filter_map(|r| r.into_iter().next())
         .collect())
 }
-fn append(p: &Path, t: &str) -> R<()> {
+/// 接在後面寫,寫完就落到磁碟。上次斷電留下的半行先收尾,不會和新的黏在一起。
+pub fn append(p: &Path, t: &str) -> R<()> {
+    let half = fs::read(p).is_ok_and(|b| b.last().is_some_and(|c| *c != b'\n'));
     let mut f = fs::OpenOptions::new()
         .create(true)
         .append(true)
         .open(p)
         .map_err(|e| format!("{}:{e}", p.display()))?;
-    f.write_all(t.as_bytes())
+    f.write_all(if half { b"\n" } else { b"" })
+        .and_then(|()| f.write_all(t.as_bytes()))
         .and_then(|()| f.sync_all())
         .map_err(|e| format!("{}:{e}", p.display()))
 }
@@ -97,7 +102,16 @@ struct State {
 
 impl State {
     fn load(out: &Path) -> R<Self> {
-        let not = first(&out.join("not-counted.tsv"))?;
+        // 整趟不收的;先扣著、還沒放行的
+        let mut not = first(&out.join("not-counted.tsv"))?;
+        let go = first(&out.join("released.tsv"))?;
+        not.extend(first(&out.join("held.tsv"))?.difference(&go).cloned());
+        // 後來基準紅了,那一趟的那一把不算
+        let void: BTreeSet<(String, String)> = table(&out.join("voided.tsv"))?
+            .into_iter()
+            .filter_map(|r| Some((r.first()?.clone(), r.get(1)?.clone())))
+            .collect();
+        let parked = first(&out.join("parked.tsv"))?;
         let mut tries = BTreeMap::new();
         for r in table(&out.join("tries.tsv"))? {
             *tries.entry(r[0].clone()).or_default() += 1;
@@ -105,10 +119,12 @@ impl State {
         Ok(State {
             valid: table(&out.join("valid.tsv"))?
                 .into_iter()
-                .filter(|r| r.get(3).is_none_or(|p| !not.contains(p)))
+                .filter(|r| r.len() == 4 && !r[3].is_empty() && !not.contains(&r[3]))
+                .filter(|r| !void.contains(&(r[0].clone(), r[3].clone())))
                 .filter_map(|r| r.into_iter().next())
+                .filter(|k| !parked.contains(k)) // 沒咬到過一次,就算別趟咬到也要人看
                 .collect(),
-            parked: first(&out.join("parked.tsv"))?,
+            parked,
             late: first(&out.join("timeout.tsv"))?,
             tries,
             take: first(&out.join("take"))?,
@@ -133,64 +149,100 @@ impl State {
 /// 下一趟跑什麼。
 #[derive(Debug, PartialEq)]
 enum Next {
-    Knives(String),
+    /// 批名;true = 只跑裡面頁面測試檔的那幾把(它們要避開換日)
+    Knives(String, bool),
     Pages(Vec<String>),
     /// 逾時的,一把一把單獨補跑;頁面和要編譯的分開
     Late(Vec<String>),
-    /// 只剩頁面,但現在是不能跑頁面的時段
+    /// 剩下的現在都是不能跑的時段
     Wait,
     Done,
 }
 
-fn next(
-    s: &State,
-    o: &Order,
-    lane: usize,
-    page_ok: bool,
-    blocked: bool,
-    page: &dyn Fn(&str) -> bool,
-) -> Next {
+/// 一把是哪一種:(引擎當頁面跑的, 要避開換日的)
+type Kind<'a> = &'a dyn Fn(&str) -> (bool, bool);
+
+fn next(s: &State, o: &Order, lane: usize, page_ok: bool, blocked: bool, kind: Kind) -> Next {
     let mine = s.mine(o, lane);
-    let left: Vec<&str> = mine
+    let left: Vec<&(String, Vec<String>)> = mine
         .iter()
         .filter(|(_, ks)| ks.iter().any(|k| s.open(k)))
-        .map(|(b, _)| b.as_str())
+        .copied()
         .collect();
-    let knives = left.iter().find(|b| !page_batch(b));
-    let pages: Vec<String> = left
-        .iter()
-        .filter(|b| page_batch(b))
-        .take(PAGE_CHUNK)
-        .map(|b| (*b).to_owned())
-        .collect();
-    match left.first() {
-        Some(b) if page_batch(b) && page_ok && !blocked => return Next::Pages(pages),
-        Some(_) => {
-            if let Some(b) = knives {
-                return Next::Knives((*b).to_owned());
-            }
-            if !blocked {
-                return Next::Wait;
-            }
+    if left.first().is_some_and(|b| page_batch(&b.0)) && page_ok && !blocked {
+        return Next::Pages(
+            left.iter()
+                .filter(|b| page_batch(&b.0))
+                .take(PAGE_CHUNK)
+                .map(|b| b.0.clone())
+                .collect(),
+        );
+    }
+    let mut wait = false;
+    for (b, ks) in left {
+        if page_batch(b) {
+            wait |= !blocked;
+        } else if ks.iter().any(|k| s.open(k) && !kind(k).1) {
+            return Next::Knives(b.clone(), false);
+        } else if page_ok {
+            return Next::Knives(b.clone(), true);
+        } else if b.starts_with("F-") {
+            return Next::Wait; // F-01 沒跑完,後面的不先跑
+        } else {
+            wait = true;
         }
-        None => {}
+    }
+    if wait {
+        return Next::Wait;
     }
     let ks: BTreeSet<&String> = mine.iter().flat_map(|b| &b.1).collect();
-    let (p, c): (Vec<String>, Vec<String>) = s
+    let (mut page, mut night, mut late) = (Vec::new(), Vec::new(), Vec::new());
+    for k in s
         .late
         .iter()
         .filter(|k| ks.contains(k) && !s.valid.contains(*k) && !s.parked.contains(*k))
-        .cloned()
-        .partition(|k| page(k));
-    if !c.is_empty() {
-        Next::Late(c)
-    } else if p.is_empty() || blocked {
-        Next::Done
-    } else if page_ok {
-        Next::Late(p)
-    } else {
-        Next::Wait
+    {
+        match kind(k) {
+            (true, _) => page.push(k.clone()),
+            (_, true) => night.push(k.clone()),
+            _ => late.push(k.clone()),
+        }
     }
+    if blocked {
+        page.clear();
+    }
+    if !late.is_empty() {
+        Next::Late(late)
+    } else if night.is_empty() && page.is_empty() {
+        Next::Done
+    } else if !page_ok {
+        Next::Wait
+    } else if !night.is_empty() {
+        Next::Late(night)
+    } else {
+        Next::Late(page)
+    }
+}
+
+/// 引擎照出現的先後給同樣的刀編 kX、kX-2、kX-3,所以有 kX-3 就要把前面的一起放進去,而且排前面。
+fn whole(ks: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for k in ks {
+        let (b, n) = k.split_once('-').map_or((k.as_str(), 1), |(b, n)| {
+            (b, n.parse::<usize>().unwrap_or(1))
+        });
+        for i in 1..=n {
+            let id = if i == 1 {
+                b.to_owned()
+            } else {
+                format!("{b}-{i}")
+            };
+            if !out.contains(&id) {
+                out.push(id);
+            }
+        }
+    }
+    out
 }
 
 impl Go {
@@ -214,6 +266,13 @@ impl Go {
         )
     }
 
+    /// 要避開換日的:頁面那支測試檔的,不管在哪一批。
+    fn kind(&self, k: &str) -> (bool, bool) {
+        let page = self.is_page(k);
+        let cmd = self.plan.get("knives").get(k).get("cmd").strs();
+        (page, page || rules::at_night(&cmd))
+    }
+
     /// 回結束碼;75 = 現在不行,等。
     fn hook(&self, when: &str, dir: &Path) -> R<i32> {
         let o = Command::new("bash")
@@ -230,7 +289,7 @@ impl Go {
 
     /// 開跑前:等到沒有人在用。false = 有人要求停。
     fn ready(&self, dir: &Path) -> R<Option<String>> {
-        let mut told = false;
+        let (mut told, t0) = (false, now());
         loop {
             if let Some(w) = self.asked() {
                 return Ok(Some(w));
@@ -241,6 +300,13 @@ impl Go {
                     if !told {
                         self.say("現在有人在用這台,每 5 分鐘再看一次(看 hook-before.txt)");
                         told = true;
+                    }
+                    if now() - t0 > BUSY_MAX {
+                        return Ok(Some(format!(
+                            "等了 {} 小時還有人在用,看 {} 的 hook-before.txt",
+                            BUSY_MAX / 3600,
+                            tail(dir)
+                        )));
                     }
                     self.nap(300);
                 }
@@ -291,6 +357,7 @@ impl Go {
         fs::create_dir(&l).map_err(|e| e.to_string())?;
         let mut fs_ = Vec::new();
         for (n, ks) in lists {
+            let ks = &whole(ks);
             let f = l.join(format!("{n}.sh"));
             fs::write(&f, render(&self.plan, ks)?).map_err(|e| e.to_string())?;
             fs::write(l.join(format!("{n}.ids")), ks.join("\n") + "\n")
@@ -303,6 +370,9 @@ impl Go {
             lists.len(),
             if streams > 1 { ",三批同時" } else { "" }
         ));
+        if name.starts_with("PAGES-three") {
+            append(&self.p("held.tsv"), &format!("{}\n", tail(&d)))?;
+        }
         let mut j = self.j.clone();
         j.out = d.clone();
         j.pages = pages;
@@ -350,7 +420,9 @@ impl Go {
             .collect::<Vec<_>>()
             .join(" | ");
         self.receipt(d, name, &line, why.as_deref(), rc, t0)?;
+        self.take_back(d)?;
         if rc != 0 {
+            append(&self.p("not-counted.tsv"), &format!("{pn}\n"))?;
             append(&d.join("closed"), "跑後的檢查沒過,這一趟不收\n")?;
             return Ok(Some(format!(
                 "{name}:跑後的檢查沒過,這一趟不收,看 {}",
@@ -386,6 +458,54 @@ impl Go {
         )?;
         self.say(&format!("結束 {name}:{line};{} 分", (now() - t0) / 60));
         Ok(why)
+    }
+
+    /// 這一趟裡哪些指令的基準是紅的,而且這一趟自己沒有先綠過:
+    /// 前一趟最後一次綠之後咬到的也不算。頁面批有批尾的綠,不用往前收。
+    fn take_back(&self, d: &Path) -> R<()> {
+        let mut red: BTreeSet<Vec<String>> = BTreeSet::new();
+        for s in subs(d) {
+            let Ok(pl) = read(&s.join("plan.json")).and_then(|t| rules::read_plan(&t)) else {
+                continue;
+            };
+            let rows = ledger(&s).unwrap_or_default();
+            red.extend(red_in(&s, &pl).into_iter().filter(|c| {
+                !rows
+                    .iter()
+                    .any(|r| r.base > 0.0 && pl.get(&r.knife).is_some_and(|k| k.cmd == *c))
+            }));
+        }
+        red.remove(&vec!["page".to_owned()]);
+        if red.is_empty() {
+            return Ok(());
+        }
+        let mut old: Vec<PathBuf> = subs(&self.p("passes"))
+            .into_iter()
+            .filter(|p| p < &d.to_path_buf())
+            .collect();
+        old.reverse();
+        for c in &red {
+            let hit = old.iter().find_map(|p| {
+                let ks: Vec<String> = subs(p)
+                    .iter()
+                    .filter_map(|s| {
+                        let pl = rules::read_plan(&read(&s.join("plan.json")).ok()?).ok()?;
+                        Some(rules::since_green(&ledger(s).ok()?, &pl, c))
+                    })
+                    .flatten()
+                    .collect();
+                (!ks.is_empty()).then(|| (tail(p), ks))
+            });
+            if let Some((p, ks)) = hit {
+                let t: String = ks.iter().map(|k| format!("{k}\t{p}\n")).collect();
+                append(&self.p("voided.tsv"), &t)?;
+                self.say(&format!(
+                    "基準紅了,{p} 裡上次綠之後的 {} 把不算,會重跑",
+                    ks.len()
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn receipt(
@@ -424,13 +544,7 @@ impl Go {
         for h in ["hook-before.txt", "hook-after.txt"] {
             t += &fs::read_to_string(d.join(h)).unwrap_or_default();
         }
-        let mut subs: Vec<PathBuf> = fs::read_dir(d)
-            .map_err(|e| e.to_string())?
-            .flatten()
-            .map(|e| e.path())
-            .collect();
-        subs.sort();
-        for s in subs.iter().filter(|s| s.join("ledger.jsonl").exists()) {
+        for s in subs(d).iter().filter(|s| s.join("ledger.jsonl").exists()) {
             t += &format!(
                 "帳本 {} sha256 {}\n",
                 s.file_name().and_then(|n| n.to_str()).unwrap_or("?"),
@@ -442,54 +556,60 @@ impl Go {
     }
 
     /// 上次斷電或被砍掉的那一趟:要編譯的,離綠的基準夠近的照收;頁面的沒有批尾,整趟重跑。
-    fn pick_up(&self) -> R<()> {
-        let base = self.p("passes");
-        let Ok(l) = fs::read_dir(&base) else {
-            return Ok(());
-        };
-        let mut ds: Vec<PathBuf> = l.flatten().map(|e| e.path()).collect();
-        ds.sort();
-        for d in ds.iter().filter(|d| !d.join("closed").exists()) {
+    /// 沒咬到、紅在別處的一定留給人看,不能重跑成咬到就沒事。回 Some = 要停的原因。
+    fn pick_up(&self) -> R<Option<String>> {
+        let mut halt = None;
+        for d in subs(&self.p("passes"))
+            .iter()
+            .filter(|d| !d.join("closed").exists())
+        {
             kill_left(d);
-            clean_new(&d.join("roots-before.txt"));
-            let n = d.file_name().and_then(|n| n.to_str()).unwrap_or("?");
-            if n.contains("PAGES") || n.contains("control") || self.hook("after", d)? != 0 {
-                append(&d.join("closed"), "上次斷了,不收\n")?;
-                self.say(&format!("上次斷在 {n},那一趟不收,會重跑"));
-                continue;
-            }
-            let mut v = String::new();
-            for s in fs::read_dir(d)
-                .map_err(|e| e.to_string())?
-                .flatten()
-                .map(|e| e.path())
-            {
-                if !s.join("ledger.jsonl").exists() {
+            clean(&d.join(crate::MINE));
+            let n = tail(d);
+            let after = self.hook("after", d)? == 0;
+            self.take_back(d)?;
+            let (mut v, mut p, mut broken) = (String::new(), String::new(), false);
+            for s in subs(d).iter().filter(|s| s.join("ledger.jsonl").exists()) {
+                let b = tail(s);
+                let got = read(&s.join("plan.json"))
+                    .and_then(|t| rules::read_plan(&t))
+                    .and_then(|pl| Ok((ledger(s)?, pl)));
+                let Ok((rows, pl)) = got else {
+                    broken = true; // 斷電時帳本壞了:這一批當沒跑過
                     continue;
+                };
+                let red = red_in(s, &pl);
+                let bad: BTreeSet<String> =
+                    rules::void(&rows, &pl, None, &red).into_iter().collect();
+                for r in &rows {
+                    match r.status.as_str() {
+                        "BIT" if !bad.contains(&r.knife) => {
+                            v += &format!("{}\t{b}\t\t{n}\n", r.knife);
+                        }
+                        "SURVIVED" => p += &format!("{}\t{b}\t沒咬到\t{n}\n", r.knife),
+                        "NOT-FALLEN" => p += &format!("{}\t{b}\t紅在別處\t{n}\n", r.knife),
+                        _ => {}
+                    }
                 }
-                let b = s
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("?")
-                    .to_owned();
-                let pl = rules::read_plan(&read(&s.join("plan.json"))?)?;
-                let rows = ledger(&s)?;
-                let bad: BTreeSet<String> = rules::void(&rows, &pl, None).into_iter().collect();
-                for r in rows
-                    .iter()
-                    .filter(|r| r.status == "BIT" && !bad.contains(&r.knife))
-                {
-                    v += &format!("{}\t{b}\t\t{n}\n", r.knife);
-                }
+            }
+            if n.contains("PAGES") || n.contains("control") || !after || broken {
+                v.clear();
+                append(&self.p("not-counted.tsv"), &format!("{n}\n"))?;
             }
             append(&self.p("valid.tsv"), &v)?;
-            append(&d.join("closed"), "上次斷了,照收算數的\n")?;
+            append(&self.p("parked.tsv"), &p)?;
+            append(&d.join("closed"), "上次斷了\n")?;
             self.say(&format!(
-                "上次斷在 {n},收下 {} 把,其他重跑",
-                v.lines().count()
+                "上次斷在 {n}{},收下 {} 把,要人看 {} 把,其他重跑",
+                if broken { "(帳本壞了)" } else { "" },
+                v.lines().count(),
+                p.lines().count()
             ));
+            if !p.is_empty() {
+                halt = Some(format!("上次斷在 {n} 時已經有沒咬到的,看 parked.tsv"));
+            }
         }
-        Ok(())
+        Ok(halt)
     }
 
     /// 三把對照。回 Some = 停的原因。頁面那把只在能跑頁面的時段跑。
@@ -510,22 +630,37 @@ impl Go {
             }
             let t0 = now();
             self.say(&format!("對照 {n}:應該是 {want}"));
-            let o = engine(&self.j, &self.knife)
+            let log = fs::File::create(d.join("run.out")).map_err(|e| e.to_string())?;
+            let mut kid = engine(&self.j, &self.knife)
                 .arg("--repo")
                 .arg(&self.j.repo)
                 .args(["--from-commit", &self.j.commit])
                 .arg(self.controls.join(format!("{n}.sh")))
-                .output()
+                .stdout(log.try_clone().map_err(|e| e.to_string())?)
+                .stderr(log)
+                .spawn()
                 .map_err(|e| format!("aib-knife 開不了:{e}"))?;
-            let t = String::from_utf8_lossy(&o.stdout).into_owned()
-                + &String::from_utf8_lossy(&o.stderr);
-            fs::write(d.join("run.out"), &t).map_err(|e| e.to_string())?;
+            let mut stop = None;
+            let st = loop {
+                if let Some(s) = kid.try_wait().map_err(|e| e.to_string())? {
+                    break s;
+                }
+                if stop.is_none() {
+                    stop = self.asked();
+                    if stop.is_some() {
+                        crate::kill_tree(kid.id());
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(500));
+            };
+            let t = fs::read(d.join("run.out")).map_err(|e| e.to_string())?;
+            let t = String::from_utf8_lossy(&t).into_owned();
             let got: Vec<&str> = t
                 .lines()
                 .filter_map(|l| l.split_whitespace().next())
                 .filter(|w| ["BIT", "SURVIVED", "NOT-FALLEN", "NOT-RUN"].contains(w))
                 .collect();
-            let good = got == [want] && o.status.success() == (want == "BIT");
+            let good = got == [want] && st.success() == (want == "BIT");
             let rc = self.hook("after", &d)?;
             self.receipt(
                 &d,
@@ -536,6 +671,9 @@ impl Go {
                 t0,
             )?;
             append(&d.join("closed"), "對照\n")?;
+            if stop.is_some() {
+                return Ok(stop);
+            }
             if rc != 0 {
                 return Ok(Some(format!("對照 {n}:跑後的檢查沒過,看 {}", tail(&d))));
             }
@@ -549,16 +687,30 @@ impl Go {
         Ok(None)
     }
 
-    fn left(&self, s: &State, b: &str) -> (String, Vec<String>) {
+    /// 一批還沒跑的。`night`:Some(true) 只要避開換日的,Some(false) 只要其他的。
+    fn left(&self, s: &State, b: &str, night: Option<bool>) -> (String, Vec<String>) {
         let ks = self.order.batches.iter().find(|x| x.0 == b).map(|x| &x.1);
         (
             b.to_owned(),
             ks.into_iter()
                 .flatten()
-                .filter(|k| s.open(k))
+                .filter(|k| s.open(k) && night.is_none_or(|n| n == self.kind(k).1))
                 .cloned()
                 .collect(),
         )
+    }
+
+    /// F-01 都有結果了,就要有給人看的單子(不管最後一把是怎麼跑完的)。
+    fn f01_done(&self, s: &State) -> R<()> {
+        for (b, _) in s.mine(&self.order, self.lane) {
+            if b.starts_with("F-")
+                && self.left(s, b, None).1.is_empty()
+                && !self.p("F-01-逐把看.tsv").exists()
+            {
+                self.f01_sheet(b)?;
+            }
+        }
+        Ok(())
     }
 
     /// 頁面三批同時以前:同一批單獨跑一次、三批同時跑一次,逐把一樣才放行。
@@ -593,6 +745,7 @@ impl Go {
         )
         .map_err(|e| e.to_string())?;
         if d.is_empty() {
+            append(&self.p("released.tsv"), &format!("{}\n", tail(&b)))?;
             self.say("頁面兩種跑法逐把一樣,三批同時放行");
         } else {
             append(
@@ -618,7 +771,10 @@ impl Go {
     }
 
     fn all(&self) -> R<i32> {
-        self.pick_up()?;
+        let half = self.pick_up()?;
+        if let Some(w) = half {
+            return self.halt(&w);
+        }
         loop {
             if self.p("STOPPED").exists() {
                 println!("這台停著:{}", read(&self.p("STOPPED"))?.trim());
@@ -627,15 +783,18 @@ impl Go {
             if let Some(w) = self.asked() {
                 return self.halt(&w);
             }
-            let page_ok = rules::page_wait(now()).is_none();
+            // 要先編譯的那幾把頁面測試也在這裡放行,所以多留 20 分鐘
+            let page_ok =
+                rules::page_wait(now()).is_none() && rules::page_wait(now() + 1200).is_none();
             if let Some(w) = self.controls(page_ok)? {
                 return self.halt(&w);
             }
             let s = State::load(&self.j.out)?;
             let page_ok = page_ok && first(&self.p("controls.tsv"))?.contains("page");
+            self.f01_done(&s)?;
             let blocked = self.p("pages-blocked").exists();
             let n = next(&s, &self.order, self.lane, page_ok, blocked, &|k| {
-                self.is_page(k)
+                self.kind(k)
             });
             let over = |bs: &[String]| {
                 bs.iter()
@@ -645,24 +804,23 @@ impl Go {
             let why = match n {
                 Next::Done => break,
                 Next::Wait => {
-                    self.say("只剩頁面批,22:40 到 00:10 不跑,等到 00:10");
-                    self.nap(rules::page_wait(now()).unwrap_or(60).min(6000) + 2);
+                    self.say("剩下的是頁面測試,22:20 到 00:10 不跑,等到 00:10");
+                    let t = rules::page_wait(now() + 1200).map(|s| s + 1200);
+                    self.nap(rules::page_wait(now()).or(t).unwrap_or(60).min(7200) + 2);
                     continue;
                 }
-                Next::Knives(b) => {
+                Next::Knives(b, night) => {
                     if let Some(b) = over(std::slice::from_ref(&b)) {
                         return self.halt(&format!("{b} 跑了 {TRIES} 趟還有不算的"));
                     }
-                    let l = self.left(&s, &b);
+                    let l = self.left(&s, &b, Some(night));
                     let (w, _) = self.go(&b, std::slice::from_ref(&l), false, 1)?;
                     if b.starts_with("F-") && w.is_none() {
                         let s = State::load(&self.j.out)?;
                         let bad =
                             l.1.iter()
                                 .any(|k| s.parked.contains(k) || s.late.contains(k));
-                        if bad || self.left(&s, &b).1.is_empty() {
-                            self.f01_sheet(&b)?;
-                        }
+                        self.f01_done(&s)?;
                         if bad {
                             return self.halt(&format!("{b} 不是全部咬到,後面都不跑"));
                         }
@@ -675,7 +833,7 @@ impl Go {
                     } else if let Some(b) = over(&bs) {
                         return self.halt(&format!("{b} 跑了 {TRIES} 趟還有不算的"));
                     } else {
-                        let ls: Vec<_> = bs.iter().map(|b| self.left(&s, b)).collect();
+                        let ls: Vec<_> = bs.iter().map(|b| self.left(&s, b, None)).collect();
                         self.go(&format!("PAGES-{}", bs[0]), &ls, true, 3.min(ls.len()))?
                             .0
                     }
@@ -755,6 +913,19 @@ impl Go {
         ));
         Ok(())
     }
+}
+
+/// 底下的夾,照名字排。
+fn subs(d: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = fs::read_dir(d)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
+    v.sort();
+    v
 }
 
 fn tail(d: &Path) -> String {
@@ -1006,7 +1177,7 @@ mod tests {
     #[test]
     fn what_comes_next() {
         let o = order();
-        let page = |k: &str| k == "p" || k == "q";
+        let page = |k: &str| (k == "p" || k == "q", k == "p" || k == "q" || k == "n");
         let all = |valid: &[&str], late: &[&str], parked: &[&str]| State {
             valid: set(valid),
             late: set(late),
@@ -1017,7 +1188,7 @@ mod tests {
         let n = |s: &State, ok, bl| next(s, &o, 2, ok, bl, &page);
         assert_eq!(
             n(&all(&[], &[], &[]), true, false),
-            Next::Knives("F-01".into())
+            Next::Knives("F-01".into(), false)
         );
         let s = all(&["a", "b", "c"], &[], &[]);
         assert_eq!(
@@ -1026,12 +1197,12 @@ mod tests {
         );
         assert_eq!(
             n(&s, false, false),
-            Next::Knives("G-01".into()),
+            Next::Knives("G-01".into(), false),
             "頁面不能跑的時段先跑別的"
         );
         assert_eq!(
             n(&s, true, true),
-            Next::Knives("G-01".into()),
+            Next::Knives("G-01".into(), false),
             "兩種跑法不一樣就不跑頁面"
         );
         let s = all(&["a", "b", "c", "g"], &[], &[]);
@@ -1044,6 +1215,62 @@ mod tests {
         assert_eq!(n(&s, false, false), Next::Wait);
         let s = all(&["a", "b", "c", "g", "q"], &["p"], &["p"]);
         assert_eq!(n(&s, true, false), Next::Done);
+    }
+
+    /// F-01 和 G-10 裡有頁面那支測試檔的刀:要分開跑,避開換日;F-01 沒跑完,後面的不先跑。
+    #[test]
+    fn page_tests_in_a_compile_batch_keep_out_of_the_night() {
+        let o = Order::read("F-01\ta\nF-01\tn\nR-01\tb\nG-01\tn2\nG-02\tg\n").unwrap();
+        let kind = |k: &str| (false, k.starts_with('n'));
+        let n = |valid: &[&str], ok| {
+            let s = State {
+                valid: set(valid),
+                take: set(&["R-01", "G-01", "G-02"]),
+                ..State::default()
+            };
+            next(&s, &o, 1, ok, false, &kind)
+        };
+        assert_eq!(n(&[], true), Next::Knives("F-01".into(), false));
+        assert_eq!(n(&["a"], true), Next::Knives("F-01".into(), true));
+        assert_eq!(n(&["a"], false), Next::Wait);
+        assert_eq!(n(&["a", "n"], false), Next::Knives("R-01".into(), false));
+        assert_eq!(
+            n(&["a", "n", "b"], false),
+            Next::Knives("G-02".into(), false)
+        );
+        assert_eq!(n(&["a", "n", "b", "g"], false), Next::Wait);
+        assert_eq!(
+            n(&["a", "n", "b", "g"], true),
+            Next::Knives("G-01".into(), true)
+        );
+    }
+
+    #[test]
+    fn a_twin_never_goes_without_the_first() {
+        let v = |x: &[&str]| x.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert_eq!(whole(&v(&["kb-2", "ka"])), v(&["kb", "kb-2", "ka"]));
+        assert_eq!(whole(&v(&["kb-3", "kb"])), v(&["kb", "kb-2", "kb-3"]));
+    }
+
+    #[test]
+    fn what_counts_is_read_from_whole_rows_only() {
+        let d = std::env::temp_dir().join(format!("knife-watch-t-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir(&d).unwrap();
+        let w = |n: &str, t: &str| fs::write(d.join(n), t).unwrap();
+        w(
+            "valid.tsv",
+            "a\tF\t\t001\nb\tF\t\t002\nc\tF\t\t003\nd\tF\t\t004\ne\tF\t\t005\nf\tF",
+        );
+        w("held.tsv", "002\n003\n");
+        w("released.tsv", "003\n");
+        w("parked.tsv", "d\tF\t沒咬到\t009\n");
+        w("voided.tsv", "e\t005\n");
+        // b 還扣著,d 有一次沒咬到,e 的基準後來紅了,f 那行只寫了一半
+        assert_eq!(valid(&d).unwrap(), set(&["a", "c"]));
+        append(&d.join("valid.tsv"), "g\tF\t\t006\n").unwrap();
+        assert_eq!(valid(&d).unwrap(), set(&["a", "c", "g"]));
+        fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

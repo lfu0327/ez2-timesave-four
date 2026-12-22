@@ -1,6 +1,6 @@
 //! 判斷規則。只看引擎印的字和帳本,不自己判咬不咬。
 use crate::json::{parse, V};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 綠的基準最多管多久。安全席 12-23:同一指令連跑超過 10 分鐘就要再查。
 pub const FRESH: f64 = 600.0;
@@ -86,8 +86,17 @@ pub fn read_ledger(text: &str) -> Result<Vec<Row>, String> {
 
 /// 哪些 BIT 不能算:離上一次綠的基準超過 10 分鐘,或前面根本沒看到基準。
 /// `tail_ok`:這一批後面有沒有再查過一次、是綠的。只有頁面批需要(None = 不需要)。
-pub fn void(rows: &[Row], plan: &BTreeMap<String, Knife>, tail_ok: Option<bool>) -> Vec<String> {
+/// `red`:後來基準紅了的指令,上次綠之後的 BIT 全部不算。
+pub fn void(
+    rows: &[Row],
+    plan: &BTreeMap<String, Knife>,
+    tail_ok: Option<bool>,
+    red: &BTreeSet<Vec<String>>,
+) -> Vec<String> {
     let mut out = Vec::new();
+    for c in red {
+        out.extend(since_green(rows, plan, c));
+    }
     let mut green: Option<(&[String], f64)> = None;
     for r in rows {
         let Some(k) = plan.get(&r.knife) else {
@@ -99,11 +108,41 @@ pub fn void(rows: &[Row], plan: &BTreeMap<String, Knife>, tail_ok: Option<bool>)
         }
         let ok = green.is_some_and(|(c, at)| c == k.cmd.as_slice() && r.end - at <= FRESH)
             && tail_ok != Some(false);
-        if r.status == "BIT" && !ok {
+        if r.status == "BIT" && !ok && !out.contains(&r.knife) {
             out.push(r.knife.clone());
         }
     }
     out
+}
+
+/// 這個指令上一次綠的基準之後(綠的那一列自己也算)的 BIT。
+pub fn since_green(rows: &[Row], plan: &BTreeMap<String, Knife>, cmd: &[String]) -> Vec<String> {
+    let mine = |r: &&Row| plan.get(&r.knife).is_some_and(|k| k.cmd == cmd);
+    let from = rows
+        .iter()
+        .rposition(|r| r.base > 0.0 && mine(&r))
+        .unwrap_or(0);
+    rows[from..]
+        .iter()
+        .filter(|r| r.status == "BIT" && mine(r))
+        .map(|r| r.knife.clone())
+        .collect()
+}
+
+/// 引擎印過「基準紅了」的那幾個指令。
+pub fn reds(out: &str, plan: &BTreeMap<String, Knife>) -> BTreeSet<Vec<String>> {
+    out.lines()
+        .filter(|l| l.starts_with("NOT-RUN ") && l.contains("reason=baseline"))
+        .filter_map(|l| {
+            plan.get(l.split_whitespace().nth(1)?)
+                .map(|k| k.cmd.clone())
+        })
+        .collect()
+}
+
+/// 頁面那支測試檔的,不管引擎怎麼叫它,都不能在換日前後跑。
+pub fn at_night(cmd: &[String]) -> bool {
+    cmd.iter().any(|w| w == "page" || w == "page_static")
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -211,6 +250,28 @@ mod tests {
         }
     }
 
+    fn no() -> BTreeSet<Vec<String>> {
+        BTreeSet::new()
+    }
+
+    #[test]
+    fn a_baseline_that_turns_red_takes_back_what_bit_since_the_last_green() {
+        let p = plan();
+        let red = reds(
+            "BIT a secs=1\nNOT-RUN b reason=baseline(Red) rc=Some(1)\nNOT-RUN c secs=1 timeout\n",
+            &p,
+        );
+        assert_eq!(red, BTreeSet::from([vec!["page".to_owned()]]));
+        let r = [
+            row("c", "BIT", 3.0, 10.0),
+            row("a", "BIT", 4.0, 20.0),
+            row("b", "SURVIVED", 0.0, 30.0),
+        ];
+        assert_eq!(void(&r, &p, None, &red), ["a"]);
+        assert_eq!(since_green(&r, &p, &["cargo".into(), "1".into()]), ["c"]);
+        assert!(since_green(&r, &p, &["cargo".into(), "2".into()]).is_empty());
+    }
+
     #[test]
     fn page_knives_share_one_command() {
         let p = plan();
@@ -222,26 +283,27 @@ mod tests {
     fn a_bite_long_after_the_last_green_does_not_count() {
         let p = plan();
         let r = [row("a", "BIT", 4.0, 1000.0), row("b", "BIT", 0.0, 1595.0)];
-        assert!(void(&r, &p, Some(true)).is_empty());
+        assert!(void(&r, &p, Some(true), &no()).is_empty());
         let r = [row("a", "BIT", 4.0, 1000.0), row("b", "BIT", 0.0, 1596.0)];
-        assert_eq!(void(&r, &p, Some(true)), ["b"]);
+        assert_eq!(void(&r, &p, Some(true), &no()), ["b"]);
     }
 
     #[test]
     fn no_green_before_or_a_red_tail_counts_nothing() {
         let p = plan();
-        assert_eq!(void(&[row("c", "BIT", 0.0, 10.0)], &p, None), ["c"]);
+        assert_eq!(void(&[row("c", "BIT", 0.0, 10.0)], &p, None, &no()), ["c"]);
         // 別的指令的綠不能拿來用
         assert_eq!(
             void(
                 &[row("c", "BIT", 3.0, 10.0), row("d", "BIT", 0.0, 20.0)],
                 &p,
-                None
+                None,
+                &no()
             ),
             ["d"]
         );
         let r = [row("a", "BIT", 4.0, 1000.0), row("b", "BIT", 0.0, 1010.0)];
-        assert_eq!(void(&r, &p, Some(false)), ["a", "b"]);
+        assert_eq!(void(&r, &p, Some(false), &no()), ["a", "b"]);
     }
 
     #[test]

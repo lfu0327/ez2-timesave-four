@@ -17,7 +17,7 @@
 - 大跑的開工程式和監看程式：`tools/aib27-knives.sh`、`tools/knife-watch/`，做法在 `design/RUN-after-swap-68167a1f-1223-r2.md`（取代 r1）。
 
 **沒做完的，照這個順序接**
-1. 請另一席 AI 看 `tools/knife-watch/src/go.rs` 和 `tools/aib27-knives.sh`（沒看過就不能開跑）。
+1. 另一席 AI 02:00 前看過一輪，找到 7 件，都改了、用假引擎逐件試過；**改過的還要再請一席看一次**，看過才算。沒改的小件：對照刀走 `aib-knife`，真的刀走 `aib-xtask`，帳本那條路沒有對照（F-01 有人逐把看，先靠它）。
 2. 引擎不跑的 913 把還沒有一鍵的跑法（`lists/after-swap/other-68167a1f.tsv`）。
 3. 把新切的批放進專案資料夾，換掉舊的 34 批。SB3 在新單子的哪一批要標出來。
 4. 帳號登入接力的早上演練那支、aib-開發bot 的早上兩行，有新版就審；雜湊要自己從固定提交抓下來算。
@@ -27,7 +27,7 @@
 **下一個 AI 的第一個指令：**
 ```bash
 cd /home/user && git clone -b claude/project-thread-eqqimm https://github.com/lfu0327/ez2-timesave-four
-cd ez2-timesave-four/tools/knife-watch && cargo test --locked      # 要 14 項全過
+cd ez2-timesave-four/tools/knife-watch && cargo test --locked      # 要 18 項全過
 ```
 
 **踩過的坑（這一輪新的）**
