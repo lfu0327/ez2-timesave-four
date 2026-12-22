@@ -6,7 +6,7 @@
 #   bash local-carry.sh send 主機 清單的sha256       送、在那台核對
 #   bash local-carry.sh back 主機 k                  打包、收回、核對。k 大跑,r 789 把,ma 補跑 a
 #   bash local-carry.sh wipe 主機 k 收據包的sha256   這台有同一份才清那台
-#   bash local-carry.sh unsend 主機                  送了沒開跑、或要換一份:只清送檔夾
+#   bash local-carry.sh unsend 主機                  送了沒開跑、或要換一份:只清送檔夾和工具包
 set -euo pipefail
 sha() { shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'; }
 no() { echo "停:$1" >&2; exit 1; }
@@ -19,7 +19,7 @@ if [ "$cmd" = pack ]; then
   [ -z "$(git status --porcelain)" ] || no "還有沒提交的"
   T=$(git rev-parse HEAD); S=${F:0:8}; U=${T:0:8}
   [ -f "$O/src-$S.bundle" ] || no "送檔夾裡沒有 src-$S.bundle(new-round.sh 會做)"
-  grep -q "SB=$(sha "$O/src-$S.bundle")\$" "tools/aib$V-knives.sh" "tools/aib$V-rest.sh" || no "開跑程式裡的 sha256 不是這一份原始碼"
+  for x in "tools/aib$V"-*.sh; do grep -q "SB=$(sha "$O/src-$S.bundle")\$" "$x" || no "$x 裡的 sha256 不是這一份原始碼"; done
   ! grep -q 還沒有人寫 "lists/after-swap/words-$S.txt" || no "words-$S.txt 還沒寫"
   git update-ref "refs/in/$U" "$T"; git bundle create -q "$O/ts-$U.bundle" "refs/in/$U" --not --remotes=origin; git update-ref -d "refs/in/$U"
   cp tools/local-carry.sh "tools/aib$V"-*.sh "$O/"
@@ -47,7 +47,7 @@ case "$cmd" in
     ( cd "$D" && tar cf - "$L" $(awk '{print $2}' "$L") ) | ssh "$H" "bash -c '$R'" || no "$H 上核對不對,不要開跑。還沒開跑過就 unsend 再送"
     echo "$H:送到 ~/aib$V-in,每一個檔都對";;
   unsend)
-    ssh "$H" "bash -c 'd=\$HOME/aib$V-in; for x in \$HOME/aib$V[krm]*/; do [ ! -d \"\$x\" ] || { echo \"開跑過了,用 back、wipe:\$x\"; exit 1; }; done; [ -d \"\$d\" ] && [ ! -L \"\$d\" ] && cd \"\$d\" || { echo \"沒有送檔夾\"; exit 1; }; rm -rf -- \"\$d/part\"; rm -f -- VERSION local-carry.sh SUMS-* src-*.bundle ts-*.bundle aib$V-*.sh; cd .. && rmdir \"\$d\" && echo 送檔夾清好了'";;
+    ssh "$H" "bash -c 'd=\$HOME/aib$V-in; for x in \$HOME/aib$V[krm]*/; do [ ! -d \"\$x\" ] || { echo \"開跑過了,用 back、wipe:\$x\"; exit 1; }; done; [ -d \"\$d\" ] && [ ! -L \"\$d\" ] && cd \"\$d\" || { echo \"沒有送檔夾\"; exit 1; }; rm -rf -- \"\$d/part\"; rm -f -- .DS_Store VERSION local-carry.sh SUMS-* src-*.bundle ts-*.bundle aib$V-*.sh; cd .. && rmdir \"\$d\" && rm -f -- \"\$HOME/aib${V}k-kit.tgz\" \"\$HOME/aib${V}k-kit.tgz.tmp\" && echo 送檔夾和工具包清好了。這台還有的: && { ls -d \"\$HOME\"/aib$V* 2>/dev/null || echo 沒有; }'";;
   back|wipe) K=${2:-}; [[ $K =~ ^(k|r|m[a-z])$ ]] || no "要說收哪一支:k、r 或 ma"; W="aib$V$K"
     if [ "$cmd" = back ]; then
       o=$(ssh "$H" "bash ~/$W/knives.sh pack | tail -1") || no "打包沒成:$o"

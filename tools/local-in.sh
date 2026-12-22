@@ -20,8 +20,8 @@ fetch() {  # 倉 分支 提交 夾
   fi
   iso git -C "$4" checkout -q --detach "$3" && [ "$(git -C "$4" rev-parse HEAD)" = "$3" ]
 }
-packup() {  # 沒跑成的也包得起來:有什麼包什麼
-  mine || { echo "沒有這支建的夾"; exit 1; }
+packup() {  # 沒跑成的也包得起來:有什麼包什麼。在跑的時候不包,帳本一直在長
+  mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,跑完或 stop 以後再收"; exit 1; }
   P="${W}-mac$(cat "$W/lane")-$(date +%m%d%H%M%S).tgz"; cd "$W" || exit 1; set --
   for x in run try* log.txt run.out bin/SHA256SUMS; do [ ! -e "$x" ] || set -- "$@" "$x"; done
   ( umask 077; tar czf "$P" --exclude '*/full' --exclude '*/tree' --exclude plan.json "$@" ) && echo "$P sha256 $(sha "$P")"
@@ -32,10 +32,10 @@ wipe() {  # 收據包的 sha256:收回、核對過,才把這台上的全部刪�
   if [ -f "$W/phase" ]; then for x in "$REAL"/aib__V__[rm]*/; do [ ! -d "$x" ] || { echo "先清 ${x},它要用這裡的引擎"; exit 1; }; done; fi
   P=""; for x in "$W"-*.tgz; do [ -f "$x" ] && [ ! -L "$x" ] && [ "$(sha "$x")" = "$1" ] && P=$x; done
   [ -n "$P" ] || { echo "這台沒有這個 sha256 的收據包"; exit 1; }
-  for x in "$W/log.txt" "$W/run/progress.txt" "$W/try/progress.txt"; do [ ! "$x" -nt "$P" ] || { echo "打包以後又跑過,重新 pack、收回,再清"; exit 1; }; done
+  x=$(cd "$W" && find run try* log.txt run.out -newer "$P" 2>/dev/null | head -1); [ -z "$x" ] || { echo "打包以後又寫過(${x}),重新 pack、收回,再清"; exit 1; }
   chmod -R u+rwX "$W" 2>/dev/null   # 測試會留下唯讀的夾
   for x in "$W"/*; do [ "$x" = "$W/knives.sh" ] || rm -rf -- "${x:?}"; done   # 認得這個夾的兩個檔最後刪,沒刪完可以再清一次
-  x=$(ls -A "$W" | grep -vxE '\.mine|knives\.sh'); [ -z "$x" ] || { echo "沒清完,還有:"; echo "$x"; exit 1; }
+  rm -f -- "${W:?}/.DS_Store"; x=$(ls -A "$W" | grep -vxE '\.mine|knives\.sh'); [ -z "$x" ] || { echo "沒清完,還有:"; echo "$x"; exit 1; }
   rm -f -- "${W:?}"-*.tgz "${W:?}/knives.sh" "${W:?}/.mine" && rmdir "$W" || { echo "沒清完:${W}"; exit 1; }
   set -- ; for x in "$REAL"/aib__V__[krm]*/; do [ ! -d "$x" ] || set -- "$@" "$x"; done
   if [ $# = 0 ] && [ -d "$IN" ] && [ ! -L "$IN" ] && [ -O "$IN" ]; then rm -rf -- "${IN:?}" || { echo "送檔夾沒清完:${IN}"; exit 1; }; fi
