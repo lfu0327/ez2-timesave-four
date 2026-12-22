@@ -1,0 +1,280 @@
+From a3a081a7e9ada8fa4663320057b930bd46522abd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:55:47 +0000
+Subject: [PATCH] suite-run and room: more than the floor has to be left, and a
+ group is at most twice the last one
+
+Exactly the floor counted as room; the knife engine's own check wants more, now both do. One small test
+program measured first let the next group be forty: a kind begins with one and doubles at most.
+
+Five knives that are new or did not build with -D warnings, the flags CI runs them with, are set right:
+all 82 bite with those flags on Linux.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ crates/aib-knife/src/room.rs     | 14 +++---
+ xtask/knives/knives-env-suite.sh | 30 +++++++++----
+ xtask/src/suite_run.rs           | 73 ++++++++++++++++++++++++++++----
+ 3 files changed, 94 insertions(+), 23 deletions(-)
+
+diff --git a/crates/aib-knife/src/room.rs b/crates/aib-knife/src/room.rs
+index e885e901..cd717d8c 100644
+--- a/crates/aib-knife/src/room.rs
++++ b/crates/aib-knife/src/room.rs
+@@ -37,12 +37,13 @@ pub fn growth(own_last: Option<u64>, round_max: Option<u64>, whole_baseline: boo
+     })
+ }
+ 
+-/// Before a piece of work that will take `grows`: `Err(why)` = do not start it.
++/// Before a piece of work that will take `grows`: `Err(why)` = do not start it. What would be left has
++/// to be above the floor, as the knife engine asks it; exactly the floor is not enough.
+ pub fn before(available: Option<u64>, floor: u64, grows: u64) -> Result<(), String> {
+     match available {
+         None => Err("disk:free-not-measured".into()),
+-        Some(a) if a < floor.saturating_add(grows) => Err(format!(
+-            "disk:free={} needs={}",
++        Some(a) if a <= floor.saturating_add(grows) => Err(format!(
++            "disk:free={} needs_more_than={}",
+             gib(a),
+             gib(floor.saturating_add(grows))
+         )),
+@@ -51,6 +52,7 @@ pub fn before(available: Option<u64>, floor: u64, grows: u64) -> Result<(), Stri
+ }
+ 
+ /// After a piece of work: `Some(why)` = the disk was full, its results do not count, green or red.
++/// At the floor it still had all the room it was promised.
+ pub fn after(available: Option<u64>, floor: u64, output: &str) -> Option<String> {
+     if let Some(m) = full_mark(output) {
+         return Some(format!("disk:full ({m})"));
+@@ -116,10 +118,10 @@ mod tests {
+     fn work_starts_only_with_the_floor_and_its_growth_free() {
+         let f = FLOOR;
+         assert!(
+-            before(Some(f + 2 * GIB), f, 2 * GIB).is_ok(),
+-            "just_enough_goes"
++            before(Some(f + 2 * GIB + 1), f, 2 * GIB).is_ok(),
++            "one_byte_above_goes"
+         );
+-        let e = before(Some(f + 2 * GIB - 1), f, 2 * GIB).expect_err("one_byte_short_stops");
++        let e = before(Some(f + 2 * GIB), f, 2 * GIB).expect_err("at_the_floor_stops");
+         assert!(e.starts_with("disk:free="), "why: {e}");
+         assert!(before(None, f, 0).is_err(), "not_measured_stops");
+         assert!(before(Some(u64::MAX - 1), 1, u64::MAX).is_err(), "no_wrap");
+diff --git a/xtask/knives/knives-env-suite.sh b/xtask/knives/knives-env-suite.sh
+index 5c284a05..e208e42f 100755
+--- a/xtask/knives/knives-env-suite.sh
++++ b/xtask/knives/knives-env-suite.sh
+@@ -67,7 +67,7 @@ ke '        } else if f.plain_git == Some(false) {' '        } else if f.plain_g
+ # ES13 a variable that switches tests off passes
+ ke '            "CARGO_PROFILE_",' '' \
+    a_variable_that_changes_results_stops_a_suite_and_a_knife_round
+-ke '            && !only_where.contains(&name))' '            && !name.is_empty())' \
++ke '            && !only_where.contains(&name))' '            && !(only_where.contains(&name) && name.is_empty()))' \
+    a_variable_that_changes_results_stops_a_suite_and_a_knife_round
+ # ES14 the warning before midnight is gone; ES15 a name with brackets hides the priority
+ ke '            (Some(c), _) if to_midnight(c) < 30 => State::Bad,' '            (Some(c), _) if to_midnight(c) < 1 => State::Bad,' \
+@@ -166,11 +166,11 @@ ks '        let full = room::after(left.zip(least).map(|(a, b)| a.min(b)), self.
+    '        let full = room::after(left.zip(least).map(|(a, b)| a.min(b)), self.a.floor, &outside_green(&text));' \
+    a_red_that_prints_a_full_disk_is_not_run_again
+ # SG23 the tree may change on the way
+-ks '            if tree.is_none() || tree != self.tree {' '            if tree.is_none() {' \
++ks '            if tree.is_none() || tree != self.tree {' '            if tree.is_none() || (self.tree.is_none() && tree != self.tree) {' \
+    a_tree_that_changed_on_the_way_stops_it
+ # SG24 a cut result line is taken as green without the program's own count
+ ks '        if !cut.is_empty() && passed == ok + cut.len() && listed.len() == p.did.len() + cut.len() {' \
+-   '        if !cut.is_empty() && passed > 0 {' \
++   '        if !cut.is_empty() && passed + ok > 0 {' \
+    a_result_line_cut_by_a_child_counts_only_by_the_programs_own_count
+ ks '    if let Some([passed, 0, _, _, 0]) = p.counts {' '    if let Some([passed, _, _, _, 0]) = p.counts.map(|c| [ok + cut.len(), c[1], c[2], c[3], c[4]]) {' \
+    a_result_line_cut_by_a_child_counts_only_by_the_programs_own_count
+@@ -192,8 +192,18 @@ ks '                    p.broken.insert(plain(cut).to_owned());' '
+ # EB4 the tests in the docs need the room of every program at once
+ ks '        Pick::Doc => one,' '        Pick::Doc if targets == 0 => one,' \
+    a_group_grows_only_with_what_was_measured
++# SG29 one small program first, and the next group is forty; SG30 a group never grows
++ks '    let most = GROUP_MAX.min(last.saturating_mul(2)).max(1);' '    let most = GROUP_MAX.max(last);' \
++   a_group_grows_only_with_what_was_measured
++ks '    let most = GROUP_MAX.min(last.saturating_mul(2)).max(1);' '    let most = GROUP_MAX.min(last).max(1);' \
++   a_group_grows_only_with_what_was_measured
++# SG31 what ran is not remembered: always one; SG32 the next kind goes on from the last kind's size
++ks '            self.last = pick.names();' '            self.last = pick.names().min(0);' \
++   groups_of_a_kind_begin_with_one_and_double_at_most
++ks '        self.last = 0;' '        self.last = self.last.max(self.last);' \
++   groups_of_a_kind_begin_with_one_and_double_at_most
+ # SG26 a target switched off in its manifest is not said
+-ks '                off.push(at);' '                drop(at);' every_target_is_counted_or_refused
++ks '                off.push(at);' '                off.extend(Some(at).filter(|_| false));' every_target_is_counted_or_refused
+ # SG27 a doc test has another name on Windows; SG28 the prefix stays, no test program is known by its path;
+ # EB26 it goes from a network path too
+ ks "    text.replace('\\\\', \"/\")" '    text.to_owned()' a_doc_test_has_one_name_on_three_systems
+@@ -201,14 +211,18 @@ ks '    path.strip_prefix(r"\\?\")' '    path.strip_prefix(r"\\??\")' a_windows_
+ ks '        .filter(|p| !p.starts_with(r"UNC\"))' '        .filter(|p| !p.is_empty())' a_windows_path_is_written_as_cargo_writes_it
+ 
+ # ── room and needs ──
+-# RM1 the budget adds room; RM2 not measured is enough; EB2 the floor itself is too little
++# RM1 the budget adds room; RM2 not measured is enough; RM6 exactly the floor left is enough; EB2 one byte
++# above it is too little
+ kr '        Some((budget, used)) => system.min(budget.saturating_sub(used)),' \
+    '        Some((budget, used)) => system.max(budget.saturating_sub(used)),' \
+    a_budget_only_makes_the_free_space_smaller
+ kr '        None => Err("disk:free-not-measured".into()),' '        None => Ok(()),' \
+    work_starts_only_with_the_floor_and_its_growth_free
+-kr '        Some(a) if a < floor.saturating_add(grows) => Err(format!(' \
+-   '        Some(a) if a <= floor.saturating_add(grows) => Err(format!(' \
++kr '        Some(a) if a <= floor.saturating_add(grows) => Err(format!(' \
++   '        Some(a) if a < floor.saturating_add(grows) => Err(format!(' \
++   work_starts_only_with_the_floor_and_its_growth_free
++kr '        Some(a) if a <= floor.saturating_add(grows) => Err(format!(' \
++   '        Some(a) if a <= floor.saturating_add(grows) + 1 => Err(format!(' \
+    work_starts_only_with_the_floor_and_its_growth_free
+ # RM3 the words of a full disk are not looked for; RM4 a knife takes the whole root every time
+ kr '    if let Some(m) = full_mark(output) {' '    if let Some(m) = full_mark("").filter(|_| output.is_empty()) {' \
+@@ -231,4 +245,4 @@ cargo run -q --locked -p aib-xtask -- knife-control --name ES0 \
+   --mark xtask/src/suite_run.rs '/// The most targets of one group.' \
+   --named suite_run::tests::a_group_grows_only_with_what_was_measured \
+   -- cargo test -p aib-xtask --locked --bin aib-xtask suite_run::tests::a_group_grows_only_with_what_was_measured
+-echo "KNIVES-OK env-suite 77"
++echo "KNIVES-OK env-suite 82"
+diff --git a/xtask/src/suite_run.rs b/xtask/src/suite_run.rs
+index a3aaaea4..df983907 100644
+--- a/xtask/src/suite_run.rs
++++ b/xtask/src/suite_run.rs
+@@ -204,6 +204,14 @@ impl Pick {
+         }
+     }
+ 
++    /// How many target names it asks for.
++    fn names(&self) -> usize {
++        match self {
++            Pick::Bins(n) | Pick::Tests(n) => n.len(),
++            Pick::Whole | Pick::Lib | Pick::Doc => 1,
++        }
++    }
++
+     fn word(&self) -> String {
+         match self {
+             Pick::Whole => "whole".into(),
+@@ -227,14 +235,17 @@ fn will_grow(largest: Option<u64>, pick: &Pick, targets: usize) -> u64 {
+ }
+ 
+ /// How many target names the next group takes. Nothing measured yet: one. Then what fits in half
+-/// of the room above the floor, a program counted at one and a half times the largest seen.
+-pub fn next_size(free: Option<u64>, floor: u64, largest: Option<u64>) -> usize {
++/// of the room above the floor, a program counted at one and a half times the largest seen, and at
++/// most twice `last`, the names of the last group that ran: one small program first says little
++/// about the next forty.
++pub fn next_size(free: Option<u64>, floor: u64, largest: Option<u64>, last: usize) -> usize {
+     let (Some(free), Some(largest)) = (free, largest) else {
+         return 1;
+     };
+     let one = (largest + largest / 2).max(1);
+     let n = free.saturating_sub(floor) / 2 / one;
+-    usize::try_from(n).unwrap_or(GROUP_MAX).clamp(1, GROUP_MAX)
++    let most = GROUP_MAX.min(last.saturating_mul(2)).max(1);
++    usize::try_from(n).unwrap_or(most).clamp(1, most)
+ }
+ 
+ /// What a test did.
+@@ -1046,6 +1057,7 @@ fn suite(a: &Args, out: &Path) -> Result<u8, String> {
+         zero: 0,
+         groups: 0,
+         largest: None,
++        last: 0,
+         problems: Vec::new(),
+     };
+     if whole {
+@@ -1093,6 +1105,8 @@ struct Suite<'a> {
+     groups: usize,
+     /// The largest test program seen.
+     largest: Option<u64>,
++    /// How many target names the last group took that ran with room left.
++    last: usize,
+     /// What did not add up, in words.
+     problems: Vec<String>,
+ }
+@@ -1122,8 +1136,10 @@ impl Suite<'_> {
+         make: fn(Vec<String>) -> Pick,
+     ) -> Result<bool, String> {
+         let mut left = names.as_slice();
++        // another kind of target, of another size: from one again
++        self.last = 0;
+         while !left.is_empty() {
+-            let n = next_size(self.free(), self.a.floor, self.largest).min(left.len());
++            let n = next_size(self.free(), self.a.floor, self.largest, self.last).min(left.len());
+             let (now, rest) = left.split_at(n);
+             left = rest;
+             if !self.go(VecDeque::from([make(now.to_vec())]))? {
+@@ -1232,6 +1248,7 @@ impl Suite<'_> {
+         }
+         if full.is_none() {
+             self.settle_group(&mine, &read, cargo_ok, &text)?;
++            self.last = pick.names();
+             if let Some(w) = room::full_mark(&outside_green(&text)) {
+                 self.wrong(&format!(
+                     "group {n}: something printed {w:?} with room left"
+@@ -1589,12 +1606,26 @@ mod tests {
+         let g = room::GIB;
+         let f = room::FLOOR;
+         // DB11: nothing measured is the smallest group, not "enough"
+-        assert_eq!(next_size(Some(900 * g), f, None), 1, "not_measured");
+-        assert_eq!(next_size(None, f, Some(g)), 1, "free_not_measured");
++        assert_eq!(next_size(Some(900 * g), f, None, 40), 1, "not_measured");
++        assert_eq!(next_size(None, f, Some(g), 40), 1, "free_not_measured");
+         // 12 GB above the floor, half is 6, a program counts 1.5
+-        assert_eq!(next_size(Some(f + 12 * g), f, Some(g)), 4, "fits");
+-        assert_eq!(next_size(Some(f), f, Some(g)), 1, "no_room");
+-        assert_eq!(next_size(Some(9000 * g), f, Some(1)), GROUP_MAX, "most");
++        assert_eq!(next_size(Some(f + 12 * g), f, Some(g), 40), 4, "fits");
++        assert_eq!(next_size(Some(f), f, Some(g), 40), 1, "no_room");
++        assert_eq!(next_size(Some(9000 * g), f, Some(1), 40), GROUP_MAX, "most");
++        // one small program was measured: all the room there is does not make the next group forty
++        let after = |last| next_size(Some(9000 * g), f, Some(1), last);
++        assert_eq!(
++            [after(0), after(1), after(2), after(16)],
++            [1, 2, 4, 32],
++            "twice_the_last"
++        );
++        // a large one measured: the room decides, whatever the last was
++        assert_eq!(next_size(Some(f + 12 * g), f, Some(g), 3), 4, "room_first");
++        assert_eq!(
++            Pick::Tests(vec!["a".into(), "b".into()]).names(),
++            2,
++            "names"
++        );
+         let (a, b) = Pick::Tests(vec!["a".into(), "b".into(), "c".into()])
+             .halves()
+             .expect("halves");
+@@ -2077,6 +2108,30 @@ note: `-p x --lib` is not one\n";
+         assert!(deps.read_dir().expect("deps").count() > 0, "build kept");
+     }
+ 
++    #[test]
++    fn groups_of_a_kind_begin_with_one_and_double_at_most() {
++        let more = ["x", "y", "z"].map(|n| format!("a/tests/{n}.rs"));
++        let more: Vec<_> = more
++            .iter()
++            .map(|p| (p.as_str(), "#[test] fn t() {}\n"))
++            .collect();
++        let (_d, a) = workspace(&more);
++        let (_, rows, _) = ran(&a);
++        assert_eq!(rows.len(), every().len() + 3, "every_test_once");
++        let said = std::fs::read_to_string(a.out.join("groups.jsonl")).expect("groups");
++        let sizes = |flag: &str| -> Vec<usize> {
++            said.lines()
++                .map(|l| serde_json::from_str::<Value>(l).expect("row"))
++                .filter_map(|v| v["pick"].as_array().cloned())
++                .map(|p| p.iter().filter(|w| *w == flag).count())
++                .filter(|n| *n > 0)
++                .collect()
++        };
++        // five names: one, two, and the two that are left
++        assert_eq!(sizes("--test"), [1, 2, 2], "one_then_double");
++        assert_eq!(sizes("--bin"), [1], "bins");
++    }
++
+     #[test]
+     fn at_once_it_is_the_same_tests() {
+         let (_d, mut a) = workspace(&[]);
+-- 
+2.43.0
+
