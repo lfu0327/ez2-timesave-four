@@ -221,7 +221,7 @@ PLAN … sha16=9d41273c08188113 knives=13902
 改法（沒編過）：測試那行不要整串寫出來，例如 `.contains(&format!("\n{}countdowns_off(&st);", " ".repeat(20)))`。刀不用改。
 
 
-## 9. 開跑前檢查：時區（12-22 17:10 查，`e29037dd`）
+## 9. 開跑前檢查：時區（12-22 17:06 查，`e29037dd`）
 
 三把刀在 UTC 的機器上擋不住，**只能在系統時區是台北的機器上跑**：
 
@@ -243,6 +243,8 @@ node -p 'Intl.DateTimeFormat().resolvedOptions().timeZone'   # 要印 Asia/Taipe
 - GitHub 的機器是 UTC，所以這三把在 GitHub 不會有證據。
 
 **還有沒有別的刀看時區**：把刀檔裡改到時間函式、時區字的全部找出來看，另外找到這些，都**不看**機器時區：`knives-itemcard-fc7f9.sh:49`、`knives-fulltime-fc7f9.sh:16` 和 `:26`（測試自己把時區設成 UTC、洛杉磯、台北各算一次；#1027 在 UTC 機器上三把都咬到）；`knives-cloud-host-cardentry-001c4.sh` 的 CE9、CE10 和 `aib-dmq` 的 DH4（時區是參數或字串，只看刀的字）。這是用字找的，間接用到本地時間的可能沒找到。#1027 沒咬到的名單裡沒有別的時間類的刀，但那輪很多刀檔沒跑完。
+
+## 10. 這份是怎麼查的
 
 - 真的跑過：純文字的列刀、對錨、引擎的 `plan`、位址檢查。
 - 只讀過：27 的差異、引擎的 `run` 和 `merge`、GitHub 刀格的紀錄。
