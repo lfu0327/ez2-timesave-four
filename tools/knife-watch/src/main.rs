@@ -773,11 +773,22 @@ fn same(a: &str, b: &str) -> R<i32> {
 
 /// 以總單子逐把對。每一把要剛好有一次算數的 BIT;todo 名單裡的那一次不算。
 fn total(ids: &str, dirs: &[String]) -> R<i32> {
-    // 一行一把;有好幾欄時編號在最後一欄(領批表就是這樣)
+    // 一行一把,編號在哪一欄都可以(領批表在最後,引擎不排的名單在最前);沒有編號的行跳過
+    let id = |w: &&str| {
+        let (b, n) = w.split_once('-').unwrap_or((w, "2"));
+        b.len() == 17
+            && b.starts_with('k')
+            && b[1..].bytes().all(|c| c.is_ascii_hexdigit())
+            && n.parse::<u32>().is_ok()
+    };
     let want: BTreeSet<String> = read(Path::new(ids))?
         .lines()
-        .filter_map(|l| l.split_whitespace().last().map(str::to_owned))
+        .filter_map(|l| l.split_whitespace().find(id).map(str::to_owned))
         .collect();
+    if want.is_empty() {
+        return Err(format!("{ids} 裡沒有編號"));
+    }
+    let mut scripts = true;
     let mut same: Option<(String, &String)> = None;
     let (mut sheet, mut gave) = (None, Vec::new());
     let mut parked: BTreeSet<String> = BTreeSet::new();
@@ -805,6 +816,15 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
                         "{} 斷在一半還沒收好:先在那台 go-on",
                         p.path().display()
                     ));
+                }
+            }
+            if read(&d.join("same.txt"))?.lines().nth(3) == Some("rest") {
+                // 引擎不排的那個夾:自己跑的刀檔也要都過
+                for (n, ok) in rest::scripts(d)? {
+                    if !ok {
+                        println!("自己跑的刀檔還沒過 {n}");
+                        scripts = false;
+                    }
                 }
             }
             let f = d.join("F-01-逐把看.tsv");
@@ -872,5 +892,7 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
         miss.len(),
         extra.len()
     );
-    Ok(i32::from(wrong || !miss.is_empty() || !extra.is_empty()))
+    Ok(i32::from(
+        wrong || !scripts || !miss.is_empty() || !extra.is_empty(),
+    ))
 }

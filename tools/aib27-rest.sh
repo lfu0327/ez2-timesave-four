@@ -2,7 +2,8 @@
 # 引擎不排的刀(68167a1f):工作流程裡的 690 把、指令黏字的 72 把、自己跑的刀檔 27 把,共 789 把。只在一台測試 Mac 跑。
 #   那台的大跑(aib27-knives.sh)跑完以後才開始;引擎用大跑那一份,不重編。
 #   開始 bash aib27-rest.sh start 本倉提交      看 look      停 stop      停了、查完接著跑 go-on
-#   第一次編超過 15 分鐘  jobs 8       收結果 pack       清 clean(只清編譯和下載的)
+#   「兩次都沒結果」的,原因修好後 again,再 go-on      第一次編超過 15 分鐘  jobs 8
+#   收結果 pack       清 clean(只清編譯和下載的)
 # 只在自己新建的夾裡做事。不用 sudo、不改設定、不停別人的程式。有人在用就等,不搶。
 # 維護者這次的例外(Andy 12-23 00:17「可以,換版後再跑」),安全席不同意先換版。
 set -u
@@ -112,7 +113,9 @@ start() {
   [ -f "$0" ] || no "請先存成檔再跑"
   [ "${#C}" = 40 ] && case "$C" in *[!0-9a-f]*) false;; esac || no "要給本倉的完整提交"
   [ ! -e "$W" ] || no "已經有 ${W}。看進度用 look,接著跑用 go-on"
+  if [ -f "$BIG/pid" ] && ps -ww -o args= -p "$(cat "$BIG/pid")" 2>/dev/null | grep -qF "$BIG/knives.sh"; then no "這台的大跑還在(可能在等時段),等它跑完"; fi
   big || no "這台沒有大跑那一份引擎(${BIG}/bin)。先跑大跑,這些刀要用同一份"
+  tail -n 1 "$BIG/log.txt" 2>/dev/null | grep -qE '這台全部算數|這台跑完' || no "這台的大跑還沒跑完(看 bash ${BIG}/knives.sh look)"
   B=$(busy); [ -z "$B" ] || { echo "$B"; no "有人在用,等它跑完再來,不要關它"; }
   G=$(gb); [ "$G" -ge "$NEED_GB" ] || no "只剩 ${G} GB,要 ${NEED_GB} GB"
   [ -x "$TC/cargo" ] || no "少 Rust 1.99.1"
@@ -173,9 +176,11 @@ case "${1:-}" in
   go-on) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }; R="$W/run"
     [ ! -f "$R/STOPPED" ] || { echo "上次停的原因:$(cat "$R/STOPPED")"; mv "$R/STOPPED" "$R/STOPPED.$(date +%m%d%H%M%S)"; }
     rm -f -- "${R:?}/stop"; spin;;
+  again) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }; t=$(date +%m%d%H%M%S)   # 沒結果的重數、沒過的刀檔重跑;沒咬到過的不會被放掉
+    for x in tries.tsv scripts.tsv; do [ ! -f "$W/run/$x" ] || mv "$W/run/$x" "$W/run/$x.$t"; done; echo "記好了,接著用 go-on";;
   jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
   pack) mine || exit 1; P="$REAL/aib27r-$(date +%m%d%H%M).tgz"; tar czf "$P" -C "$W" run log.txt bin/SHA256SUMS && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
     drop "$W/target" "$W/cargo" "$W/src" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run";;
-  *) sed -n 2,7p "$0"; exit 2;;
+  *) sed -n 2,8p "$0"; exit 2;;
 esac

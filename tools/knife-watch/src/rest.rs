@@ -15,10 +15,15 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+/// (編號, knife-spec 的那一筆, 測試和指令)
+type One = (String, V, Knife);
+
 /// 一趟幾把。每趟都從頭編一次,太少浪費;太多,中途停了丟得多。
 const CHUNK: usize = 40;
-/// 一把沒結果幾次就留給人看。
+/// 一把沒結果幾次就先擱著。不算沒咬到:原因修好,`tries.tsv` 移開就重數。
 const TRIES: usize = 2;
+/// 連續幾個不同指令的基準紅,就當作是這台的環境壞了,停。
+const REDS: usize = 3;
 /// 自己跑的刀檔:(檔, 幾把, 每把咬到會印的字, 全對時最後會印的字)
 const SCRIPTS: [(&str, usize, &str, &str); 2] = [
     (
@@ -49,7 +54,7 @@ fn split_words(cmd: &[String]) -> Vec<String> {
 }
 
 /// 名單上的刀,指令相同的排在一起。
-fn pick(all: &V, ids: &BTreeSet<String>) -> R<Vec<(String, V, Knife)>> {
+fn pick(all: &V, ids: &BTreeSet<String>) -> R<Vec<One>> {
     let V::Arr(ks) = all.get("knives") else {
         return Err("knife-spec 印的看不懂".into());
     };
@@ -79,8 +84,8 @@ fn pick(all: &V, ids: &BTreeSet<String>) -> R<Vec<(String, V, Knife)>> {
     Ok(out)
 }
 
-fn spec(ks: &[&(String, V, Knife)]) -> String {
-    let one = |(id, v, k): &(String, V, Knife)| {
+fn spec(ks: &[&One]) -> String {
+    let one = |(id, v, k): &One| {
         let f = |n: &str| quote(v.get(n).str().unwrap_or(""));
         let cmd: Vec<String> = k.cmd.iter().map(|w| quote(w)).collect();
         format!(
@@ -116,11 +121,19 @@ fn counted(text: &str, plan: &BTreeMap<String, Knife>) -> BTreeSet<String> {
         if last != Some(&k.cmd) {
             (last, secs) = (Some(&k.cmd), 0.0);
         }
-        // 沒寫秒數就當作太久,不算
         let s = l
             .split_once(" secs=")
             .and_then(|x| x.1.split_whitespace().next()?.parse::<f64>().ok());
-        secs += s.unwrap_or(rules::FRESH + 1.0);
+        if st == "NOT-RUN" && l.contains("UNDECIDED (Timeout)") {
+            secs = 0.0; // 逾時以後引擎換新的夾,而且重查一次基準
+            continue;
+        }
+        // 沒跑就沒有秒數,不花時間;有結果卻沒寫秒數的,當作太久,不算
+        secs += s.unwrap_or(if st == "NOT-RUN" {
+            0.0
+        } else {
+            rules::FRESH + 1.0
+        });
         let twice = !seen.insert(id.to_owned());
         if twice || l.contains("reused=1") {
             out.remove(id);
@@ -135,9 +148,68 @@ fn counted(text: &str, plan: &BTreeMap<String, Knife>) -> BTreeSet<String> {
     out
 }
 
+/// 這一趟裡基準紅、而且紅以前自己沒有綠過的指令。
+fn red_first(text: &str, plan: &BTreeMap<String, Knife>) -> BTreeSet<Vec<String>> {
+    let (mut seen, mut out) = (BTreeSet::new(), BTreeSet::new());
+    for l in text.lines() {
+        let mut w = l.split_whitespace();
+        let (Some(st), Some(k)) = (w.next(), w.next().and_then(|id| plan.get(id))) else {
+            continue;
+        };
+        if st == "NOT-RUN" && l.contains("reason=baseline") {
+            if !seen.contains(&k.cmd) {
+                out.insert(k.cmd.clone());
+            }
+        } else if ["BIT", "SURVIVED", "NOT-FALLEN"].contains(&st) {
+            seen.insert(k.cmd.clone());
+        }
+    }
+    out
+}
+
+/// 下一趟跑哪幾把:試最少次的先;同一個指令的不拆到兩趟。
+fn chunk<'a>(left: &[&'a One], n: &dyn Fn(&str) -> usize) -> Vec<&'a One> {
+    let mut by: BTreeMap<(usize, &Vec<String>), Vec<&'a One>> = BTreeMap::new();
+    let most = |c: &Vec<String>| {
+        left.iter()
+            .filter(|k| k.2.cmd == *c)
+            .map(|k| n(&k.0))
+            .max()
+            .unwrap_or(0)
+    };
+    for k in left {
+        by.entry((most(&k.2.cmd), &k.2.cmd)).or_default().push(k);
+    }
+    let mut out: Vec<&'a One> = Vec::new();
+    for (_, mut ks) in by {
+        if !out.is_empty() && out.len() + ks.len() > CHUNK {
+            break;
+        }
+        ks.sort_by_key(|k| n(&k.0)); // 上次沒跑成的排在同指令的最後,才不會拖到別把
+        out.extend(ks);
+    }
+    out
+}
+
 impl Go {
+    /// 基準紅了:前面那些趟裡同一個指令咬到的也不算,會重跑。
+    fn void_before(&self, text: &str, plan: &BTreeMap<String, Knife>, all: &[One]) -> R<()> {
+        let red = red_first(text, plan);
+        let ids: BTreeSet<&String> = all
+            .iter()
+            .filter(|k| red.contains(&k.2.cmd))
+            .map(|k| &k.0)
+            .collect();
+        let t: String = table(&self.p("valid.tsv"))?
+            .iter()
+            .filter(|r| r.len() == 4 && ids.contains(&r[0]))
+            .map(|r| format!("{}\t{}\n", r[0], r[3]))
+            .collect();
+        append(&self.p("voided.tsv"), &t)
+    }
+
     /// 一趟:跑、收尾、記帳。回 Some = 停的原因。
-    fn one_rest(&self, ks: &[&(String, V, Knife)]) -> R<Option<String>> {
+    fn one_rest(&self, ks: &[&One], all: &[One]) -> R<Option<String>> {
         let d = self.dir("rest")?;
         if let Some(w) = self.ready(&d)? {
             append(&d.join("closed"), "沒開跑\n")?;
@@ -148,14 +220,45 @@ impl Go {
         fs::write(&f, spec(ks)).map_err(|e| e.to_string())?;
         let plan: BTreeMap<String, Knife> = ks.iter().map(|k| (k.0.clone(), k.2.clone())).collect();
         self.say(&format!("開始 {}:{} 把", tail(&d), ks.len()));
-        let mut live = Live::default();
-        let mut look = |l: &str| match live.line(l, &plan) {
-            Some(Stop::Survived(k)) => Some(format!("{k} 沒咬到")),
-            Some(Stop::ThreeNotRun(t)) => Some(format!("連續太多把沒跑成:{}", t.join("、"))),
-            Some(Stop::BaselineRed(_)) | None => None,
+        let (mut live, mut reds) = (Live::default(), BTreeSet::new());
+        let mut broken = false; // 是這台的環境,不是刀
+        let mut look = |l: &str| {
+            let k = l.split_whitespace().nth(1).and_then(|id| plan.get(id));
+            if let (true, Some(k)) = (
+                l.starts_with("NOT-RUN ") && l.contains("reason=baseline"),
+                k,
+            ) {
+                reds.insert(k.cmd.clone());
+                if reds.len() >= REDS {
+                    broken = true;
+                    return Some(format!("連續 {REDS} 個指令的基準都紅,先看這台的環境"));
+                }
+            } else if k.is_some()
+                && ["BIT ", "SURVIVED ", "NOT-FALLEN "]
+                    .iter()
+                    .any(|w| l.starts_with(w))
+            {
+                reds.clear();
+            }
+            match live.line(l, &plan)? {
+                Stop::Survived(k) => Some(format!("{k} 沒咬到")),
+                Stop::ThreeNotRun(t) => {
+                    broken = true;
+                    Some(format!("連續太多把沒跑成:{}", t.join("、")))
+                }
+                Stop::BaselineRed(_) => None,
+            }
         };
+        let awake = std::time::Instant::now();
         let (mut why, out) = self.knives(&d, &[f], true, &mut look)?;
-        let ok = counted(&out[0].0, &plan);
+        // 睡著時程式的計時不走:睡過就看不出離綠的基準多久,這一趟咬到的都不算
+        let slept = (now() - t0).saturating_sub(awake.elapsed().as_secs()) > 30;
+        let text = &out[0].0;
+        let mut ok = counted(text, &plan);
+        if slept {
+            ok.clear();
+            self.say("這台中途睡著過,這一趟咬到的不算,會重跑");
+        }
         let bad = not_bitten(&d);
         let pn = tail(&d);
         let rc = self.hook("after", &d)?;
@@ -171,23 +274,32 @@ impl Go {
             .map(|(k, w)| format!("{k}\trest\t{w}\t{pn}\n"))
             .collect();
         append(&self.p("parked.tsv"), &p)?;
+        self.void_before(text, &plan, all)?;
         if rc == 0 {
             let v: String = ok.iter().map(|k| format!("{k}\trest\t\t{pn}\n")).collect();
             append(&self.p("valid.tsv"), &v)?;
-            if why.is_none() {
-                let t: String = ks
-                    .iter()
-                    .filter(|k| !ok.contains(&k.0))
-                    .map(|k| format!("{}\t{pn}\n", k.0))
-                    .collect();
-                append(&self.p("tries.tsv"), &t)?;
-            }
+            // 跑完的:沒結果的都記一次。因為環境停的:只記印過沒跑成的,下次排到後面,不會卡在同一處
+            let said: BTreeSet<&str> = text
+                .lines()
+                .filter(|l| l.starts_with("NOT-RUN "))
+                .filter_map(|l| l.split_whitespace().nth(1))
+                .collect();
+            let t: String = ks
+                .iter()
+                .filter(|k| !ok.contains(&k.0) && !slept)
+                .filter(|k| why.is_none() || broken && said.contains(k.0.as_str()))
+                .map(|k| format!("{}\t{pn}\n", k.0))
+                .collect();
+            append(&self.p("tries.tsv"), &t)?;
         } else {
             append(&self.p("not-counted.tsv"), &format!("{pn}\n"))?;
             why = Some(format!("{pn}:跑後的檢查沒過,這一趟不收"));
         }
         append(&d.join("closed"), &format!("{}\t引擎不排的\n", now() - t0))?;
         self.say(&format!("結束 {pn}:{line};{} 分", (now() - t0) / 60));
+        if why.is_none() && slept {
+            why = Some("這台中途睡著過:把會睡的原因關掉(螢幕蓋著、排程睡眠),再 go-on".into());
+        }
         if why.is_none() && !bad.is_empty() {
             why = Some(format!("{pn} 有沒咬到或紅在別處的,看 parked.tsv"));
         }
@@ -219,9 +331,12 @@ impl Go {
         );
         git(&["clone", "-q", "--shared", "--no-checkout", &r, &t])?;
         git(&["-C", &t, "checkout", "-q", "--detach", &self.j.commit])?;
+        let tmp = tree.join("tmp-knives"); // 停的時候刀檔來不及清,跟著整個夾刪
+        fs::create_dir(&tmp).map_err(|e| e.to_string())?;
         let log = fs::File::create(d.join("run.out")).map_err(|e| e.to_string())?;
         let mut kid = crate::engine(&self.j, Path::new("bash"))
             .arg(path)
+            .env("TMPDIR", &tmp)
             .current_dir(&tree)
             .stdin(Stdio::null())
             .stdout(log.try_clone().map_err(|e| e.to_string())?)
@@ -271,7 +386,7 @@ impl Go {
         Ok(stop)
     }
 
-    fn all_rest(&self, ks: &[(String, V, Knife)]) -> R<i32> {
+    fn all_rest(&self, ks: &[One]) -> R<i32> {
         // 上次斷掉的:沒咬到的先記下來、停下來給人看,其他重跑
         let mut bad = false;
         for d in subs(&self.p("passes"))
@@ -283,6 +398,9 @@ impl Go {
                 .map(|(k, w)| format!("{k}\trest\t{w}\t{}\n", tail(d)))
                 .collect();
             append(&self.p("parked.tsv"), &p)?;
+            let plan = ks.iter().map(|k| (k.0.clone(), k.2.clone())).collect();
+            let text = fs::read(d.join("run.out")).unwrap_or_default();
+            self.void_before(&String::from_utf8_lossy(&text), &plan, ks)?;
             bad |= !p.is_empty();
         }
         for d in subs(&self.p("passes")) {
@@ -318,27 +436,12 @@ impl Go {
                 .iter()
                 .filter(|k| !ok.contains(&k.0) && !parked.contains(&k.0))
                 .collect();
-            let n = |k: &&&(String, V, Knife)| tries.get(&k.0).copied().unwrap_or(0);
-            // 兩次都沒結果的,留給人看,不一直重跑
-            let give_up: Vec<_> = left.iter().filter(|k| n(k) >= TRIES).collect();
-            if !give_up.is_empty() {
-                let t: String = give_up
-                    .iter()
-                    .map(|k| format!("{}\trest\t{TRIES} 次都沒結果\t-\n", k.0))
-                    .collect();
-                append(&self.p("parked.tsv"), &t)?;
-                continue;
-            }
-            // 沒試過的先跑
-            let least = left.iter().map(|k| n(&k)).min();
-            let next: Vec<_> = left
-                .iter()
-                .filter(|k| Some(n(k)) == least)
-                .take(CHUNK)
-                .copied()
-                .collect();
+            let n = |k: &str| tries.get(k).copied().unwrap_or(0);
+            // 兩次都沒結果的先擱著,不一直重跑
+            let left: Vec<_> = left.into_iter().filter(|k| n(&k.0) < TRIES).collect();
+            let next = chunk(&left, &n);
             let why = if !next.is_empty() {
-                self.one_rest(&next)?
+                self.one_rest(&next, ks)?
             } else if let Some(s) = SCRIPTS
                 .iter()
                 .find(|s| !first(&self.p("scripts.tsv")).is_ok_and(|d| d.contains(s.0)))
@@ -351,18 +454,33 @@ impl Go {
                 return self.halt(&w);
             }
         }
-        let miss = ks.len() - valid(&self.j.out)?.len();
-        let bad = table(&self.p("scripts.tsv"))?
+        let (ok, parked) = (valid(&self.j.out)?, first(&self.p("parked.tsv"))?);
+        let miss = ks.len() - ok.len();
+        let none: Vec<&str> = ks
             .iter()
-            .filter(|r| r.get(1).is_none_or(|x| x != "過"))
-            .count();
+            .map(|k| k.0.as_str())
+            .filter(|k| !ok.contains(*k) && !parked.contains(*k))
+            .collect();
+        fs::write(self.p("no-result.tsv"), none.join("\n") + "\n").map_err(|e| e.to_string())?;
+        let bad = scripts(&self.j.out)?.iter().filter(|x| !x.1).count();
         self.say(&format!(
-            "引擎不排的跑完:{} 把,還不能算 {miss};自己跑的刀檔 {} 支,沒過 {bad}",
+            "引擎不排的跑完:{} 把,還不能算 {miss}(其中 {TRIES} 次都沒結果的 {},看 no-result.tsv);自己跑的刀檔 {} 支,沒過 {bad}",
             ks.len(),
+            none.len(),
             SCRIPTS.len()
         ));
         Ok(i32::from(miss > 0 || bad > 0))
     }
+}
+
+/// 每支自己跑的刀檔過了沒。
+pub fn scripts(out: &Path) -> R<Vec<(&'static str, bool)>> {
+    let t = table(&out.join("scripts.tsv"))?;
+    let ok = |n: &str| {
+        t.iter()
+            .any(|r| r[0] == n && r.get(1).is_some_and(|x| x == "過"))
+    };
+    Ok(SCRIPTS.iter().map(|s| (s.0, ok(s.0))).collect())
 }
 
 pub fn rest(a: &[String]) -> R<i32> {
@@ -438,6 +556,7 @@ pub fn rest(a: &[String]) -> R<i32> {
     }
     let all = parse(&String::from_utf8(got.stdout).map_err(|_| "knife-spec 不是 UTF-8")?)?;
     let ks = pick(&all, &ids)?;
+    let _ = append(&out.join("scripts.tsv"), "");
     let g = Go {
         knife,
         controls: abs(need("--controls")?)?,
@@ -489,6 +608,11 @@ mod tests {
         assert_eq!(c("BIT a secs=0.0 reused=1 failed=[\"t\"]\n"), "");
         assert_eq!(c(&(b("a", "1.0") + &b("a", "1.0"))), "");
         assert_eq!(c("BIT a state=NEW failed=[\"t\"]\n"), "");
+        // 逾時以後引擎重查基準:重新算;沒跑成又沒寫秒數的不佔時間
+        let late = "NOT-RUN a secs=900.0 UNDECIDED (Timeout)\n";
+        assert_eq!(c(&(late.to_owned() + &b("b", "9.0"))), "b");
+        let gone = "NOT-RUN a ANCHOR-MISSING (old occurs 0 times, must be 1)\n";
+        assert_eq!(c(&(gone.to_owned() + &b("b", "9.0"))), "b");
         // 那個指令的基準紅過,全部不算
         let red = "NOT-RUN d reason=baseline(Red) rc=Some(1)\n";
         assert_eq!(c(&(b("a", "1.0") + &b("c", "1.0") + red)), "a");
@@ -496,6 +620,41 @@ mod tests {
             c("SURVIVED a secs=1.0 failed=[]\nNOT-FALLEN b secs=1.0\n"),
             ""
         );
+    }
+
+    #[test]
+    fn a_command_is_never_cut_in_two_and_the_least_tried_go_first() {
+        let ks: Vec<(String, V, Knife)> = (0..90)
+            .map(|i| {
+                let k = Knife {
+                    test: "t".into(),
+                    cmd: vec![format!("c{:02}", i / 15)],
+                };
+                (format!("k{i:02}"), V::Null, k)
+            })
+            .collect();
+        let left: Vec<_> = ks.iter().collect();
+        let ids = |v: Vec<&(String, V, Knife)>| v.iter().map(|k| k.0.clone()).collect::<Vec<_>>();
+        let a = ids(chunk(&left, &|_| 0));
+        assert_eq!((a.len(), a[29].as_str()), (30, "k29"));
+        // 有一把試過的,整個指令往後排,那一把排在同指令最後
+        let b = ids(chunk(&left[..30], &|k| usize::from(k == "k03")));
+        assert_eq!((b[0].as_str(), b[29].as_str()), ("k15", "k03"));
+        // 一個指令比一趟還多,也要整個放進去
+        let one: Vec<(String, V, Knife)> = ks
+            .iter()
+            .map(|k| (k.0.clone(), V::Null, ks[0].2.clone()))
+            .collect();
+        assert_eq!(chunk(&one.iter().collect::<Vec<_>>(), &|_| 0).len(), 90);
+    }
+
+    #[test]
+    fn a_red_baseline_with_no_green_before_it_reaches_back() {
+        let red = "NOT-RUN a reason=baseline(Red) rc=Some(1)\n";
+        let r = |t: &str| red_first(t, &plan()).len();
+        assert_eq!(r(red), 1);
+        assert_eq!(r(&("BIT b secs=1.0 failed=[]\n".to_owned() + red)), 0);
+        assert_eq!(r("NOT-RUN a secs=1.0 UNDECIDED (Timeout)\n"), 0);
     }
 
     #[test]
