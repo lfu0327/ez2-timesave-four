@@ -32,7 +32,7 @@ wipe() {  # 收據包的 sha256:收回、核對過,才把這台上的全部刪�
   if [ -f "$W/phase" ]; then for x in "$REAL"/aib__V__[rm]*/; do [ ! -d "$x" ] || { echo "先清 ${x},它要用這裡的引擎"; exit 1; }; done; fi
   P=""; for x in "$W"-*.tgz; do [ -f "$x" ] && [ ! -L "$x" ] && [ "$(sha "$x")" = "$1" ] && P=$x; done
   [ -n "$P" ] || { echo "這台沒有這個 sha256 的收據包"; exit 1; }
-  x=$(cd "$W" && find run try* log.txt run.out -newer "$P" 2>/dev/null | head -1); [ -z "$x" ] || { echo "打包以後又寫過(${x}),重新 pack、收回,再清"; exit 1; }
+  x=$(cd "$W" && find run try* log.txt run.out ! -type d -newer "$P" 2>/dev/null | head -1); [ -z "$x" ] || { echo "打包以後又寫過(${x}),重新 pack、收回,再清"; exit 1; }
   chmod -R u+rwX "$W" 2>/dev/null   # 測試會留下唯讀的夾
   for x in "$W"/*; do [ "$x" = "$W/knives.sh" ] || rm -rf -- "${x:?}"; done   # 認得這個夾的兩個檔最後刪,沒刪完可以再清一次
   rm -f -- "${W:?}/.DS_Store"; x=$(ls -A "$W" | grep -vxE '\.mine|knives\.sh'); [ -z "$x" ] || { echo "沒清完,還有:"; echo "$x"; exit 1; }
