@@ -14,6 +14,7 @@
 mod cut;
 mod go;
 mod json;
+mod more;
 mod rest;
 mod rules;
 
@@ -44,10 +45,11 @@ fn main() {
         Some("first") => cut::first(&a[1..]),
         Some("go") => go::go(&a[1..]),
         Some("status") => go::status(&a[1..]),
+        Some("more") => more::more(&a[1..]),
         Some("rest-look") if a.len() == 2 => rest::look(Path::new(&a[1])),
         Some("rest") => rest::rest(&a[1..]),
         _ => Err(
-            "用法看檔頭:run / same / total / cut / other / first / go / status / rest / rest-look"
+            "用法看檔頭:run / same / total / cut / other / first / go / status / rest / rest-look / more"
                 .into(),
         ),
     };
@@ -834,10 +836,13 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
             }
             if read(&d.join("same.txt"))?.lines().nth(3) == Some("rest") {
                 // 引擎不排的那個夾:自己跑的刀檔也要都過
-                bare.remove("刀檔自己跑");
+                let own = read(&d.join("order.tsv"))?;
+                if rest::own_rows(&own)? && bare.get(rest::OWN) == Some(&rest::rows()) {
+                    bare.remove(rest::OWN);
+                }
                 parked.extend(rest::seen_bad(d).0);
                 // 那個夾要跑的,總單子上一把都不能少
-                for k in rest::mine(&read(&d.join("order.tsv"))?) {
+                for k in rest::mine(&own) {
                     if !want.contains(&k) {
                         println!("總單子少了 {k}");
                         short = true;

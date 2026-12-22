@@ -19,7 +19,7 @@
 **沒做完的，照這個順序接**
 1. 四席 AI 看過（7、9、12、7 件），都改了、用假引擎逐件試過。安全席條件的逐條對照：`design/COND-map-after-swap-68167a1f-1223-r1.md`（有四件不符合、要人決定）。最重要的一件：批尾再跑的那把沒咬到時，以前接著跑會被算成咬到；現在每一趟每個夾都撈一次。每台先試 20 把，全對才准全跑；F-01 看過才開另外兩台。沒改的小件：對照刀走 `aib-knife`，真的刀走 `aib-xtask`，帳本那條路沒有對照（F-01 有人逐把看，先靠它）。
 2. 28 的候選提交定了，用 `tools/new-round.sh` 重出整份刀單（約 11 秒，做法在 `tools/knife-watch/README.md` 最後一節）。
-3. 引擎不跑的 913 把：789 把有一鍵跑法了（`tools/aib27-rest.sh`，兩席審過、12 件都改了，用假引擎試過），接在大跑後面跑；Windows 80、Linux 26、要人在場 18 還沒排人。大跑的程式凍結在 `a0e29eab`，不要再改；之後的提交只加新的檔。
+3. 引擎不跑的 913 把：789 把有一鍵跑法了（`tools/aib27-rest.sh`，五席審過、17 件必改都改了，用假引擎試過；要審到零必改才凍結），接在大跑後面跑；Windows 80、Linux 26、要人在場 18 還沒排人。大跑的程式凍結在 `a0e29eab`，不要再改；之後的提交只加新的檔。
 3. 把新切的批放進專案資料夾，換掉舊的 34 批。SB3 在新單子的哪一批要標出來。
 4. 帳號登入接力的早上演練那支、aib-開發bot 的早上兩行，有新版就審；雜湊要自己從固定提交抓下來算。
 
@@ -28,7 +28,7 @@
 **下一個 AI 的第一個指令：**
 ```bash
 cd /home/user && git clone -b claude/project-thread-eqqimm https://github.com/lfu0327/ez2-timesave-four
-cd ez2-timesave-four/tools/knife-watch && cargo test --locked      # 要 27 項全過
+cd ez2-timesave-four/tools/knife-watch && cargo test --locked      # 要 29 項全過
 ```
 
 **踩過的坑（這一輪新的）**

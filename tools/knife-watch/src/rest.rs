@@ -27,7 +27,10 @@ const REDS: usize = 3;
 /// 自己跑的刀檔。它自己不查「沒改的時候是不是綠的」,所以先跑 `pre`,綠了才准跑。
 struct Own {
     path: &'static str,
+    /// 跑起來印幾把咬到
     n: usize,
+    /// 名單上幾行(errorcode 另外 2 把有編號,在大跑裡)
+    rows: usize,
     /// 每把咬到會印的字
     bit: &'static str,
     /// 全對時最後會印的那一行
@@ -40,6 +43,7 @@ const SCRIPTS: [Own; 2] = [
     Own {
         path: "scripts/release/mainline-green-knives.sh",
         n: 25,
+        rows: 25,
         bit: ": BITES (",
         last: "mainline-green knives: all bit",
         pre: &["bash", "scripts/release/mainline-green-test.sh"],
@@ -48,6 +52,7 @@ const SCRIPTS: [Own; 2] = [
     Own {
         path: "scripts/knives-errorcode.sh",
         n: 4,
+        rows: 2,
         bit: "BITES",
         last: "knives-errorcode: 4/4 bite, E0 negative arm misses",
         pre: &[
@@ -122,6 +127,25 @@ fn tally(out: &Path, ids: &BTreeSet<String>) -> R<Tally> {
             .cloned()
             .collect(),
     })
+}
+
+/// 名單上沒編號、自己跑的那幾行。沒有 = 這次不跑刀檔;有就要剛好是 SCRIPTS 那幾支,多一支少一支都不行。
+pub const OWN: &str = "刀檔自己跑";
+pub fn rows() -> usize {
+    SCRIPTS.iter().map(|s| s.rows).sum()
+}
+pub fn own_rows(text: &str) -> R<bool> {
+    let n = text
+        .lines()
+        .filter(|l| l.strip_prefix("-\t") == Some(OWN))
+        .count();
+    if n != 0 && n != rows() {
+        return Err(format!(
+            "名單上自己跑的刀檔有 {n} 把,這支只會跑 {} 把:有新增或拿掉的,先改 SCRIPTS",
+            rows()
+        ));
+    }
+    Ok(n > 0)
 }
 
 /// 名單上這支要跑的。
@@ -463,17 +487,27 @@ impl Go {
         fs::create_dir(&tmp).map_err(|e| e.to_string())?;
         let (st, mut stop, pre) = self.in_tree(&d, own.pre, "pre.out")?;
         let green = st.success() && pre.lines().any(|l| l.contains(own.green));
+        // 刀檔自己不重查綠的基準:整支要在綠了之後 10 分鐘內跑完;睡過就看不出多久
+        let (t1, awake) = (now(), std::time::Instant::now());
         let (mut out, mut code, mut ran) = (String::new(), None, false);
         if green && stop.is_none() {
             let (st, s, o) = self.in_tree(&d, &["bash", path], "run.out")?;
             (code, ran, stop, out) = (st.code(), st.success(), s, o);
         }
+        let took = (now() - t1).max(awake.elapsed().as_secs());
+        let slept = (now() - t1).saturating_sub(awake.elapsed().as_secs()) > 30;
+        let stale = slept || took as f64 > rules::FRESH;
         let bits = out.lines().filter(|l| l.contains(own.bit)).count();
         let miss = script_missed(path, &out);
         if miss {
             append(&self.p(MISSED), &format!("{path}\t{}\n", tail(&d)))?;
         }
-        let good = green && ran && !miss && bits == n && out.lines().any(|l| l.trim() == own.last);
+        let good = green
+            && ran
+            && !miss
+            && !stale
+            && bits == n
+            && out.lines().any(|l| l.trim() == own.last);
         crate::writable(&tree);
         fs::remove_dir_all(&tree).map_err(|e| format!("{}:{e}", tree.display()))?;
         let rc = self.hook("after", &d)?;
@@ -507,6 +541,12 @@ impl Go {
         if stop.is_none() && !green {
             return Ok(Some(format!(
                 "{path} 沒改的時候就不是綠的,先看這台的環境 {}",
+                tail(&d)
+            )));
+        }
+        if stop.is_none() && stale {
+            return Ok(Some(format!(
+                "{path} 離綠的基準 {took} 秒,太久或中途睡著過,不算 {};看過原因再 again、go-on",
                 tail(&d)
             )));
         }
@@ -556,7 +596,8 @@ impl Go {
 
     fn all_rest(&self, ks: &[One]) -> R<i32> {
         let _ = fs::remove_file(self.p("no-result.tsv")); // 上一輪的,跑完會重寫
-                                                          // 監看程式被砍時,引擎或刀檔可能還活著、還在印:先停掉,印的字才不會再變
+        let own = own_rows(&read(&self.p("order.tsv"))?)?;
+        // 監看程式被砍時,引擎或刀檔可能還活著、還在印:先停掉,印的字才不會再變
         for d in subs(&self.p("passes"))
             .iter()
             .filter(|d| !d.join("closed").exists())
@@ -631,7 +672,7 @@ impl Go {
             let next = chunk(&left, &n);
             let why = if !next.is_empty() {
                 self.one_rest(&next, ks)?
-            } else if let Some(s) = SCRIPTS.iter().find(|s| {
+            } else if let Some(s) = SCRIPTS.iter().filter(|_| own).find(|s| {
                 let has = |n: &str| first(&self.p(n)).is_ok_and(|d| d.contains(s.path));
                 !has("scripts.tsv") && !has(MISSED)
             }) {
@@ -654,7 +695,7 @@ impl Go {
             "引擎不排的跑完:{} 把,還不能算 {miss}(其中 {TRIES} 次都沒結果的 {},看 no-result.tsv);自己跑的刀檔 {} 支,沒過 {bad}",
             ks.len(),
             none.len(),
-            SCRIPTS.len()
+            if own { SCRIPTS.len() } else { 0 }
         ));
         Ok(i32::from(miss > 0 || bad > 0))
     }
@@ -683,6 +724,9 @@ impl Script {
 
 /// 每支自己跑的刀檔過了沒。
 pub fn scripts(out: &Path) -> R<Vec<(&'static str, Script)>> {
+    if !own_rows(&read(&out.join("order.tsv"))?)? {
+        return Ok(Vec::new());
+    }
     let t = table(&out.join("scripts.tsv"))?;
     let mut miss = first(&out.join(MISSED))?;
     miss.extend(seen_bad(out).1);
@@ -739,6 +783,7 @@ pub fn rest(a: &[String]) -> R<i32> {
     }
     let text = read(Path::new(need("--ids")?))?;
     let ids = mine(&text);
+    own_rows(&text)?;
     let knife = abs(need("--knife")?)?;
     for (n, t) in [
         ("order.tsv", text),
@@ -904,6 +949,14 @@ mod tests {
             g,
             "KNIFE b: INVALID (the mutant breaks the green case)\n"
         ));
+    }
+
+    #[test]
+    fn a_self_run_script_nobody_knows_is_an_error() {
+        let l = |n: usize| "-\t刀檔自己跑\n".repeat(n) + "k1\taib-knife--spec\n";
+        assert_eq!(own_rows(&l(27)), Ok(true));
+        assert_eq!(own_rows(&l(0)), Ok(false));
+        assert!(own_rows(&l(31)).is_err() && own_rows(&l(25)).is_err());
     }
 
     #[test]

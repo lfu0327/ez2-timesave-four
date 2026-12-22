@@ -11,7 +11,7 @@
 - `cut`:提交換了,重切領批表;舊的批號和順序留著,消失的拿掉,新的另外成批。
 - `run`、`same`:只看一批;比兩份結果是不是逐把一樣。
 
-試:`cargo test --locked`(27 項)。**到 12-23 為止只用假引擎跑過,沒有跑過任何一把真的刀。**
+試:`cargo test --locked`(29 項)。**到 12-23 為止只用假引擎跑過,沒有跑過任何一把真的刀。**
 怎麼在測試 Mac 上用,看 `tools/aib27-knives.sh`、`tools/aib27-rest.sh` 檔頭和 `design/RUN-after-swap-68167a1f-1223-r2.md`。
 
 ## 換一個提交(例如 28),重出整份刀單
@@ -33,3 +33,14 @@ bash tools/new-round.sh <提交40碼> <分支> 28 <ez2-aib的倉> <aib-xtask> <k
 5. 請一席審,推上 git,把執行單的提交和 sha256 換掉。
 
 **舊提交咬到的一把都不能帶過來。** 引擎也要換的話,`aib27-knives.sh` 的 `E`、`EB` 要另外改,而且安全席要重看。
+
+## 大跑跑完以後的補跑
+```bash
+bash tools/more.sh a 27 68167a1f <全部的計畫.json> <knife-watch> <第1台的run夾> <第2台> <第3台>
+```
+它讀三台的帳,列兩種刀:還沒有結果的(放開過的批、一直沒跑成的);已經咬到、但那個指令的基準曾經紅過的(排除偶發紅)。寫出名單 `more-<前8碼>-a.tsv` 和 `tools/aib27-more-a.sh`,用法和 `aib27-rest.sh` 一樣,在另一個夾裡跑。看過、推上 git 再用。
+- 編不過的排到最後,其他的先跑完;兩次都沒結果的列名給人看。
+- **頁面刀不在裡面**,只印幾把。它們要在大跑那支裡補。
+- 沒咬到過的不列:那是要人看,不是補跑。
+- 計畫:在乾淨的 68167a1f 上 `aib-xtask knife-fleet plan --commit <40碼> --hosts mac1:macos --os macos --out plan.json`。
+- 最後的總核對把大跑、789 把、補跑的夾一起給 `total`。
