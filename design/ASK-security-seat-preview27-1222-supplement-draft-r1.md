@@ -2,32 +2,50 @@
 
 等「最後提交」出來、重新核過，才和正式條件一起給。補的是交辦第 1 題最後一點：`trouble_of` 會不會把別的字誤認成付款或登入問題，讓席在沒人時被換號、被打一句。
 
-帳號登入接力 12-22 15:54 查的，我們在 `ee91b2e85` 上讀程式核過。**只讀，沒跑測試。**
+**這三節 18:20 依 `05f4a215838f80c5c838cc28115698aca098532b` 重寫**（27 的進度版，不是最後提交）。交辦給你看的 `ee91b2e85` 上還不是這樣：27 後來把 Codex、Copilot、Agy 的失敗也接進自動換號。**只讀程式，沒跑測試。**
 
-## 1. 會被當成「付款被拒、登入失效」的字，只有兩種來源
+## 1. 會讓帳號被記成「額滿、付款被拒、登入失效」的字，現在有四種來源
 
-| 來源 | 在哪 | 核對 |
+| 來源 | 在哪 | 和 `ee91b2e85` 比 |
 |---|---|---|
-| 一回合失敗時的結果行：最外層 `type=result`、`is_error=true` 的 `result` | `usage.rs` `apply` → `saw_rate_limit_seat` | 對 |
-| 程式自己發的正式錯誤：grok 的 `error`、copilot 的 `session.error`；agy 的 `error.message` | `turn_wire.rs` `formal_error`；`agy_work.rs` | 對 |
+| 一輪失敗時的結果行：最外層 `type=result`、`is_error=true` 的 `result` | `usage.rs` `apply` | 一樣 |
+| 程式自己發的正式錯誤：grok 的 `error`、copilot 的 `session.error`、agy 的 `error.message` | `turn_wire.rs` `formal_error`；`agy_work.rs` | 來源一樣，但**現在會記到這一輪結束**：那一輪最後失敗、結果行又沒說原因時，用先前那句判 |
+| **Codex 的 `turn/completed`**：狀態是失敗時的 `error.message`，加上它自己的錯誤代號（額滿、未登入兩種） | `codex_wire.rs` `turn_end` → `usage.rs` `apply` | **新的**。以前 Codex 失敗沒人聽到，席會一直等 |
+| 失敗那一輪的 stderr（只有 grok、copilot、agy） | `turn_wire.rs` `run_turn` → `saw_rate_limit_stderr` | **規則改了**，見第 2 節 |
 
-到不了的：正常回答、工具輸出、引用的內容。被切斷的回答也到不了：agy 逾時和 grok 失敗時，結果行會標 `result_is_answer`，`usage.rs` 看到就不讀；codex 只放錯誤訊息，copilot 不放回答。
+- 還是到不了的：正常回答、工具輸出、引用的內容、被切斷的回答（`result_is_answer`）、被人停下的那一輪。
+- 認得的字變多：`USED_UP_SAID` 加了 Codex、Agy、Copilot、Grok 各自的額滿字；登入失效多三句。
+- 打字進席的地方仍是 5 處，都先過 `user_line` 再 `write_input`；`seat_input.rs`、`sessions.rs`、`seats.rs` 和 `07e4982f` 一樣。**變的是什麼時候會動**：Codex 額滿現在也會自動換號，換過去是新對話，會打一句 `ANEW_LINE`。
+- 多了一道保護：Codex、Copilot、Grok、Agy 換號前先顯示 30 秒倒數，可以按掉。Claude 照舊馬上換，因為對話會帶過去。
 
-## 2. 要補一句：stderr 沒有全擋
+## 2. stderr：原來的疑問大半補上了，剩兩點請你判
 
-「stderr 到不了」只對付款和登入成立（`saw_rate_limit_stderr`）。
-stderr 裡的**額度字**（例如 `rate limit`、`429`）照樣會把帳號記成額滿，之後可能自動換號、打一句。這是 26 就有的，不是 27 新加的；27 反而少收了付款和登入兩種。
-工具也會往 stderr 印字，所以請安全席判：這一條要不要也列進代替的檢查（工具在 stderr 印 `429`，席不該被換號）。
+原來問的是「工具在 stderr 印 `429`，席會不會被換號」。現在：
+
+- 只有品牌自己的額滿字才算「帳號用完」；別的字一律當成一般的 `429`，不讀時間，也**不會讓這一席只因為這句就換號**（刀 SGO64、SGO65、SGO75、SGO80）。
+- 付款和登入的字仍然不從 stderr 讀。
+
+剩下的：
+
+1. **工具的 `429` 還是會有後果。** 那一輪剛好也失敗時，帳號會被記成額滿約 1 小時，這一席進等候名單；時間到了，aibd 會在沒人在場時打一句 `RESUME_LINE`，叫它接著做。如果那個帳號原來就知道還要一小時以上才恢復，席會倒數後換走。
+2. **品牌的額滿字是用「有沒有出現」判的，stderr 也算。** 程式註解寫「沒有工具會說這些字」，這是假設。工具若把含這句的文件或原始碼印到 stderr，那一輪又失敗，席就會倒數後換號，開新對話。
+
+- 建議：**兩點都接受，寫進條件**，測試機多做一項：讓工具在 stderr 印 `429`，那一輪失敗，確認席沒有換號。好處是 27 不必再動產品檔；缺點是第 1 點那句自動打的字和第 2 點的誤判還在。
+- 另一種：要求先改掉才同意。好處是沒有殘留；缺點是接力檔要再改一輪，最後提交會往後。
+
+**代替的檢查也請多一項**：Codex 席額滿 → 看到倒數 → 換到第二個帳號 → 只打一句、打到對的席；倒數中按「這次不換」真的不換。交辦第 1 題的 (b) 只寫「額滿自動換號」，沒有分品牌。
 
 ## 3. 守著它的測試
+
+在 `05f4a215` 上都找得到：
 
 - `account_relay::tests::an_account_in_trouble_is_left_alone_and_has_no_recovery_time`
 - `account_relay::tests::a_line_that_stops_an_account_also_lets_its_seat_go_on`
 - `turn_wire::tests::only_the_programs_own_error_is_read_for_a_limit`
 - `agy_wire::tests::agys_own_time_limit_is_a_cut_turn_not_an_answer`
-- 他們新加、**還沒推上來**：`usage::tests::only_a_failed_turns_own_words_stop_an_account`，刀 RG50、RG51。
-
-前四個在 `ee91b2e85` 都找得到。
+- `usage::tests::only_a_failed_turns_own_words_stop_an_account`（原來說的刀 RG50、RG51 已改名，現在叫 SGO 開頭，在 `knives-relay-goes-on-1222.sh`）
+- 新的：`usage::tests::a_codex_turn_that_failed_on_its_limit_is_heard`、`codex_wire::tests::a_turns_end_says_how_it_ended`、流程測試 `tests/codex_goes_on.rs`（**沒有刀跑它**，靠整包測試）
+- 新的刀 34 把：SGO58 到 SGO91。帳號登入接力說這次動到的 122 把裡 28 把已擋住、94 把還在試。
 
 ## 4. 交辦第 6 題補一處：可以啟動程式的名單改了三列，不是兩列
 
@@ -94,7 +112,7 @@ aib-開發bot 12-22 16:11 提出，我們對過 `git diff cc0338295e ee91b2e85 -
 
 ## 6. 最後提交出來要再核
 
-1. 第 1 節兩種來源沒有變多；`trouble_of`、`saw_rate_limit*`、`saw_quota` 的呼叫點逐一再列一次。
-2. 新測試和 RG50、RG51 在，而且真的咬到。
+1. 第 1 節四種來源沒有再變多；`trouble_of`、`saw_rate_limit*`、`saw_quota` 的呼叫點逐一再列一次。
+2. 第 3 節的測試都在；SGO58 到 SGO91 真的咬到。
 3. 兩席各重算一次，不同的一律先跑；執行時才讀檔的測試要另外列。
-4. 27 的分支現在到 `ef298acd6`（「現在就換」不會重開主人已停的席，新加刀 RG48、RG49），仍不是最後提交。把數沒有重算。
+4. 27 的分支 18:20 到 `05f4a215838f80c5c838cc28115698aca098532b`，仍不是最後提交。把數沒有重算。
