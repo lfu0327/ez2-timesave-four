@@ -1,9 +1,10 @@
-# preview.27 換版：從頭到尾都是同一個檔（1222 r2）
+# preview.27 換版：從頭到尾都是同一個檔（1222 r3）
 
 目標（DEV-RULES R35 第 2 項）：**只在測試機編一次**，預覽的、收據上的、測試機打開的、換上去的，sha256 和 CDHash 都一樣。有一個不同，換版單就不送。
 指紋由 Andy 本人按。這份只寫步驟，沒有編、沒有換、沒有碰任何機器。
 **哪些在真 Mac 上跑過**：只有步驟 2 的主幹。`3373c76` 的發版流程在 GitHub 的真 Mac（`macos-26-arm64`）上編了 aibd、簽了名、編了 `aib-capture`，`--version` 和 `selfcheck` 都過。版號後綴、其他三支、步驟 3 到 10 都**還沒在真的 Mac 上試過**，第一次照做要逐行看輸出。
 
+r3 改了什麼：aib-開發bot 對照原始碼複審 r2 之後的三個小改：步驟 3 失敗就停、兩個資料夾一定用絕對路徑、另外三支標明等 r47a 換版單。
 r2 改了什麼：另一個獨立 AI 審過 r1，加上另外兩個頻道的意見，逐點查證後改。最重要的一點：r1 的編譯指令在編失敗時會拿到舊檔，後面每一步還是會顯示「都一樣」。
 
 ## 0. 範圍
@@ -57,10 +58,12 @@ cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain)" ]                    # 樹要乾淨
 [ "$(git rev-parse HEAD)" = "<最後提交 40 碼>" ]
 unset CARGO_ENCODED_RUSTFLAGS CARGO_BUILD_RUSTFLAGS RUSTC_WRAPPER AIBD_WEB_DIST
-export CARGO_TARGET_DIR="<全新的空資料夾>"            # 不准用跑過刀或編過別的提交的
-mkdir "$CARGO_TARGET_DIR"                             # 已經有就會失敗，整個停住
-O="<放成品的新資料夾，在原始碼夾外面>"
-mkdir "$O"                                            # 同上
+export CARGO_TARGET_DIR="<全新的資料夾，絕對路徑>"     # 不准用跑過刀或編過別的提交的
+O="<放成品的新資料夾，絕對路徑，在原始碼夾外面>"
+for d in "$CARGO_TARGET_DIR" "$O"; do
+  case "$d" in /*) ;; *) echo "要用絕對路徑：$d"; exit 1 ;; esac
+done
+mkdir "$CARGO_TARGET_DIR" "$O"                        # 有一個已經在就會失敗，整個停住
 export RUSTFLAGS="-D warnings --remap-path-prefix=$HOME=/home --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=/src"
 export AIBD_LOCAL_LABEL="pv27-r1-$(git rev-parse HEAD | cut -c1-10)"
 T=aarch64-apple-darwin                                # 照要換上的那台 Mac
@@ -68,13 +71,15 @@ cargo build --release --locked -p aibd --target "$T"  # aibd 自己編一次
 cp "$CARGO_TARGET_DIR/$T/release/aibd" "$O/aibd"
 codesign -s - -f --options runtime --identifier app.Ez2.AIB.aibd "$O/aibd"
 AIB_CAPTURE_TARGET="$T" bash scripts/release/aib-capture-mac.sh "$O/aibd" "$O/aib-capture"
-# 要換的另外三支：各自編、各自簽，簽法在開編前就定好寫在這裡
+# aib-signlint、aib-drive、aib-slice：等 r47a 換版單，看到之前不編、不簽
 ```
 
 - **編譯夾一定要全新的。** 放過刀的夾子，cargo 可能把被刀改過的舊成品當成最新的（R42），之後每一步的雜湊還是會「都一樣」，但換上去的是錯的程式。`mkdir` 遇到已經有的資料夾會失敗，`set -e` 就整個停住。
 - **aibd 自己編，不和別支一起編。** 一起編的套件不同，編出來的 aibd 可能不同（推論，沒量過）。所以只比測試機編的這一顆，**不拿 GitHub 發版那顆的雜湊來比**，不同也不代表有錯。
 - 簽名會改檔案內容，所以**雜湊一律在簽完之後量**；簽完不准再簽、不准 `strip`。複製和 `chmod` 不影響兩種雜湊。
-- `aib-signlint`、`aib-drive`、`aib-slice` 上次怎麼簽：倉庫裡沒寫，**沒查**。要先看 r47a 的換版單，開編前寫進上面那個檔。
+- `aib-signlint`、`aib-drive`、`aib-slice` 的編譯指令和簽法：**等 r47a 換版單**（已請 Andy 給，倉庫裡沒有）。
+  - 27 沒動到它們和它們用的套件 ⇒ 沿用現在裝的，不重編，照樣量雜湊。
+  - 27 有動到 ⇒ 看到那張單、把指令寫進上面那個檔之後才編。
 
 編完馬上看，有一項不對就停：
 
@@ -96,6 +101,7 @@ done
 **步驟 3：寫收據、收好**（測試機）
 
 ```bash
+set -euo pipefail                                     # chmod 或 shasum 失敗就停
 cd "$O"
 chmod 555 *
 shasum -a 256 * > ../SHA256SUMS
