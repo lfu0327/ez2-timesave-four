@@ -24,3 +24,7 @@ const P='plugins { kotlin("jvm") }';
 base('small',['app']);w('small/app/build.gradle.kts',build(P,CO));core('small/app');feat('small/app','m0');
 base('big1',['app']);w('big1/app/build.gradle.kts',build(P,CO));core('big1/app');for(let i=0;i<10;i++)feat('big1/app','m'+i);
 const ms=[...Array(10)].map((_,i)=>'m'+i);base('big10',['core',...ms]);w('big10/core/build.gradle.kts',build(P,''));core('big10/core');for(const m of ms){w(`big10/${m}/build.gradle.kts`,build(P,'    implementation(project(":core"))\n'+CO));feat('big10/'+m,m)}
+
+// big1s: same as big1, every test waits 50 ms first (stands in for slow tests, e.g. ones that start a fake phone)
+fs.rmSync('big1s',{recursive:true,force:true});fs.cpSync('big1','big1s',{recursive:true});for(const f of fs.globSync('big1s/app/src/test/**/*Test.kt')){const x=fs.readFileSync(f,'utf8');fs.writeFileSync(f,x.replace(/(class \w+Test) \{/,'$1 {\n    @org.junit.Before fun slow() = Thread.sleep(50)\n'))}
+fs.writeFileSync('big1s/app/build.gradle.kts',fs.readFileSync('big1s/app/build.gradle.kts','utf8').replace('useJUnit()','useJUnit(); maxParallelForks = 3'));

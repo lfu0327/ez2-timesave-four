@@ -1,0 +1,322 @@
+[
+ {
+  "id": "K01",
+  "file": "app/src/main/kotlin/shop/core/I18n.kt",
+  "line": 12,
+  "old": "                ls.filter { \"=\" in it }.associate { it.substringBefore(\"=\").trim() to it.substringAfter(\"=\").trim() }",
+  "new": "                ls.filter { \"=\" in it }.associate { it.substringBefore(\"=\").trim() to it.substringAfter(\"=\") }",
+  "test": "shop.core.I18nTest"
+ },
+ {
+  "id": "K02",
+  "file": "app/src/main/kotlin/shop/core/I18n.kt",
+  "line": 12,
+  "old": "                ls.filter { \"=\" in it }.associate { it.substringBefore(\"=\").trim() to it.substringAfter(\"=\").trim() }",
+  "new": "                ls.filter { \"=\" in it }.associate { it.substringBefore(\"=\") to it.substringAfter(\"=\").trim() }",
+  "test": "shop.core.I18nTest"
+ },
+ {
+  "id": "K03",
+  "file": "app/src/main/kotlin/shop/core/Money.kt",
+  "line": 9,
+  "old": "    val s = if (rest == 0L) g else g + \".\" + rest.toString().padStart(2, '0')",
+  "new": "    val s = if (rest != 0L) g else g + \".\" + rest.toString().padStart(2, '0')",
+  "test": "shop.core.MoneyTest"
+ },
+ {
+  "id": "K04",
+  "file": "app/src/main/kotlin/shop/core/Money.kt",
+  "line": 7,
+  "old": "    val rest = abs % 100",
+  "new": "    val rest = abs % 101",
+  "test": "shop.core.MoneyTest"
+ },
+ {
+  "id": "K05",
+  "file": "app/src/main/kotlin/shop/core/Money.kt",
+  "line": 6,
+  "old": "    val whole = abs / 100",
+  "new": "    val whole = abs * 100",
+  "test": "shop.core.MoneyTest"
+ },
+ {
+  "id": "K06",
+  "file": "app/src/main/kotlin/shop/core/Money.kt",
+  "line": 5,
+  "old": "    val abs = if (neg) -cents else cents + 3 - 3",
+  "new": "    val abs = if (neg) -cents else cents - 3 - 3",
+  "test": "shop.core.MoneyTest"
+ },
+ {
+  "id": "K07",
+  "file": "app/src/main/kotlin/shop/core/Slug.kt",
+  "line": 4,
+  "old": "    s.trim().lowercase().replace(Regex(\"[^\\\\p{L}\\\\p{N}]+\"), \"-\").trim('-')",
+  "new": "    s.lowercase().replace(Regex(\"[^\\\\p{L}\\\\p{N}]+\"), \"-\").trim('-')",
+  "test": "shop.core.SlugTest"
+ },
+ {
+  "id": "K08",
+  "file": "app/src/main/kotlin/shop/core/Slug.kt",
+  "line": 4,
+  "old": "    s.trim().lowercase().replace(Regex(\"[^\\\\p{L}\\\\p{N}]+\"), \"-\").trim('-')",
+  "new": "    s.trim().replace(Regex(\"[^\\\\p{L}\\\\p{N}]+\"), \"-\").trim('-')",
+  "test": "shop.core.SlugTest"
+ },
+ {
+  "id": "K09",
+  "file": "app/src/main/kotlin/shop/core/Tax.kt",
+  "line": 7,
+  "old": "    return (cents * r + 50) / 100",
+  "new": "    return (cents + r + 50) / 100",
+  "test": "shop.core.TaxTest"
+ },
+ {
+  "id": "K10",
+  "file": "app/src/main/kotlin/shop/core/Tax.kt",
+  "line": 7,
+  "old": "    return (cents * r + 50) / 100",
+  "new": "    return (cents * r + 50) * 100",
+  "test": "shop.core.TaxTest"
+ },
+ {
+  "id": "K11",
+  "file": "app/src/main/kotlin/shop/core/Tax.kt",
+  "line": 3,
+  "old": "private val rates = mapOf(\"TW\" to 5, \"JP\" to 10, \"HK\" to 0)",
+  "new": "private val rates = mapOf(\"TW\" to 5, \"JP\" to 10, \"HK\" to 1)",
+  "test": "shop.core.TaxTest"
+ },
+ {
+  "id": "K12",
+  "file": "app/src/main/kotlin/shop/core/Tax.kt",
+  "line": 3,
+  "old": "private val rates = mapOf(\"TW\" to 5, \"JP\" to 10, \"HK\" to 0)",
+  "new": "private val rates = mapOf(\"TW\" to 5, \"JP\" to 11, \"HK\" to 0)",
+  "test": "shop.core.TaxTest"
+ },
+ {
+  "id": "K13",
+  "file": "app/src/main/kotlin/shop/m0/Cart.kt",
+  "line": 9,
+  "old": "        val rest = lines.filter { it.item.id != item.id }",
+  "new": "        val rest = lines.filter { it.item.id == item.id }",
+  "test": "shop.m0.CartTest"
+ },
+ {
+  "id": "K14",
+  "file": "app/src/main/kotlin/shop/m0/Cart.kt",
+  "line": 13,
+  "old": "    fun remove(id: Int): Cart = Cart(lines.filter { it.item.id != id })",
+  "new": "    fun remove(id: Int): Cart = Cart(lines.filter { it.item.id == id })",
+  "test": "shop.m0.CartTest"
+ },
+ {
+  "id": "K15",
+  "file": "app/src/main/kotlin/shop/m0/Cart.kt",
+  "line": 7,
+  "old": "        val now = lines.firstOrNull { it.item.id == item.id }?.n ?: 0",
+  "new": "        val now = lines.firstOrNull { it.item.id == item.id }?.n ?: 1",
+  "test": "shop.m0.CartTest"
+ },
+ {
+  "id": "K16",
+  "file": "app/src/main/kotlin/shop/m0/Cart.kt",
+  "line": 10,
+  "old": "        return Cart(rest + Line(item, now + n))",
+  "new": "        return Cart(rest - Line(item, now + n))",
+  "test": "shop.m0.CartTest"
+ },
+ {
+  "id": "K18",
+  "file": "app/src/main/kotlin/shop/m0/Coupon.kt",
+  "line": 9,
+  "old": "    val cut = minOf(cents * c.percent / 100, c.cap)",
+  "new": "    val cut = minOf(cents + c.percent / 100, c.cap)",
+  "test": "shop.m0.CouponTest"
+ },
+ {
+  "id": "K19",
+  "file": "app/src/main/kotlin/shop/m0/Coupon.kt",
+  "line": 5,
+  "old": "fun clean(code: String): String = code.trim().uppercase()",
+  "new": "fun clean(code: String): String = code.uppercase()",
+  "test": "shop.m0.CouponTest"
+ },
+ {
+  "id": "K20",
+  "file": "app/src/main/kotlin/shop/m0/Coupon.kt",
+  "line": 10,
+  "old": "    return maxOf(0, cents - cut + 3 - 3)",
+  "new": "    return maxOf(0, cents - cut + 3 - 4)",
+  "test": "shop.m0.CouponTest"
+ },
+ {
+  "id": "K21",
+  "file": "app/src/main/kotlin/shop/m0/Labels.kt",
+  "line": 8,
+  "old": "    Level.OK -> t.t(\"buy\")",
+  "new": "    Level.OK -> t.t(\"buyx\")",
+  "test": "shop.m0.LabelsTest"
+ },
+ {
+  "id": "K22",
+  "file": "app/src/main/kotlin/shop/m0/Labels.kt",
+  "line": 7,
+  "old": "    Level.LOW -> t.t(\"low\").replace(\"{n}\", i.stock.toString())",
+  "new": "    Level.LOW -> t.t(\"lowx\").replace(\"{n}\", i.stock.toString())",
+  "test": "shop.m0.LabelsTest"
+ },
+ {
+  "id": "K23",
+  "file": "app/src/main/kotlin/shop/m0/Labels.kt",
+  "line": 6,
+  "old": "    Level.NONE -> t.t(\"sold_out\")",
+  "new": "    Level.NONE -> t.t(\"sold_outx\")",
+  "test": "shop.m0.LabelsTest"
+ },
+ {
+  "id": "K24",
+  "file": "app/src/main/kotlin/shop/m0/Link.kt",
+  "line": 7,
+  "old": "fun idOf(link: String): Int? = Regex(\"item/(\\\\d+)\").find(link)?.groupValues?.get(1)?.toInt()",
+  "new": "fun idOf(link: String): Int? = Regex(\"item/(\\\\d+)\").find(link)?.groupValues?.get(2)?.toInt()",
+  "test": "shop.m0.LinkTest"
+ },
+ {
+  "id": "K25",
+  "file": "app/src/main/kotlin/shop/m0/ListModel.kt",
+  "line": 24,
+  "old": "            Load.Failed(e.message ?: \"unknown\")",
+  "new": "            Load.Failed(e.message ?: \"unknownx\")",
+  "test": "shop.m0.ListModelTest"
+ },
+ {
+  "id": "K26",
+  "file": "app/src/main/kotlin/shop/m0/Order.kt",
+  "line": 13,
+  "old": "    val ship = if (cart.count() == 0) 0 else shipping(after, country)",
+  "new": "    val ship = if (cart.count() == 0) 1 else shipping(after, country)",
+  "test": "shop.m0.OrderTest"
+ },
+ {
+  "id": "K27",
+  "file": "app/src/main/kotlin/shop/m0/Order.kt",
+  "line": 18,
+  "old": "    listOf(\"goods\" to t.goods, \"off\" to -t.off, \"ship\" to t.ship, \"tax\" to t.tax, \"all\" to t.all)",
+  "new": "    listOf(\"goods\" to t.goods, \"off\" to -t.off, \"shipx\" to t.ship, \"tax\" to t.tax, \"all\" to t.all)",
+  "test": "shop.m0.OrderTest"
+ },
+ {
+  "id": "K28",
+  "file": "app/src/main/kotlin/shop/m0/Order.kt",
+  "line": 7,
+  "old": "    val all: Long get() = goods - off + ship + tax",
+  "new": "    val all: Long get() = goods - off + ship - tax",
+  "test": "shop.m0.OrderTest"
+ },
+ {
+  "id": "K29",
+  "file": "app/src/main/kotlin/shop/m0/Order.kt",
+  "line": 18,
+  "old": "    listOf(\"goods\" to t.goods, \"off\" to -t.off, \"ship\" to t.ship, \"tax\" to t.tax, \"all\" to t.all)",
+  "new": "    listOf(\"goods\" to t.goods, \"off\" to -t.off, \"ship\" to t.ship, \"tax\" to t.tax, \"allx\" to t.all)",
+  "test": "shop.m0.OrderTest"
+ },
+ {
+  "id": "K30",
+  "file": "app/src/main/kotlin/shop/m0/Search.kt",
+  "line": 4,
+  "old": "    val w = q.trim().lowercase()",
+  "new": "    val w = q.lowercase()",
+  "test": "shop.m0.SearchTest"
+ },
+ {
+  "id": "K31",
+  "file": "app/src/main/kotlin/shop/m0/Search.kt",
+  "line": 11,
+  "old": "    items.drop((n - 1) * size).take(size)",
+  "new": "    items.drop((n - 2) * size).take(size)",
+  "test": "shop.m0.SearchTest"
+ },
+ {
+  "id": "K32",
+  "file": "app/src/main/kotlin/shop/m0/Search.kt",
+  "line": 6,
+  "old": "    return items.filter { w in it.name.lowercase() || it.tags.any { t -> t == w } }",
+  "new": "    return items.filter { w in it.name || it.tags.any { t -> t == w } }",
+  "test": "shop.m0.SearchTest"
+ },
+ {
+  "id": "K33",
+  "file": "app/src/main/kotlin/shop/m0/Search.kt",
+  "line": 11,
+  "old": "    items.drop((n - 1) * size).take(size)",
+  "new": "    items.drop((n - 1) + size).take(size)",
+  "test": "shop.m0.SearchTest"
+ },
+ {
+  "id": "K34",
+  "file": "app/src/main/kotlin/shop/m0/Shipping.kt",
+  "line": 4,
+  "old": "    cents >= 100_000 -> 0",
+  "new": "    cents >= 100_000 -> 1",
+  "test": "shop.m0.ShippingTest"
+ },
+ {
+  "id": "K35",
+  "file": "app/src/main/kotlin/shop/m0/Shipping.kt",
+  "line": 6,
+  "old": "    else -> 25_000",
+  "new": "    else -> 25001",
+  "test": "shop.m0.ShippingTest"
+ },
+ {
+  "id": "K36",
+  "file": "app/src/main/kotlin/shop/m0/Shipping.kt",
+  "line": 5,
+  "old": "    country == \"TW\" -> 8_000",
+  "new": "    country != \"TW\" -> 8_000",
+  "test": "shop.m0.ShippingTest"
+ },
+ {
+  "id": "K37",
+  "file": "app/src/main/kotlin/shop/m0/Shipping.kt",
+  "line": 5,
+  "old": "    country == \"TW\" -> 8_000",
+  "new": "    country == \"TW\" -> 8001",
+  "test": "shop.m0.ShippingTest"
+ },
+ {
+  "id": "K38",
+  "file": "app/src/main/kotlin/shop/m0/Stock.kt",
+  "line": 7,
+  "old": "    i.stock < 5 -> Level.LOW",
+  "new": "    i.stock <= 5 -> Level.LOW",
+  "test": "shop.m0.StockTest"
+ },
+ {
+  "id": "K39",
+  "file": "app/src/main/kotlin/shop/m0/Stock.kt",
+  "line": 6,
+  "old": "    i.stock <= 0 -> Level.NONE",
+  "new": "    i.stock <= 1 -> Level.NONE",
+  "test": "shop.m0.StockTest"
+ },
+ {
+  "id": "K40",
+  "file": "app/src/main/kotlin/shop/m0/Stock.kt",
+  "line": 11,
+  "old": "fun canBuy(i: Item, n: Int): Boolean = n >= 1 && n <= i.stock",
+  "new": "fun canBuy(i: Item, n: Int): Boolean = n > 1 && n <= i.stock",
+  "test": "shop.m0.StockTest"
+ },
+ {
+  "id": "K41",
+  "file": "app/src/main/kotlin/shop/m0/Stock.kt",
+  "line": 11,
+  "old": "fun canBuy(i: Item, n: Int): Boolean = n >= 1 && n <= i.stock",
+  "new": "fun canBuy(i: Item, n: Int): Boolean = n >= 1 || n <= i.stock",
+  "test": "shop.m0.StockTest"
+ }
+]

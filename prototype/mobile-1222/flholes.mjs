@@ -13,7 +13,7 @@ const C={
  '後來多了 flutter_test_config.dart':[()=>T('',"test('x', () => expect(debugDefaultTargetPlatformOverride, null));".replace('debugDefault',"debugDefault"))||w('test/a_test.dart',H+"import 'package:flutter/foundation.dart';\nvoid main() {\n  test('x', () => expect(debugDefaultTargetPlatformOverride, null));\n}\n"),()=>w('test/flutter_test_config.dart',"import 'dart:async';\nimport 'package:flutter/foundation.dart';\nFuture<void> testExecutable(FutureOr<void> Function() m) async {\n  debugDefaultTargetPlatformOverride = TargetPlatform.iOS;\n  await m();\n}\n")],
  '看時鐘':[()=>T('',"test('x', () => expect(DateTime.now().year > 2000, true));"),()=>{}],
  '字串裡有 /* 把後面的看時鐘藏起來':[()=>{w('n.txt','x');T('',"const g = 'a/*';\ntest('x', () => expect(DateTime.now().year > 2000 && g != '*/', true));")},()=>{},'must-run'],
- '字串裡有 /* 把後面的引用藏起來':[()=>{w('lib/a.dart',"/* '/*' */ export 'c.dart';\n");w('lib/c.dart','const v = 1;');T("import 'package:shop/a.dart';",V)},()=>w('lib/c.dart','const v = 2;')],
+ '包兩層的註解後面接引用':[()=>{w('lib/a.dart',"/* a /* b */ c */ export 'c.dart';\n");w('lib/c.dart','const v = 1;');T("import 'package:shop/a.dart';",V)},()=>w('lib/c.dart','const v = 2;')],
  '引用的字拆成兩段(相鄰字串)':[()=>{w('lib/c.dart','const v = 1;');T("import 'package:shop/' 'c.dart';",V)},()=>w('lib/c.dart','const v = 2;')],
  '改內容但保留檔案時間':[()=>{w('lib/c.dart','const v = 1;');T("import 'package:shop/c.dart';",V)},()=>{const t=fs.statSync(D+'/lib/c.dart');w('lib/c.dart','const v = 2;');fs.utimesSync(D+'/lib/c.dart',t.atime,t.mtime)}],
  '連結指到別的檔':[()=>{w('lib/r1.dart','const v = 1;');w('lib/r2.dart','const v = 2;');fs.symlinkSync('r1.dart',D+'/lib/c.dart');T("import 'package:shop/c.dart';",V)},()=>{fs.unlinkSync(D+'/lib/c.dart');fs.symlinkSync('r2.dart',D+'/lib/c.dart')}],

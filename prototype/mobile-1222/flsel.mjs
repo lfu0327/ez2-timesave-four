@@ -7,6 +7,13 @@ const TOOL=sha([fs.readFileSync(SDK+'/bin/cache/flutter.version.json'),process.p
 const OKLIB=/^(dart:(core|async|collection|convert|math|typed_data|ui)|package:(flutter|flutter_test)\/)/;
 // words that make a result depend on time, chance or the machine
 const WORDS=/\b(DateTime|Stopwatch|Random|Timer\.run|Platform|MethodChannel|EventChannel|BasicMessageChannel|SystemChannels|fromEnvironment|hasEnvironment|noSuchMethod|TimeOfDay|Isolate|compute|NetworkImage|matchesGoldenFile|shuffle)\b/;
+// reads the import/export/part lines at the top the way the language does: nested comments, r'', '''x''', 'a' 'b'
+export function heads(s){let i=0;const uris=[];const ws=()=>{for(;;){const c=s[i];if(c===undefined)return;if(/[\s\uFEFF]/.test(c)){i++;continue}if(s.startsWith('//',i)||(i===0&&s.startsWith('#!'))){const e=s.indexOf('\n',i);i=e<0?s.length:e;continue}if(s.startsWith('/*',i)){let d=1;i+=2;while(d&&i<s.length){if(s.startsWith('/*',i)){d++;i+=2}else if(s.startsWith('*/',i)){d--;i+=2}else i++}continue}return}};
+ const str=()=>{let raw=false,k=i;if(s[k]==='r'){raw=true;k++}const q=s[k];if(q!=="'"&&q!=='"')return null;const t=s.startsWith(q+q+q,k)?q+q+q:q;k+=t.length;let o='';while(!s.startsWith(t,k)){if(k>=s.length)return{bad:1};if(!raw&&(s[k]==='\\'||s[k]==='$'))return{bad:1};o+=s[k++]}i=k+t.length;return{o}};
+ for(;;){ws();if(s[i]==='@'){const m=/^@[\w.]+(\([^()]*\))?/.exec(s.slice(i));if(!m)return{uris,odd:'註記'};i+=m[0].length;continue}
+  const m=/^(import|export|part|library|augment)\b/.exec(s.slice(i,i+10));if(!m)return{uris};i+=m[1].length;ws();if(m[1]==='augment')return{uris,odd:'augment'};
+  if(m[1]==='part'&&/^of\b/.test(s.slice(i,i+3))){i+=2;ws()}
+  let cur=null;for(;;){ws();if(i>=s.length)return{uris,odd:'沒有結尾'};if(s[i]===';'){i++;if(cur!==null)uris.push(cur);break}const t=(s[i]==="'"||s[i]==='"'||(s[i]==='r'&&/['"]/.test(s[i+1]??'')))?str():null;if(t){if(t.bad)return{uris,odd:'字串'};cur=(cur??'')+t.o;continue}if(cur!==null){uris.push(cur);cur=null}if(/[\w.,()=]/.test(s[i])){i++;continue}return{uris,odd:'符號 '+s[i]}}}}
 const SKIP=new Set(['build','.dart_tool','.git','.idea']);
 export class Proj{constructor(root){this.root=root;this.h=new Map;this.t=new Map;this.pk=new Map;
   const pc=path.join(root,'.dart_tool/package_config.json');const j=JSON.parse(fs.readFileSync(pc,'utf8'));for(const p of j.packages){const r=path.resolve(path.dirname(pc),p.rootUri.startsWith('file:')?new URL(p.rootUri).pathname:p.rootUri);this.pk.set(p.name,{root:r,lib:path.join(r,p.packageUri??'lib/'),local:!r.startsWith(SDK)&&!r.includes('/.pub-cache/')})}}
@@ -15,8 +22,9 @@ export class Proj{constructor(root){this.root=root;this.h=new Map;this.t=new Map
  others(){ // every file that is not Dart code, plus every flutter_test_config.dart
   return this._o??=sha([...this.all().filter(f=>!f.endsWith('.dart')||f.endsWith('flutter_test_config.dart')).map(f=>f+sha(fs.readFileSync(f))),fs.readFileSync(path.join(this.root,'.dart_tool/package_config.json'))].join('\n'))}
  closure(f){const seen=new Map,why=[];const st=[f];while(st.length){const x=st.pop();if(seen.has(x))continue;const s=this.text(x);seen.set(x,s===null?'-':sha(s));if(s===null)continue;
-   const code=s.replace(/\/\*[\s\S]*?\*\//g,' ').replace(/(^|[^:'"])\/\/.*$/gm,'$1');const m=WORDS.exec(code);if(m)why.push(path.relative(this.root,x)+' 用到 '+m[1]);
-   for(const d of code.matchAll(/^\s*(?:import|export|part)\b(?!\s+of\b)([^;]*);/gm))for(const u of d[1].matchAll(/(['"])(.*?)\1/g)){const v=u[2];if(v===''||/^[\w.]+$/.test(v)&&!v.endsWith('.dart'))continue;
+   const m=WORDS.exec(s);if(m)why.push(path.relative(this.root,x)+' 用到 '+m[1]); // comments and strings count too: better one run too many
+   const h=heads(s);if(h.odd)why.push(path.relative(this.root,x)+' 看不懂開頭:'+h.odd);
+   for(const v of h.uris){if(v==='')continue;
      if(v.startsWith('dart:')||v.startsWith('package:')){const n=/^package:([^/]+)\/(.*)/.exec(v);const p=n&&this.pk.get(n[1]);if(p?.local){st.push(path.join(p.lib,n[2]));continue}if(!OKLIB.test(v))why.push(path.relative(this.root,x)+' 引用 '+v)}
      else st.push(path.resolve(path.dirname(x),v))}}
   return{seen,why}}

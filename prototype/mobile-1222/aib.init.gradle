@@ -6,6 +6,7 @@ allprojects {
       testClassesDirs = orig.testClassesDirs
       classpath = orig.classpath
       useJUnit()
+      maxParallelForks = orig.maxParallelForks
       doNotTrackState('chosen by aib')
       reports.html.required = false
       reports.junitXml.required = false

@@ -1,0 +1,9 @@
+41 made 40 kept 33 bit 59.643778444
+K01 SURVIVED I18n.kt:12 ls.filter { "=" in it }.associate { it.substringBefore("=").trim() to it.substringAfter("=") } 
+K02 SURVIVED I18n.kt:12 ls.filter { "=" in it }.associate { it.substringBefore("=") to it.substringAfter("=").trim() } 
+K07 SURVIVED Slug.kt:4 s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "-").trim('-') 
+K12 SURVIVED Tax.kt:3 private val rates = mapOf("TW" to 5, "JP" to 11, "HK" to 0) 
+K25 SURVIVED ListModel.kt:24 Load.Failed(e.message ?: "unknownx") 
+K39 SURVIVED Stock.kt:6 i.stock <= 1 -> Level.NONE 
+K40 SURVIVED Stock.kt:11 fun canBuy(i: Item, n: Int): Boolean = n > 1 && n <= i.stock 
+per knife 1.516250799999998 1.8647591620000021 9.173729586

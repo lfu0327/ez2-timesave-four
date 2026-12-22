@@ -1,0 +1,7 @@
+// the ten-times app: 480+ mutations, one pass each
+import fs from 'node:fs';import {execFileSync} from 'node:child_process';import {round} from './flknife.mjs';
+const K0=JSON.parse(fs.readFileSync('knives-fl.json')),KN=[];for(const k of K0){if(k.file.includes('/m0/'))for(let i=0;i<10;i++)KN.push({...k,id:k.id+'m'+i,file:k.file.replace('/m0/',`/m${i}/`),test:k.test.replace('/m0/',`/m${i}/`),old:k.old.replaceAll('m0','m'+i),new:k.new.replaceAll('m0','m'+i)});else KN.push(k)}
+const T='/WORK/mob/wk/kb',L=T+'.l';const fresh=()=>{fs.rmSync(T,{recursive:true,force:true});execFileSync('cp',['-a','fl/big',T])};const ed=(f,a,b)=>{const s=fs.readFileSync(T+'/'+f,'utf8');if(!s.includes(a))throw a;fs.writeFileSync(T+'/'+f,s.replace(a,()=>b))};const say=(c,m,r)=>console.log(c,m,r.secs.toFixed(1),'跑',r.ran,'/',KN.length,JSON.stringify(Object.values(r.res).reduce((a,x)=>(a[x.s]=(a[x.s]??0)+1,a),{})));
+fs.rmSync(L,{force:true});fresh();say('第一輪','沿用',await round(T,KN,{ledger:L}));
+fresh();ed('lib/m0/coupon.dart','final real = cut','// x\n  final real = cut');fs.copyFileSync(L,L+'2');const a=await round(T,KN,{ledger:L+'2'});say('改一支程式一行','沿用',a);const b=await round(T,KN);say('改一支程式一行','全部重跑',b);let w=0;for(const k of KN)if(a.res[k.id].s!==b.res[k.id].s){w++;console.log('★',k.id,a.res[k.id],b.res[k.id])}console.log('比對',KN.length,'不同',w);
+fresh();ed('lib/core/money.dart','final b = StringBuffer();',"final b = StringBuffer('');");fs.copyFileSync(L,L+'2');say('改大家共用的一行','沿用',await round(T,KN,{ledger:L+'2'}));
