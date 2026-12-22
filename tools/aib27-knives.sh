@@ -232,6 +232,9 @@ case "${1:-}" in
     rm -f -- "${R:?}/stop"; spin;;
   again) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }
     [ "$(phase)" = try ] && [ ! -f "$W/try-ok" ] && [ -d "$W/try" ] || { echo "只有 20 把沒全對時才用這個"; exit 1; }
+    for x in "$W"/try/passes/*/; do   # 斷在一半的那一趟,沒咬到的還沒記下來:要先收好才能搬走
+      [ ! -d "$x" ] || [ -f "${x}closed" ] || { echo "上次斷在一半,先 go-on 讓它收好,停了再 again"; exit 1; }
+    done
     mv "$W/try" "$W/try.$(date +%m%d%H%M%S)"; spin;;   # 舊的留著,20 把重新來
   pages) mine || exit 1; ! alive || { echo "還在跑"; exit 1; }; R=$(at); [ -f "$R/pages-blocked" ] || { echo "頁面刀沒有被擋"; exit 1; }
     cat "$R/pages-blocked"; t=$(date +%m%d%H%M%S)   # 重新先試、重新比兩種跑法,不是直接放行

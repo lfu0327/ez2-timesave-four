@@ -783,7 +783,7 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
     for d in dirs {
         let d = Path::new(d);
         // go 的夾:它自己記了哪幾把算數
-        if d.join("valid.tsv").exists() {
+        if d.join("same.txt").exists() {
             // 提交、引擎三台要是同一份
             let t = read(&d.join("same.txt"))?;
             let t = t.lines().take(3).collect::<Vec<_>>().join(" ");
@@ -792,6 +792,18 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
                     return Err(format!("{} 和 {w} 的提交或引擎不一樣", d.display()))
                 }
                 _ => same = Some((t, &dirs[0])),
+            }
+            // 斷在一半、沒收好的那一趟,裡面沒咬到的還沒記下來
+            for p in fs::read_dir(d.join("passes"))
+                .map_err(|e| format!("{}:{e}", d.display()))?
+                .flatten()
+            {
+                if !p.path().join("closed").exists() {
+                    return Err(format!(
+                        "{} 斷在一半還沒收好:先在那台 go-on",
+                        p.path().display()
+                    ));
+                }
             }
             let f = d.join("F-01-逐把看.tsv");
             if f.exists() {
