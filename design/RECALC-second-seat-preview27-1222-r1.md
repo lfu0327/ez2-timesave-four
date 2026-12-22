@@ -22,6 +22,7 @@ R39 要另一席用自己的方法重算。先算完、交出結果，才可以�
 - `COND-changed-first-preview27-1222-draft-r2.md`（裡面有各類的把數）
 - `RUNPLAN-preview27-1222-draft-r1.md`
 - `ASK-security-seat-preview27-1222-r1.md`（裡面有總數）
+- `scratch-tools-preview27-1222/`（我們的小程式）
 - 專案共用資料夾 `timesave-four/` 底下 `pv27-scratch/` 和 `pv27-plan-ee91b2e85/`（我們的小程式和計畫）
 
 ## 要照同一個意思算的地方

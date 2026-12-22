@@ -1,0 +1,22 @@
+knives-04-codex-work.sh	*	a_codex_work_seat_runs_in_the_seat_profile	mac_only	off macOS the test only checks that codex work is refused and returns before the arguments the knife changes
+knives-screen-split-18992.sh	*	aib_capture_takes_three_modes_and_a_fresh_name_only	mac_only	the test returns after the usage lines when it is not macOS; this knife is on what comes after
+knives-copilot-safe.sh	*	a_copilot_seat_home_holds_the_signed_in_user_only	unix	on Windows the test returns after "not verified on windows"; this knife is on what comes after
+knives-27-oneweb.sh	*	only_a_known_terminal_with_nothing_else_in_the_tab_is_closed	mac_only	off macOS the test only checks that nothing is closed and returns
+knives-47-codex-work.sh	*	a_codex_work_seat_writes_its_own_folder_only	mac_only	off macOS codex has no work mode; the test returns after that refusal
+knives-work-deny-claude-08de5.sh	*	a_codex_work_seat_writes_its_own_folder_only	not checked	on macOS it can run; on Linux the test ends after the refusal of codex work and it was not settled by reading whether this knife changes that answer
+knives-provider-maker-sign-c2f0b.sh	*	the_production_fetch_refuses_an_unsigned_file_with_a_measured_hash	mac+windows	the test returns at once on Linux (this_platform() is None there)
+knives-folders.sh	3	*	mac_only	the mark is only asked for in the test's macOS branch
+knives-owner-class-win.sh	*	*	windows_only	off Windows the class is null and the test asks nothing of the lines changed here
+knives-01-windows-j0.sh	1	*	windows_only	off Windows there is no Job object to close: dropping it changes nothing
+knives-optim-c2f0b.sh	11	*	unix	on Windows the compare already ignores case, so the knife changes nothing there
+knives-installed-at-18992.sh	2	*	unix	on Windows cfg!(windows) is already true, so the knife changes nothing there
+knives-t97.sh	1	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-t97.sh	2	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-t97.sh	3	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-t97.sh	4	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-t97.sh	5	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-t97.sh	6	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-t97.sh	7	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-t97.sh	9	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-t97.sh	10	*	mac_only	aibd install refuses off macOS (exit 5) and the test returns or asks for 5 there
+knives-by-hand-devflow-walk.sh	*	*	not checked	needs a real browser given by hand (WALK_BROWSER, job mac-by-hand); the step names are in crates/aib-accept/src/bin/aib-accept-devflow.rs
