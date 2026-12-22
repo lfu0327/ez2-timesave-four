@@ -1,13 +1,13 @@
 #!/bin/bash
 # aib preview.27 換版後的大跑(68167a1f),一台測試 Mac 一份。2026-12-23。27 換好、實測過了才開始。
-#   先試 20 把  bash aib27-knives.sh start 1 本倉提交
-#               bash aib27-knives.sh start 2 本倉提交 工具包的sha256     (第 3 台把 2 改成 3)
-#   20 把全對,才全跑   第 1 台 full;第 2、3 台 full F-01單子的sha256
+#   第 1 台先試 20 把       bash aib27-knives.sh start 1 本倉提交        全對才全跑:full
+#   第 2、3 台(等 F-01 看過)  start 2 本倉提交 工具包的sha256 F-01單子的sha256   一樣先試 20 把,再 full
 #   看     look            停 stop            停了、查完要接著跑 go-on    20 把沒全對,查完要重試 again
-#   多拿/少拿幾批  take G-19 G-20 / give G-19 G-20
+#   多拿/少拿幾批  take G-19 G-20 / give G-19 G-20      頁面刀被擋,查完要再放行 pages
+#   第一次編超過 15 分鐘(基準紅)  jobs 8(同時編幾個,原本 4),再 again 或 go-on
 #   收結果 pack            跑完清 clean(只清編譯和下載的;帳本、收據留著)
-# 第 1 台自己編引擎,試完印工具包的 sha256,第 2、3 台拿同一份工具包先試。
-# 全跑時第 1 台先跑 F-01(50 把),印單子的 sha256;另一席逐把看過、全對,第 2、3 台才拿得到那個值。
+# 第 1 台自己編引擎,全跑時先跑 F-01(50 把)。look 會印工具包和 F-01 單子的 sha256。
+# 另一席逐把看過 F-01、全對,才把兩個 sha256 給第 2、3 台(安全席的條件);工具包要用同一份檔。
 # 只在自己新建的夾裡做事。不用 sudo、不改設定、不停別人的程式。有人在用就等,不搶。
 # 維護者這次的例外(Andy 12-23 00:17「可以,換版後再跑」),安全席不同意先換版。
 set -u
@@ -38,12 +38,12 @@ drop() {  # 只刪這支自己建的
   done
 }
 busy() {  # 有刀、測試、編譯、走查、aibd 在跑就印出來;只看程式名字,不比整行字
-  ps -axwwo pid=,etime=,comm= | awk '{p=$1;e=$2;c=$0;sub(/^ *[0-9]+ +[^ ]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n]}'
+  ps -axwwo pid=,etime=,comm= | awk '{p=$1;e=$2;c=$0;sub(/^ *[0-9]+ +[^ ]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n](c~/aib-knife-root-/?"(刀的工作夾裡留下的)":"")}'
   ps -axwwo pid=,args= | awk '{p=$1;$1="";sub(/^ +/,"");if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib27-suite[^ ]*\/suite\.sh __run|aib27-release[^ ]*\/release\.sh __run|aib27-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}'
 }
 iso() {  # 乾淨環境:只留下面這些
   env -i PATH="$RP" HOME="$T" USERPROFILE="$T" USER="$(id -un)" LOGNAME="$(id -un)" SHELL=/bin/zsh LANG=en_US.UTF-8 \
-    ${TMPDIR:+TMPDIR="$TMPDIR"} CARGO_HOME="$W/cargo" RUSTUP_HOME="${RUSTUP_HOME:-$REAL/.rustup}" CARGO_BUILD_JOBS=4 \
+    ${TMPDIR:+TMPDIR="$TMPDIR"} CARGO_HOME="$W/cargo" RUSTUP_HOME="${RUSTUP_HOME:-$REAL/.rustup}" CARGO_BUILD_JOBS="$(cat "$W/jobs" 2>/dev/null || echo 4)" \
     CARGO_TERM_COLOR=never GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1 AIB27K_REAL="$REAL" "$@"
 }
 snap() {  # 記檔名、大小、雜湊,不記內容;租約檔本來就會變,不記
@@ -102,7 +102,7 @@ hook() {
         [ "$1" = 0 ] || r=1
       else echo "跑前跑後沒比成"; r=1; fi
       p=$(probe); echo "launchctl 小工作 $p(要 0)"; [ "$p" = 0 ] || r=1
-      [ -z "$(git -C "$W/src" status --porcelain)" ] || { echo "跑完原始碼有變"; r=1; }
+      [ -z "$(git -C "$W/src" status --porcelain)" ] || { echo "跑完原始碼有變:"; git -C "$W/src" status --porcelain | head -20; r=1; }
       ( cd "$W/src" && lease python3 aib/cli.py lease release --run-id "$RID" ) || echo "租約沒還成,這支結束後會自動失效"
       rm -f -- "${d:?}/before.json" "${d:?}/after.json"; exit $r;;
   esac
@@ -112,7 +112,7 @@ hook() {
 hw() { system_profiler -json SPHardwareDataType 2>/dev/null | sed -n 's/.*"machine_name" *: *"\([^"]*\)".*/\1/p' | head -1; }
 start() {
   no() { echo "沒有開始:$1"; exit 1; }
-  N=${1:-}; C=${2:-}; KS=${3:-}
+  N=${1:-}; C=${2:-}; KS=${3:-}; F1=${4:-}
   [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || no "不是 Apple 晶片的 Mac"
   [ "$(id -u)" != 0 ] || no "不要用 sudo"
   [ -f "$0" ] || no "請先存成檔再跑"
@@ -124,7 +124,8 @@ start() {
     *) no "要說第幾台:1、2 或 3";;
   esac
   if [ "$N" != 1 ]; then
-    is64 "$KS" || no "第 2、3 台要給工具包的 sha256(第 1 台試完會印)"
+    is64 "$KS" && is64 "$F1" || no "第 2、3 台要等另一席逐把看過 F-01,拿到工具包和 F-01 單子兩個 sha256 才開"
+    [ "$KS" != "$F1" ] || no "兩個 sha256 一樣,拿錯了"
     [ "$(sha "$KIT")" = "$KS" ] || no "工具包(${KIT})不在,或 sha256 不對"
   fi
   [ ! -e "$W" ] || no "已經有 ${W}。看進度用 look,接著跑用 go-on"
@@ -137,29 +138,30 @@ start() {
   ( ulimit -S -n 4096 ) 2>/dev/null || no "開檔上限調不到 4096(現在 $(ulimit -n),最高 $(ulimit -H -n))"
   [ "$(ps -o pri= -p $$ | tr -d ' ')" -gt 4 ] || no "這個視窗在背景層級,請在一般終端機開"
   mkdir "$W" "$W/bin" || no "建不了 ${W}"
-  echo "$RID" > "$W/.mine"; echo "$N" > "$W/lane"; echo "$C" > "$W/ts-commit"; : > "$W/f01"; echo try > "$W/phase"; cp "$0" "$W/knives.sh"; : > "$W/log.txt"
+  echo "$RID" > "$W/.mine"; echo "$N" > "$W/lane"; echo "$C" > "$W/ts-commit"; echo "$F1" > "$W/f01"; echo 4 > "$W/jobs"; echo try > "$W/phase"; cp "$0" "$W/knives.sh"; : > "$W/log.txt"
   spin
 }
 full() {  # 試的 20 把全部咬到、對照也對,才准全跑
   mine || { echo "還沒試過,先用 start"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }
   [ "$(phase)" = try ] || { echo "已經在全跑了。停著的話用 go-on"; exit 1; }
   [ -f "$W/try-ok" ] || { echo "20 把還沒全對,不能全跑。用 look 看"; exit 1; }
-  if [ "$(cat "$W/lane")" != 1 ]; then
-    is64 "${1:-}" || { echo "第 2、3 台要等另一席逐把看過 F-01,給那張單子的 sha256"; exit 1; }
-    echo "$1" > "$W/f01"
-  fi
+  mkdir -p "$W/run"   # 試的時候沒咬到過的,後來咬到也要人看:帶過去
+  [ -f "$W/run/parked.tsv" ] || cat "$W"/try*/parked.tsv 2>/dev/null | grep -E '沒咬到|紅在別處' > "$W/run/parked.tsv"
   echo full > "$W/phase"; spin
 }
 spin() {
   nohup /usr/bin/caffeinate -i -m -s /bin/bash "$W/knives.sh" __run >> "$W/run.out" 2>&1 < /dev/null &
-  sleep 2; echo "開跑了(第 $(cat "$W/lane") 台,剩 $(gb) GB)。關掉視窗、斷線都會繼續。看進度:bash \"$W/knives.sh\" look"
+  sleep 3; alive || { echo "沒有開起來,看 ${W}/log.txt 和 run.out"; return 1; }
+  echo "開跑了(第 $(cat "$W/lane") 台,剩 $(gb) GB)。關掉視窗、斷線都會繼續。看進度:bash \"$W/knives.sh\" look"
 }
 fetch() {  # 倉 分支 提交 夾
-  [ -d "$4/.git" ] && [ "$(git -C "$4" rev-parse HEAD 2>/dev/null)" = "$3" ] && return 0
+  [ -d "$4/.git" ] && [ "$(git -C "$4" rev-parse HEAD 2>/dev/null)" = "$3" ] && [ -z "$(git -C "$4" status --porcelain 2>&1)" ] && return 0   # 下載到一半斷了的不算
   drop "$4"; iso git clone -q --branch "$2" "$1" "$4" && iso git -C "$4" checkout -q --detach "$3" && [ "$(git -C "$4" rev-parse HEAD)" = "$3" ]
 }
 tools() {
-  [ -f "$W/bin/SHA256SUMS" ] && ( cd "$W/bin" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1 ) && return 0
+  if [ -f "$W/bin/SHA256SUMS" ] && ( cd "$W/bin" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1 ); then
+    [ "$(cat "$W/lane")" != 1 ] || [ -f "$KIT" ] || kit; return
+  fi
   if [ "$(cat "$W/lane")" != 1 ]; then   # 三台用同一份檔,才會一模一樣
     tar xzf "$KIT" -C "$W/bin" && ( cd "$W/bin" && shasum -a 256 -c SHA256SUMS >/dev/null ); return
   fi
@@ -171,20 +173,25 @@ tools() {
   ( cd "$W/ts/tools/knife-watch" && iso CARGO_TARGET_DIR="$W/target" cargo build -q --locked ) || return 1
   cp "$W/target/debug/aib-lease" "$W/target/debug/knife-watch" "$W/bin/" || return 1
   drop "$W/target" "$W/eng"
-  ( cd "$W/bin" && shasum -a 256 aib-xtask aib-knife aib-lease knife-watch > SHA256SUMS && tar czf "$KIT.tmp" aib-xtask aib-knife aib-lease knife-watch SHA256SUMS ) && mv "$KIT.tmp" "$KIT" || return 1
+  ( cd "$W/bin" && shasum -a 256 aib-xtask aib-knife aib-lease knife-watch > SHA256SUMS ) && kit
+}
+kit() {
+  ( cd "$W/bin" && tar czf "$KIT.tmp" aib-xtask aib-knife aib-lease knife-watch SHA256SUMS ) && mv "$KIT.tmp" "$KIT" || return 1
   say "工具包:${KIT} sha256 $(sha "$KIT")"
 }
 run() {
   ulimit -S -n 4096 2>/dev/null; L=$(ulimit -n); say "開檔上限 ${L}(要 4096;256 時整包測試會因為開檔不夠而紅)"
   [ "$L" = unlimited ] || [ "$L" -ge 4096 ] || { say "停:開檔上限調不上去"; exit 1; }
-  echo $$ > "$W/pid"; T=$(cd "$(mktemp -d)" && pwd -P) || exit 1
+  ! alive || { say "已經有一個在跑,這個不開"; exit 1; }
+  echo $$ > "$W/pid"; sleep 1; [ "$(cat "$W/pid")" = $$ ] || { say "同時開了兩個,這個退出"; exit 1; }
+  T=$(cd "$(mktemp -d)" && pwd -P) || exit 1
   G1=""; trap '[ -z "$G1" ] || kill "$G1" 2>/dev/null; drop "$T"' EXIT
   say "開始"
   fetch "$TSF" "$TSB" "$(cat "$W/ts-commit")" "$W/ts" && fetch "$AIB" "$FB" "$F" "$W/src" || { say "停:原始碼下載不對"; exit 1; }
   tools || { say "停:工具編不過或對不上,看 run.out"; exit 1; }
   R=$(at); mkdir -p "$R"; F1=$(cat "$W/f01"); n=$(cat "$W/lane"); l=$n; o=$ORDER
   [ "$(phase)" = full ] || { l=1; o=$TRY; }   # 試的那 20 把每台都一樣,不分台
-  ( while sleep 60; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
+  ( while sleep 60 && kill -0 $$ 2>/dev/null; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
   iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
     --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
   if [ "$r" = 0 ] && [ "$(phase)" = try ]; then touch "$W/try-ok"; say "20 把全部咬到。人看過單子,就可以 full"; return; fi
@@ -224,10 +231,14 @@ case "${1:-}" in
   again) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }
     [ "$(phase)" = try ] && [ ! -f "$W/try-ok" ] && [ -d "$W/try" ] || { echo "只有 20 把沒全對時才用這個"; exit 1; }
     mv "$W/try" "$W/try.$(date +%m%d%H%M%S)"; spin;;   # 舊的留著,20 把重新來
+  pages) mine || exit 1; ! alive || { echo "還在跑"; exit 1; }; R=$(at); [ -f "$R/pages-blocked" ] || { echo "頁面刀沒有被擋"; exit 1; }
+    cat "$R/pages-blocked"; t=$(date +%m%d%H%M%S)   # 重新先試、重新比兩種跑法,不是直接放行
+    for x in pages-blocked page-streams page-gate.txt; do [ ! -f "$R/$x" ] || mv "$R/$x" "$R/$x.$t"; done; echo "下次 go-on 會從頭先試一次";;
+  jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -d run ] || set -- run "$@"
     tar czf "$P" --exclude '*/full' --exclude plan.json "$@" && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
     drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run 和 ${W}/try";;
-  *) sed -n 2,11p "$0"; exit 2;;
+  *) sed -n 2,12p "$0"; exit 2;;
 esac

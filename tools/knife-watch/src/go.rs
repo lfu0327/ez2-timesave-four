@@ -136,6 +136,10 @@ impl State {
     fn open(&self, k: &String) -> bool {
         !self.valid.contains(k) && !self.parked.contains(k) && !self.late.contains(k)
     }
+    /// 等單獨補跑的。
+    fn waits(&self, k: &String) -> bool {
+        self.late.contains(k) && !self.valid.contains(k) && !self.parked.contains(k)
+    }
     /// 這台的批,照單子的先後。
     fn mine<'a>(&self, o: &'a Order, lane: usize) -> Vec<&'a (String, Vec<String>)> {
         let l = lanes(o);
@@ -180,6 +184,28 @@ fn next(s: &State, o: &Order, lane: usize, page_ok: bool, blocked: bool, kind: K
                 .collect(),
         );
     }
+    // F-01 逾時的馬上單獨補跑:另外兩台在等這張單子
+    for (_, ks) in mine.iter().filter(|b| b.0.starts_with("F-")) {
+        if ks.iter().any(|k| s.open(k)) {
+            continue;
+        }
+        let late = |night: bool| -> Vec<String> {
+            ks.iter()
+                .filter(|k| s.waits(k) && kind(k).1 == night)
+                .cloned()
+                .collect()
+        };
+        let (day, night) = (late(false), late(true));
+        if !day.is_empty() {
+            return Next::Late(day);
+        } else if !night.is_empty() {
+            return if page_ok {
+                Next::Late(night)
+            } else {
+                Next::Wait
+            };
+        }
+    }
     let mut wait = false;
     for (b, ks) in left {
         if page_batch(b) {
@@ -199,11 +225,7 @@ fn next(s: &State, o: &Order, lane: usize, page_ok: bool, blocked: bool, kind: K
     }
     let ks: BTreeSet<&String> = mine.iter().flat_map(|b| &b.1).collect();
     let (mut page, mut night, mut late) = (Vec::new(), Vec::new(), Vec::new());
-    for k in s
-        .late
-        .iter()
-        .filter(|k| ks.contains(k) && !s.valid.contains(*k) && !s.parked.contains(*k))
-    {
+    for k in s.late.iter().filter(|k| ks.contains(k) && s.waits(k)) {
         match kind(k) {
             (true, _) => page.push(k.clone()),
             (_, true) => night.push(k.clone()),
@@ -439,14 +461,19 @@ impl Go {
             .join(" | ");
         self.receipt(d, name, &line, why.as_deref(), rc, t0)?;
         self.take_back(d)?;
+        // 沒咬到、紅在別處的,不管在哪個夾(批尾再跑的那一把、帳本壞掉的也算)、這一趟收不收,都留給人看
+        let bad: BTreeSet<String> = subs(d)
+            .iter()
+            .filter(|s| s.join("plan.json").exists())
+            .flat_map(|s| {
+                let b = tail(s);
+                not_bitten(s)
+                    .into_iter()
+                    .map(move |(k, w)| format!("{k}\t{b}\t{w}\t{}\n", tail(d)))
+            })
+            .collect();
+        append(&self.p("parked.tsv"), &bad.into_iter().collect::<String>())?;
         if rc != 0 {
-            // 不收的是「算數」;沒咬到、紅在別處的照樣留給人看
-            let p: String = res
-                .iter()
-                .filter(|r| ["沒咬到", "紅在別處"].contains(&r.why))
-                .map(|r| format!("{}\t{}\t{}\t{pn}\n", r.knife, r.batch, r.why))
-                .collect();
-            append(&self.p("parked.tsv"), &p)?;
             append(&self.p("not-counted.tsv"), &format!("{pn}\n"))?;
             append(&d.join("closed"), "跑後的檢查沒過,這一趟不收\n")?;
             return Ok(Some(format!(
@@ -464,10 +491,8 @@ impl Go {
                 "逾時" | "只紅在量時間" if !again => t += &row,
                 // 基準紅了、連續沒跑成而停的:查完再跑一次,不算這把的結果
                 "沒跑成" if why.is_some() => {}
-                "沒咬到" | "紅在別處" | "沒跑成" | "逾時" | "只紅在量時間" => {
-                    p += &row
-                }
-                _ => {} // 太久、沒有列:下一趟再跑
+                "沒跑成" | "逾時" | "只紅在量時間" => p += &row,
+                _ => {} // 沒咬到的上面記了;太久、沒有列:下一趟再跑
             }
         }
         append(&self.p("valid.tsv"), &v)?;
@@ -597,7 +622,7 @@ impl Go {
             .iter()
             .filter(|d| !d.join("closed").exists())
         {
-            kill_left(d);
+            kill_left(d, &self.knife);
             clean(&d.join(crate::MINE));
             let n = tail(d);
             let after = self.hook("after", d)? == 0;
@@ -673,6 +698,12 @@ impl Go {
     #[allow(clippy::type_complexity)]
     fn knives(&self, d: &Path, files: &[PathBuf]) -> R<(Option<String>, Vec<(String, bool)>)> {
         let mut kids = Vec::new();
+        let mut j = self.j.clone();
+        j.out = d.to_path_buf();
+        let sh = std::sync::Mutex::new(crate::Shared {
+            roots: crate::roots(),
+            ..crate::Shared::default()
+        });
         for (i, f) in files.iter().enumerate() {
             let out = d.join(if i == 0 {
                 "run.out".to_owned()
@@ -689,10 +720,14 @@ impl Go {
                 .stderr(log)
                 .spawn()
                 .map_err(|e| format!("aib-knife 開不了:{e}"))?;
+            if let Ok(mut s) = sh.lock() {
+                s.kids.insert(i.to_string(), kid.id());
+            }
             kids.push((kid, out, None));
         }
         let mut stop = None;
         while kids.iter().any(|k| k.2.is_none()) {
+            crate::note_roots(&j, &sh)?;
             for (k, _, st) in &mut kids {
                 if st.is_none() {
                     *st = k.try_wait().map_err(|e| e.to_string())?;
@@ -708,6 +743,7 @@ impl Go {
             }
             std::thread::sleep(Duration::from_millis(500));
         }
+        clean(&d.join(crate::MINE));
         let out = kids
             .iter()
             .map(|(_, p, st)| {
@@ -802,14 +838,11 @@ impl Go {
         )
     }
 
-    /// F-01 都有結果了,就要有給人看的單子(不管最後一把是怎麼跑完的)。
+    /// F-01 每一把都有最後的結果了,就要有給人看的單子;後來重跑過、內容變了就換新的。
     fn f01_done(&self, s: &State) -> R<()> {
-        for (b, _) in s.mine(&self.order, self.lane) {
-            if b.starts_with("F-")
-                && self.left(s, b, None).1.is_empty()
-                && !self.p("F-01-逐把看.tsv").exists()
-            {
-                self.f01_sheet(b)?;
+        for (b, ks) in s.mine(&self.order, self.lane) {
+            if b.starts_with("F-") && !ks.iter().any(|k| s.open(k) || s.waits(k)) {
+                self.f01_sheet(b, ks)?;
             }
         }
         Ok(())
@@ -1024,17 +1057,11 @@ impl Go {
                     }
                     let l = self.left(&s, &b, Some(night));
                     let (w, _) = self.go(&b, std::slice::from_ref(&l), false, 1)?;
-                    if b.starts_with("F-") && w.is_none() {
-                        let s = State::load(&self.j.out)?;
-                        let bad =
-                            l.1.iter()
-                                .any(|k| s.parked.contains(k) || s.late.contains(k));
-                        self.f01_done(&s)?;
-                        if bad {
-                            return self.halt(&format!("{b} 不是全部咬到,後面都不跑"));
-                        }
+                    if w.is_none() {
+                        self.f01_bad(&l.1)?
+                    } else {
+                        w
                     }
-                    w
                 }
                 Next::Pages(bs) => {
                     let streams = fs::read_to_string(self.p("page-streams")).unwrap_or_default();
@@ -1060,7 +1087,9 @@ impl Go {
                 }
                 Next::Late(ks) => {
                     let pages = self.is_page(&ks[0]);
-                    let (n, name) = if pages {
+                    let (n, name) = if self.in_f01(&ks[0]) {
+                        (if pages { 8 } else { 400 }, "LATE-F")
+                    } else if pages {
                         (8, "LATE-P")
                     } else {
                         (400, "LATE-C")
@@ -1073,8 +1102,14 @@ impl Go {
                     if s.tries.get(&ls[0].0).is_some_and(|n| *n >= TRIES) {
                         return self.halt("逾時的單獨補跑好幾趟還有不算的");
                     }
-                    self.go(if pages { "LATE-PAGES" } else { "LATE" }, &ls, pages, 1)?
-                        .0
+                    let w = self
+                        .go(if pages { "LATE-PAGES" } else { "LATE" }, &ls, pages, 1)?
+                        .0;
+                    if w.is_none() {
+                        self.f01_bad(&ks)?
+                    } else {
+                        w
+                    }
                 }
             };
             if let Some(w) = why {
@@ -1101,46 +1136,68 @@ impl Go {
         Ok(i32::from(miss > 0))
     }
 
+    fn in_f01(&self, k: &String) -> bool {
+        let f = |b: &&(String, Vec<String>)| b.0.starts_with("F-") && b.1.contains(k);
+        self.order.batches.iter().any(|b| f(&b))
+    }
+
+    /// 剛跑的這幾把是 F-01 的,而且有不是咬到的:停,後面都不跑。
+    fn f01_bad(&self, ks: &[String]) -> R<Option<String>> {
+        let s = State::load(&self.j.out)?;
+        self.f01_done(&s)?;
+        let bad = ks.iter().any(|k| self.in_f01(k) && s.parked.contains(k));
+        Ok(bad.then(|| "先跑的那一批(F-)不是全部咬到,後面都不跑".to_owned()))
+    }
+
     /// 給另一席逐把看紅因用的單子。另外兩台要拿這一份的雜湊才開得了。
-    fn f01_sheet(&self, b: &str) -> R<()> {
+    fn f01_sheet(&self, b: &str, ks: &[String]) -> R<()> {
         let mut t = String::from("編號\t刀檔\t改的檔\t應該紅的測試\t結果\t紅了哪些\n");
-        // 只收有記進「算數、要人看、等補跑」的那一次;壞掉的帳本不擋
-        let mut told: BTreeSet<(String, String)> = BTreeSet::new();
-        for n in ["valid.tsv", "parked.tsv", "timeout.tsv"] {
-            for r in table(&self.p(n))?.into_iter().filter(|r| r.len() == 4) {
-                told.insert((r[0].clone(), r[3].clone()));
-            }
-        }
+        // 每一把用最後一次有記進「算數、要人看」的那一趟;壞掉的帳本不擋
         let not = first(&self.p("not-counted.tsv"))?;
-        let mut rows: BTreeMap<String, rules::Row> = BTreeMap::new();
-        for d in subs(&self.p("passes"))
-            .iter()
-            .filter(|d| !not.contains(&tail(d)))
-        {
-            for r in ledger(&d.join(b)).unwrap_or_default() {
-                if told.contains(&(r.knife.clone(), tail(d))) {
-                    rows.insert(r.knife.clone(), r);
+        let void: BTreeSet<Vec<String>> = table(&self.p("voided.tsv"))?.into_iter().collect();
+        let mut told: BTreeMap<String, String> = BTreeMap::new();
+        for n in ["valid.tsv", "parked.tsv"] {
+            for r in table(&self.p(n))?.into_iter().filter(|r| {
+                r.len() == 4 && ks.contains(&r[0]) && (n == "parked.tsv" || !not.contains(&r[3]))
+            }) {
+                if !void.contains(&vec![r[0].clone(), r[3].clone()]) {
+                    told.insert(r[0].clone(), r[3].clone());
                 }
             }
         }
-        for r in rows.values() {
-            let k = self.plan.get("knives").get(&r.knife);
-            let f = |n: &str| k.get(n).str().unwrap_or("?").to_owned();
+        for k in ks {
+            let v = self.plan.get("knives").get(k);
+            let f = |n: &str| v.get(n).str().unwrap_or("?").to_owned();
+            let row = told.get(k).and_then(|p| {
+                subs(&self.p("passes").join(p))
+                    .iter()
+                    .flat_map(|s| ledger(s).unwrap_or_default())
+                    .find(|r| r.knife == *k)
+            });
+            let (st, why) = row.map_or(
+                ("沒有列,看 parked.tsv".to_owned(), String::new()),
+                |r| (r.status.clone(), r.failed.join(" ")),
+            );
             t += &format!(
-                "{}\t{}\t{}\t{}\t{}\t{}\n",
-                r.knife,
+                "{k}\t{}\t{}\t{}\t{st}\t{why}\n",
                 f("at"),
                 f("file"),
                 f("expect_fail"),
-                r.status,
-                r.failed.join(" ")
             );
         }
         let p = self.p("F-01-逐把看.tsv");
+        if p.exists() {
+            if read(&p)? == t {
+                return Ok(());
+            }
+            let old = self.p(&format!("F-01-逐把看.舊-{}.tsv", now()));
+            fs::rename(&p, old).map_err(|e| e.to_string())?;
+            self.say(&format!("{b} 有重跑過,單子換了:看過舊的那張,要重看"));
+        }
         fs::write(&p, t).map_err(|e| e.to_string())?;
         self.say(&format!(
             "{b} 的逐把單子好了({} 把),sha256 {}",
-            rows.len(),
+            ks.len(),
             sha(&p)?
         ));
         Ok(())
@@ -1198,7 +1255,7 @@ fn tail(d: &Path) -> String {
 
 /// 上次留下、還在跑的引擎:指令列裡有這一趟的夾才是自己開的。
 #[cfg(unix)]
-fn kill_left(d: &Path) {
+fn kill_left(d: &Path, knife: &Path) {
     let Ok(o) = Command::new("ps")
         .args(["-axww", "-o", "pid=,args="])
         .output()
@@ -1206,18 +1263,20 @@ fn kill_left(d: &Path) {
         return;
     };
     let want = format!("{}/", d.display());
+    let knife = format!("{} --repo ", knife.display()); // 這支 aib-knife 是自己夾裡的那一份
     for l in String::from_utf8_lossy(&o.stdout).lines() {
         let Some((p, a)) = l.trim().split_once(' ') else {
             continue;
         };
-        if let (true, true, Ok(p)) = (a.contains("knife-fleet run"), a.contains(&want), p.parse()) {
+        let ours = a.contains("knife-fleet run") && a.contains(&want) || a.contains(&knife);
+        if let (true, Ok(p)) = (ours, p.parse()) {
             println!("停下上次留下的引擎 {p}");
             crate::kill_tree(p);
         }
     }
 }
 #[cfg(not(unix))]
-fn kill_left(_: &Path) {}
+fn kill_left(_: &Path, _: &Path) {}
 
 fn at(t: u64) -> String {
     // 台北時間,月日時分秒
@@ -1337,6 +1396,7 @@ pub fn go(a: &[String]) -> R<i32> {
     } else {
         fs::write(&who, &same).map_err(|e| e.to_string())?;
     }
+    fs::write(out.join("f01.txt"), &f01).map_err(|e| e.to_string())?;
     let order = Order::read(&text)?;
     // 刀的內容由引擎在這個提交上排;單子上每一把都要在
     let full = out.join("full");
@@ -1493,6 +1553,21 @@ mod tests {
         };
         assert_eq!(n(&[], true), Next::Knives("F-01".into(), false));
         assert_eq!(n(&["a"], true), Next::Knives("F-01".into(), true));
+        // F-01 逾時的馬上補跑,不排到最後
+        let l = |valid: &[&str], late: &[&str], page_ok| {
+            let s = State {
+                valid: set(valid),
+                late: set(late),
+                ..State::default()
+            };
+            next(&s, &o, 1, page_ok, false, &kind)
+        };
+        assert_eq!(l(&["n"], &["a"], true), Next::Late(vec!["a".into()]));
+        assert_eq!(l(&["a"], &["n"], false), Next::Wait);
+        assert_eq!(
+            l(&["a", "n"], &["a"], true),
+            Next::Knives("R-01".into(), false)
+        );
         assert_eq!(n(&["a"], false), Next::Wait);
         assert_eq!(n(&["a", "n"], false), Next::Knives("R-01".into(), false));
         assert_eq!(

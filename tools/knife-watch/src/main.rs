@@ -609,12 +609,19 @@ fn clean(list: &Path) {
         return;
     };
     let there = roots();
-    for p in t.lines().map(PathBuf::from).filter(|p| there.contains(p)) {
+    for p in t.lines().map(PathBuf::from) {
         let tok = p
             .file_name()
             .and_then(|n| n.to_str())
             .and_then(|n| n.strip_prefix("aib-knife-root-"))
-            .unwrap_or("");
+            .filter(|t| t.len() == 16 && t.bytes().all(|b| b.is_ascii_hexdigit()));
+        let Some(tok) = tok else {
+            continue; // 斷電時寫到一半的
+        };
+        kill_in(&format!("/aib-knife-root-{tok}/")); // 夾已經清掉了,裡面開的程式還可能活著
+        if !there.contains(&p) {
+            continue;
+        }
         if fs::read_to_string(p.join(MARKER)).ok().as_deref() != Some(tok) {
             println!("留著沒清(記號對不上):{}", p.display());
             continue;
@@ -626,6 +633,36 @@ fn clean(list: &Path) {
             println!("清掉被停掉那批的工作夾:{}", p.display());
         }
     }
+}
+
+/// 測試留下、脫離出去的程式:執行檔就在自己那個工作夾裡的才停。不停的話,之後會被當成「有人在用」。
+fn kill_in(root: &str) {
+    #[cfg(unix)]
+    for col in ["comm=", "args="] {
+        // Mac 的 comm 是完整路徑,Linux 只有名字,要看指令列的第一個字
+        let Ok(o) = Command::new("ps")
+            .args(["-axww", "-o", &format!("pid=,{col}")])
+            .output()
+        else {
+            return;
+        };
+        for l in String::from_utf8_lossy(&o.stdout).lines() {
+            let Some((p, c)) = l.trim().split_once(' ') else {
+                continue;
+            };
+            let exe = if col == "comm=" {
+                c
+            } else {
+                c.split_whitespace().next().unwrap_or("")
+            };
+            if let (true, Ok(p)) = (exe.contains(root), p.parse()) {
+                println!("停下自己留下的 {p}");
+                kill_tree(p);
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = root;
 }
 
 /// 有的測試會留下唯讀的夾,不先打開就刪不掉,一次可能留 9 GB。連結不跟。
@@ -740,6 +777,7 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
         .filter_map(|l| l.split_whitespace().last().map(str::to_owned))
         .collect();
     let mut same: Option<(String, &String)> = None;
+    let (mut sheet, mut gave) = (None, Vec::new());
     let mut parked: BTreeSet<String> = BTreeSet::new();
     let mut ok: BTreeMap<String, usize> = BTreeMap::new();
     for d in dirs {
@@ -755,6 +793,15 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
                 }
                 _ => same = Some((t, &dirs[0])),
             }
+            let f = d.join("F-01-逐把看.tsv");
+            if f.exists() {
+                sheet = Some(go::sha(&f)?);
+            }
+            gave.extend(
+                fs::read_to_string(d.join("f01.txt"))
+                    .ok()
+                    .filter(|t| !t.is_empty()),
+            );
             parked.extend(go::first(&d.join("parked.tsv"))?);
             for k in go::valid(d)? {
                 *ok.entry(k).or_default() += 1;
@@ -796,6 +843,10 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
     ok.retain(|k, _| !parked.contains(k));
     parked.iter().for_each(|k| println!("要人看 {k}"));
     let miss: Vec<_> = want.iter().filter(|k| !ok.contains_key(*k)).collect();
+    let wrong = gave.iter().any(|g| Some(g) != sheet.as_ref());
+    if wrong {
+        println!("另外兩台給的 F-01 單子 sha256 不是現在這張:給錯了,或看過以後又重跑過,要重看");
+    }
     let extra: Vec<_> = ok.keys().filter(|k| !want.contains(*k)).collect();
     let twice = ok.values().filter(|n| **n > 1).count();
     miss.iter().for_each(|k| println!("還沒有 {k}"));
@@ -807,5 +858,5 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
         miss.len(),
         extra.len()
     );
-    Ok(i32::from(!miss.is_empty() || !extra.is_empty()))
+    Ok(i32::from(wrong || !miss.is_empty() || !extra.is_empty()))
 }
