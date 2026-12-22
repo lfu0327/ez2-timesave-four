@@ -6,7 +6,8 @@ Andy 12-22 14:07「尤其是跑每一把小刀，都要能即時知道，能不�
 做法:`DESIGN-per-knife-live-resume-1222-r3.md`(設計 A)、`DESIGN-five-for-users-1222-r3.md`、`DESIGN-four-plugins-alone-together-1222-r2.md`(四顆各自用、合用、三平台)、`DESIGN-page-data-map-1222-r1.md`。數字:`MEASURE-smallsite-1222-r1.md`。
 大小只分小 / 中 / 大,不估幾天。
 
-## 建議順序
+## 順序(Andy 12-22 15:30:「照順序做」)
+同意的是這個先後。最後一節的八題還沒逐題答,碰到的那一步要先問。
 
 | 順序 | 做什麼 | 大小 | 要先有 | 省什麼 | 算過關 | 會少跑嗎 |
 |---|---|---|---|---|---|---|
