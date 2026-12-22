@@ -56,7 +56,7 @@ cmp /home/user/g/grade27.tsv /home/user/ez2-timesave-four/design/LIST-grade-tria
 | 什麼 | 倉和分支 | 完整提交 |
 |---|---|---|
 | **本條線的產出** | `lfu0327/ez2-timesave-four` 的 `claude/project-thread-eqqimm`（沒有 PR；這個倉是公開的） | 看分支最新的一筆（`git log -1`）。16:36 那版是 `6d75526c2870229f03315747834bca73867cfe2d` |
-| 27 的草稿（別人的） | `ez2app/ez2-aib` 的 `claude/relay-auto-continue-1222`，草稿 PR #1038 | `7fa40bb414e1c7f8a4259181309293f6ac86cb27`，**還不是最後提交**，會再推 |
+| 27 的草稿（別人的） | `ez2app/ez2-aib` 的 `claude/relay-auto-continue-1222`，草稿 PR #1038 | 16:59 是 `e29037ddeb70310b0195062ac90a373428916c9c`，**還不是最後提交**，會再推 |
 | 刀引擎 | 同倉 `feat/knife-fleet-743dd662f2` | `743dd662f24f129fe24110fcce8733391ca35951` |
 | 規則 `docs/DEV-RULES.md` 的底版 | 同倉 `base/r40-ui-same` | `902a4b0322d2a2d55efef4e4f63c5b4a033dd9d6` |
 
