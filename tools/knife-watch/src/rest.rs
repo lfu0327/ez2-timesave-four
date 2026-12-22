@@ -64,17 +64,17 @@ const SCRIPTS: [Own; 2] = [
 ];
 
 /// 自己跑的刀檔印的字裡,有沒有一把沒咬到。停在半路、斷電的也看。
-/// 引擎把「編不過」當紅在別處,要人看,這裡也一樣;只有兩種不算:
-/// errorcode 的 E0 本來就要那樣(前面剛好兩把 KNIFE-BUILD 咬到的那一行),
-/// 和我們自己停的、斷電的(`cut`),那時編到一半會長得一樣。
-fn script_missed(path: &str, text: &str, cut: bool) -> bool {
+/// 引擎把「編不過」當紅在別處,要人看,這裡也一樣。只有兩種不算:被訊號砍掉的(`rc=-`),
+/// 和 errorcode 的 E0,它本來就要那樣(前面剛好兩把 KNIFE-BUILD 咬到的那一行)。
+/// 我們自己停的不會印出假的:`kill_tree` 先凍住整串才砍。
+fn script_missed(path: &str, text: &str) -> bool {
     let e = path.ends_with("knives-errorcode.sh");
     let mut built = 0;
     text.lines().any(|l| {
         let build = l.starts_with("KNIFE-BUILD ");
         built += usize::from(build && l.contains(": BITES"));
         let ran = l.contains(" rc=0 ") || !l.trim_end().ends_with("=[]");
-        let none = cut || l.contains(" rc=-") || build && built == 2 && l.contains(" rc=101 ");
+        let none = l.contains(" rc=-") || build && built == 2 && l.contains(" rc=101 ");
         l.contains(": MISSES") && (!e || ran || !none)
             // 改壞的字連對的情形都弄壞;該放過的卻沒放過:都不是咬到,要人看
             || !e && l.contains(": INVALID")
@@ -90,9 +90,9 @@ pub fn seen_bad(out: &Path) -> (BTreeSet<String>, BTreeSet<String>) {
         if tail(&d).ends_with("-rest") {
             k.extend(not_bitten(&d).into_iter().map(|x| x.0));
         } else if let Ok(p) = read(&d.join("path")) {
+            let p = p.trim().to_owned();
             let t = fs::read(d.join("run.out")).unwrap_or_default();
-            // 這裡看不出是不是被停掉的,照鬆的那種;當下就記過的另外在 scripts-miss.tsv
-            if script_missed(&p, &String::from_utf8_lossy(&t), true) {
+            if script_missed(&p, &String::from_utf8_lossy(&t)) {
                 s.insert(p);
             }
         }
@@ -125,7 +125,7 @@ fn tally(out: &Path, ids: &BTreeSet<String>) -> R<Tally> {
 }
 
 /// 名單上這支要跑的。
-fn mine(text: &str) -> BTreeSet<String> {
+pub fn mine(text: &str) -> BTreeSet<String> {
     text.lines()
         .filter_map(|l| l.split_once('\t'))
         .filter(|(_, w)| w.starts_with("aib-knife"))
@@ -441,7 +441,7 @@ impl Go {
             return Ok(Some(w));
         }
         let t0 = now();
-        fs::write(d.join("path"), path).map_err(|e| e.to_string())?; // 斷電後要知道是哪一支
+        append(&d.join("path"), path)?; // 斷電後要知道是哪一支,所以落到磁碟才往下
         self.say(&format!("開始自己跑的刀檔 {path}:{n} 把"));
         let tree = d.join("tree");
         let git = |a: &[&str]| -> R<()> {
@@ -469,7 +469,7 @@ impl Go {
             (code, ran, stop, out) = (st.code(), st.success(), s, o);
         }
         let bits = out.lines().filter(|l| l.contains(own.bit)).count();
-        let miss = script_missed(path, &out, stop.is_some());
+        let miss = script_missed(path, &out);
         if miss {
             append(&self.p(MISSED), &format!("{path}\t{}\n", tail(&d)))?;
         }
@@ -585,7 +585,7 @@ impl Go {
         {
             let path = read(&d.join("path"))?;
             let text = fs::read(d.join("run.out")).unwrap_or_default();
-            if script_missed(&path, &String::from_utf8_lossy(&text), true) {
+            if script_missed(&path, &String::from_utf8_lossy(&text)) {
                 append(&self.p(MISSED), &format!("{path}\t{}\n", tail(d)))?;
                 bad = true;
             }
@@ -875,19 +875,14 @@ mod tests {
     #[test]
     fn a_self_run_script_that_missed_once_is_seen_even_half_way() {
         let e = "scripts/knives-errorcode.sh";
-        let y = |t: &str| script_missed(e, t, false);
+        let y = |t: &str| script_missed(e, t);
         assert!(y("KNIFE-BUILD 'o': MISSES rc=0 const_panics=[]\n"));
         assert!(y("KNIFE-BUILD 'o': MISSES rc=101 const_panics=['x']\n"));
         assert!(y("KNIFE t: MISSES rc=0 failed=[]\n"));
         assert!(y("KNIFE t: MISSES rc=101 failed=['other']\n"));
         assert!(!y("KNIFE t: MISSES rc=-9 failed=[]\n"));
-        // 編不過:和引擎一樣要人看;自己停的那次不算;E0 只有一行可以這樣
+        // 編不過:和引擎一樣要人看;E0 只有一行可以這樣
         assert!(y("KNIFE t: MISSES rc=101 failed=[]\n"));
-        assert!(!script_missed(
-            e,
-            "KNIFE t: MISSES rc=101 failed=[]\n",
-            true
-        ));
         assert!(y("KNIFE-BUILD 'o': MISSES rc=101 const_panics=[]\n"));
         let two = "KNIFE-BUILD 'o': BITES rc=101 const_panics=['o']\n".repeat(2);
         let e0 = "KNIFE-BUILD 'o': MISSES rc=101 const_panics=[]\n";
@@ -899,18 +894,15 @@ mod tests {
         let g = "scripts/release/mainline-green-knives.sh";
         assert!(!script_missed(
             g,
-            "KNIFE a: BITES (c)\nKNIFE b: ANCHOR-MISSING\n",
-            false
+            "KNIFE a: BITES (c)\nKNIFE b: ANCHOR-MISSING\n"
         ));
         assert!(script_missed(
             g,
-            "KNIFE a: BITES (c)\nKNIFE b: MISSES (c still holds)\n",
-            false
+            "KNIFE a: BITES (c)\nKNIFE b: MISSES (c still holds)\n"
         ));
         assert!(script_missed(
             g,
-            "KNIFE b: INVALID (the mutant breaks the green case)\n",
-            false
+            "KNIFE b: INVALID (the mutant breaks the green case)\n"
         ));
     }
 

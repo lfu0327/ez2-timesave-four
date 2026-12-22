@@ -802,7 +802,7 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
     if want.is_empty() {
         return Err(format!("{ids} 裡沒有編號"));
     }
-    let mut scripts = true;
+    let (mut scripts, mut short) = (true, false);
     let mut same: Option<(String, &String)> = None;
     let (mut sheet, mut gave) = (None, Vec::new());
     let mut parked: BTreeSet<String> = BTreeSet::new();
@@ -836,6 +836,13 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
                 // 引擎不排的那個夾:自己跑的刀檔也要都過
                 bare.remove("刀檔自己跑");
                 parked.extend(rest::seen_bad(d).0);
+                // 那個夾要跑的,總單子上一把都不能少
+                for k in rest::mine(&read(&d.join("order.tsv"))?) {
+                    if !want.contains(&k) {
+                        println!("總單子少了 {k}");
+                        short = true;
+                    }
+                }
                 for (n, st) in rest::scripts(d)? {
                     if st != rest::Script::Ok {
                         println!("自己跑的刀檔 {n}:{}", st.word());
@@ -912,6 +919,12 @@ fn total(ids: &str, dirs: &[String]) -> R<i32> {
         extra.len()
     );
     Ok(i32::from(
-        wrong || !scripts || !bare.is_empty() || !miss.is_empty() || !extra.is_empty(),
+        wrong
+            || short
+            || !parked.is_empty()
+            || !scripts
+            || !bare.is_empty()
+            || !miss.is_empty()
+            || !extra.is_empty(),
     ))
 }
