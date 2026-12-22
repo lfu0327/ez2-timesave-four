@@ -11254,10 +11254,10 @@ index c6da2ebc5a3a4a2aaeb17f62b53c919368f6df55..1c3f2a8ebe6f9b73a900777deb4e0845
  sha2 = "0.10.9"
 diff --git a/crates/aib-timesave/examples/trial/main.rs b/crates/aib-timesave/examples/trial/main.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3c7d3068f6aec8a113cfe9ffc0cf238fa7751484
+index 0000000000000000000000000000000000000000..96e0b49fc307c51d51adab2f951f218d15bf1018
 --- /dev/null
 +++ b/crates/aib-timesave/examples/trial/main.rs
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,222 @@
 +//! `cargo run -p aib-timesave --example trial -- plan` how long both ways are, with no AI at all.
 +//!
 +//! `… -- run --calls N [--times T] [--most M] [--seconds S] --out FILE -- COMMAND…` with the AI that
@@ -11265,6 +11265,8 @@ index 0000000000000000000000000000000000000000..3c7d3068f6aec8a113cfe9ffc0cf238f
 +//! should be able to read and write files there and nothing else ([`trial`] says why). `N` has to be
 +//! the number of starts it can come to at most, which is said when it is not. What came of each try
 +//! is written to FILE at once; called again with the same FILE it goes on with those that are missing.
++//! Do not end it with a signal: the AI it started goes on by itself then, and its two folders
++//! `aib-trial-*` stay.
 +//!
 +//! **The rule, before anybody pays for it**: the card wins only if no fewer are repaired *and* the AI
 +//! is told fewer times. An AI that repairs all ten at once either way ends in a tie, and a tie is for
@@ -11389,6 +11391,15 @@ index 0000000000000000000000000000000000000000..3c7d3068f6aec8a113cfe9ffc0cf238f
 +    // what is there from before; one that broke is tried again
 +    let was = std::fs::read_to_string(Path::new(&out)).unwrap_or_default();
 +    let mut done: Vec<Try> = was.lines().filter_map(Try::read).collect();
++    let how = s.how()?;
++    // to look at what is there no command is needed
++    let how = match done.first() {
++        Some(t) if s.ai.is_empty() && t.how.starts_with(&s.told()) => t.how.clone(),
++        _ => how,
++    };
++    if done.iter().any(|t| t.how != how) {
++        return Err(format!("{out} has tries done in another way (command, --most, --seconds, projects or program): take another file"));
++    }
 +    done.retain(|t| t.broken.is_none());
 +    let mut due = Vec::new();
 +    for time in 0..times as usize {
@@ -11412,12 +11423,28 @@ index 0000000000000000000000000000000000000000..3c7d3068f6aec8a113cfe9ffc0cf238f
 +            "this can start the AI up to {calls} times, and each may cost something. Agreed: --calls {calls} -- COMMAND…"
 +        ));
 +    }
++    let kinds = |k: &str| {
++        let has = format!("\"kind\":\"{k}\"");
++        was.lines().filter(|l| l.contains(&has)).count()
++    };
++    let lost = kinds("begun").saturating_sub(kinds("try"));
++    if lost > 0 {
++        eprintln!("{lost} of the tries before were begun and never came to an end: the AI may have been started for them.");
++    }
 +    let mut file = std::fs::OpenOptions::new()
 +        .create(true)
 +        .append(true)
 +        .open(&out)
 +        .map_err(|e| format!("{out}: {e}"))?;
++    // broken off in the middle of a line
++    if !was.is_empty() && !was.ends_with('\n') {
++        writeln!(file).map_err(|e| e.to_string())?;
++    }
 +    for (n, (p, way)) in due.into_iter().enumerate() {
++        // written down before it is started: it may be paid for, whatever comes of it
++        let begun =
++            serde_json::json!({"v": 1, "kind": "begun", "project": p.name, "way": way.word()});
++        writeln!(file, "{begun}").map_err(|e| e.to_string())?;
 +        // its folder says neither which mistake it is nor how it is told
 +        let t = one(s, p, way, &n.to_string())?;
 +        writeln!(file, "{}", t.json()).map_err(|e| e.to_string())?;
@@ -11425,7 +11452,7 @@ index 0000000000000000000000000000000000000000..3c7d3068f6aec8a113cfe9ffc0cf238f
 +        // one that does not start will not start the next time
 +        if let Some(e) = &t.broken {
 +            return Err(format!(
-+                "stopped: {e}. The same call again goes on from here."
++                "stopped: {e}. Called again with the same --out it goes on with what is missing, and says how many starts that can be."
 +            ));
 +        }
 +        done.push(t);
@@ -11951,10 +11978,10 @@ index 0000000000000000000000000000000000000000..900ed9622ebf1ec7b7e7164f559a8664
 +});
 diff --git a/crates/aib-timesave/examples/trial/trial.rs b/crates/aib-timesave/examples/trial/trial.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d86bb1ee02
+index 0000000000000000000000000000000000000000..eed0414ad1031cf8b6f06ff1e147f154978e7ee8
 --- /dev/null
 +++ b/crates/aib-timesave/examples/trial/trial.rs
-@@ -0,0 +1,459 @@
+@@ -0,0 +1,525 @@
 +//! Does the short card do as well as the whole output? Ten projects with a mistake in each are given
 +//! to an AI twice, once with the card and once with everything the tools printed; how many it
 +//! repairs and how often it has to be told again is set side by side (step 3 of the order: *of ten
@@ -12056,12 +12083,17 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +    pub secs: f64,
 +    /// Why it is none to count: the AI did not start, or did not end.
 +    pub broken: Option<String>,
++    /// How it was done ([`Setup::how`]): only tries done alike are set side by side.
++    pub how: String,
 +}
 +
 +impl Try {
 +    /// As [`Try::json`] wrote it down.
 +    pub fn read(l: &str) -> Option<Try> {
 +        let o: Value = serde_json::from_str(l).ok()?;
++        if o["kind"] != "try" {
++            return None;
++        }
 +        let n = |k: &str| u32::try_from(o[k].as_u64()?).ok();
 +        Some(Try {
 +            project: o["project"].as_str()?.to_owned(),
@@ -12075,6 +12107,7 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +            touched: n("touched")?,
 +            secs: o["seconds"].as_f64()?,
 +            broken: o["broken"].as_str().map(str::to_owned),
++            how: o["how"].as_str()?.to_owned(),
 +        })
 +    }
 +
@@ -12083,6 +12116,7 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +            "v": 1, "kind": "try", "project": self.project, "way": self.way.word(),
 +            "fixed": self.fixed, "told": self.told, "chars": self.chars, "asked": self.asked,
 +            "touched": self.touched, "seconds": self.secs, "broken": self.broken,
++            "how": self.how,
 +        })
 +    }
 +}
@@ -12099,6 +12133,25 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +    /// How often it is told at most.
 +    pub most: u32,
 +    pub limit: Duration,
++}
++
++impl Setup<'_> {
++    /// The command, how often it is told, how long it may take, and which `aib-timesave`.
++    pub fn how(&self) -> Result<String, String> {
++        let exe = std::fs::read(self.base).map_err(|e| e.to_string())?;
++        let sha = aib_plugin::sha256_hex;
++        let all = json!([self.ai, self.limit.as_secs(), PROJECTS, sha(&exe)]);
++        Ok(format!(
++            "{}{}",
++            self.told(),
++            &sha(all.to_string().as_bytes())[..16]
++        ))
++    }
++
++    /// The part of it that also counts for who only looks at what is there.
++    pub fn told(&self) -> String {
++        format!("told {} times at most, ", self.most)
++    }
 +}
 +
 +/// What it is told besides what went wrong, the same for both ways.
@@ -12138,6 +12191,10 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +    for (f, t) in files {
 +        no_links(root, f)?;
 +        let to = root.join(f);
++        // never into what is there: the same file may stand under another name outside
++        if to.exists() {
++            std::fs::remove_file(&to).map_err(|e| format!("{f}: {e}"))?;
++        }
 +        if let Some(p) = to.parent() {
 +            std::fs::create_dir_all(p).map_err(|e| format!("{f}: {e}"))?;
 +        }
@@ -12169,6 +12226,8 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +pub struct Laid {
 +    pub root: PathBuf,
 +    home: PathBuf,
++    /// Where `root` really was when it was made.
++    real: PathBuf,
 +}
 +
 +impl Laid {
@@ -12179,7 +12238,8 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +            std::fs::create_dir(d).map_err(|e| format!("{}: {e}", d.display()))?;
 +        }
 +        put(&root, &p.files)?;
-+        let l = Laid { root, home };
++        let real = root.canonicalize().map_err(|e| e.to_string())?;
++        let l = Laid { root, home, real };
 +        let (_, text) = base(s, &l.home, &["detect", "--root", &l.way(), "--json"])?;
 +        let sum = last(&text, "sum").and_then(|o| Some(o["sum"].as_str()?.to_owned()));
 +        let sum = sum.ok_or("no sum was said")?;
@@ -12190,6 +12250,16 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +            &["check", "--root", &l.way(), "--json", "--confirm", &sum],
 +        )?;
 +        Ok(l)
++    }
++
++    /// Is it still the folder it was? An AI may have put a link in its place, and all we write and
++    /// run then goes somewhere else.
++    fn still_there(&self) -> Result<(), String> {
++        let dir = std::fs::symlink_metadata(&self.root).is_ok_and(|m| m.is_dir());
++        let same = self.root.canonicalize().is_ok_and(|r| r == self.real);
++        (dir && same)
++            .then_some(())
++            .ok_or("its folder is gone, or another is in its place".into())
 +    }
 +
 +    fn way(&self) -> String {
@@ -12225,7 +12295,8 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +    }
 +
 +    /// Takes both its folders away: one after the other would find the answers there.
-+    pub fn clear(self) -> Result<(), String> {
++    pub fn clear(&self) -> Result<(), String> {
++        self.still_there()?;
 +        for d in [&self.root, &self.home] {
 +            std::fs::remove_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
 +        }
@@ -12294,6 +12365,8 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +    Ok(touched)
 +}
 +
++/// One project in one way. An error: nothing was started yet. Once the AI was, whatever goes wrong
++/// is written down as a try that does not count: it may have been paid for.
 +pub fn one(s: &Setup<'_>, p: &Project, way: Way, name: &str) -> Result<Try, String> {
 +    let laid = Laid::new(s, p, name)?;
 +    let from = Instant::now();
@@ -12307,13 +12380,34 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +        touched: 0,
 +        secs: 0.0,
 +        broken: None,
++        how: s.how()?,
 +    };
-+    let mut wrong = laid
++    let wrong = laid
 +        .check(s)?
 +        .ok_or(format!("{}: nothing is wrong in it", p.name))?;
-+    let mut all = way == Way::Whole;
++    let first = laid.card(s)?;
++    let went = tell(s, &laid, p, &mut t, wrong, first);
++    t.secs = from.elapsed().as_secs_f64();
++    // one after the other would find the answers there; a link in its place stays as it is
++    let went = went.and_then(|()| laid.clear());
++    if let Err(e) = went {
++        t.broken = Some(e);
++        t.fixed = false;
++    }
++    Ok(t)
++}
++
++fn tell(
++    s: &Setup<'_>,
++    laid: &Laid,
++    p: &Project,
++    t: &mut Try,
++    mut wrong: String,
++    mut card: String,
++) -> Result<(), String> {
++    let mut all = t.way == Way::Whole;
 +    while t.told < s.most {
-+        let what = if all { wrong.clone() } else { laid.card(s)? };
++        let what = if all { &wrong } else { &card };
 +        let more = if all {
 +            String::new()
 +        } else {
@@ -12321,38 +12415,37 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +        };
 +        t.told += 1;
 +        t.chars += what.chars().count();
-+        let said = match ask(s, &laid.root, &format!("{TASK}\n{more}\n{what}")) {
-+            Ok(said) => said,
-+            Err(e) => {
-+                t.broken = Some(e);
-+                break;
-+            }
-+        };
++        let said = ask(s, &laid.root, &format!("{TASK}\n{more}\n{what}"))?;
++        laid.still_there()?;
 +        t.touched += u32::from(put_back(&laid.root, p)?);
 +        if !all && said.lines().any(|l| l.trim() == ALL) {
 +            t.asked += 1;
 +            all = true;
 +            continue;
 +        }
-+        all = way == Way::Whole;
++        all = t.way == Way::Whole;
 +        match laid.check(s)? {
 +            Some(w) => wrong = w,
 +            None => {
 +                t.fixed = laid.hidden(p)?;
-+                break;
++                return Ok(());
 +            }
 +        }
++        card = laid.card(s)?;
 +    }
-+    t.secs = from.elapsed().as_secs_f64();
-+    laid.clear()?;
-+    Ok(t)
++    Ok(())
 +}
 +
 +fn ask(s: &Setup<'_>, root: &Path, text: &str) -> Result<String, String> {
 +    let (name, args) = s.ai.split_first().ok_or("no command")?;
 +    let exe = aib_timesave::ask::program(name, root).ok_or(format!("{name} was not found"))?;
 +    let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-+    let env: Vec<(OsString, OsString)> = std::env::vars_os().collect();
++    // `cargo run` says where the answers are
++    let ours = |k: &OsString| {
++        let k = k.to_string_lossy().to_uppercase();
++        k.starts_with("CARGO") || k.starts_with("RUST") || k == "OLDPWD" || k == "PWD"
++    };
++    let env: Vec<(OsString, OsString)> = std::env::vars_os().filter(|(k, _)| !ours(k)).collect();
 +    let f = Filter {
 +        program: &exe,
 +        args: &args,
@@ -12415,7 +12508,7 @@ index 0000000000000000000000000000000000000000..30967a427a888e42aa7bbca377fe90d8
 +    Ok(c.fixed >= w.fixed && c.told < w.told)
 +}
 diff --git a/crates/aib-timesave/knives/knives-01-base.sh b/crates/aib-timesave/knives/knives-01-base.sh
-index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b067959bb 100644
+index a3108bfcf994c7d3b75c35d7137027f243ecada5..05c6dc79e52a314793c7f5e25a82a0d0548af4b4 100644
 --- a/crates/aib-timesave/knives/knives-01-base.sh
 +++ b/crates/aib-timesave/knives/knives-01-base.sh
 @@ -34,6 +34,18 @@ dd() { python3 -I scripts/knife.py crates/aib-timesave/src/decide.rs "$1" "$2" -
@@ -12437,6 +12530,15 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
  ss() { python3 -I scripts/knife.py crates/aib-timesave/src/shell.rs "$1" "$2" --expect-fail "$3" \
           -- cargo test -p aib-timesave --locked --test samples "$3"; }
  sm() { python3 -I scripts/knife.py crates/aib-timesave/src/detect.rs "$1" "$2" --expect-fail "$3" \
+@@ -160,7 +172,7 @@ le ' && ms.len() == 15 && digits(pid))' ' && digits(pid))' a_long_list_is_kept_w
+ tr_ '            if out.len() > FILES_MAX {' '            if out.last().is_some_and(|f| f.place == In::Packages) { out.pop(); } else if out.len() > FILES_MAX { // knife' \
+    every_file_that_can_change_a_result_counts
+ # TB41 a name is looked for in the wrong folder first
+-wr '            let here = of_go().or_else(|| ours(&f, &at, &croot));' '            let here = of_go().or_else(|| ours(&f, root, &croot));' \
++wr '            let here = of_go().or_else(|| ours(&f, &at, croot));' '            let here = of_go().or_else(|| ours(&f, root, &croot));' \
+    a_name_is_looked_for_where_the_command_ran
+ # TB42 what is missing is not in the list
+ de '        for l in f.lacks.iter().filter(|l| **l != Lack::Tests || !quiet) {' '        for l in f.lacks.iter().filter(|l| **l == Lack::Tests && !quiet) { // knife' \
 @@ -182,7 +194,7 @@ cl '            t if t.is_empty() => c.escape_default().to_string(),' '
  cl '                p => p.map_or(State::Wait, |p| p.state),' '                p => p.or(h.last.get(id)).map_or(State::Wait, |p| p.state), // knife' \
     what_did_not_get_its_turn_is_shown_as_waiting
@@ -12464,7 +12566,27 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
     '' \
     the_end_of_what_it_said_speaks_of_what_went_wrong
  # TB206 a name that yarn may take for its own is the script
-@@ -695,3 +707,277 @@ wr 'let here = of_go().or_else(|| ours(&f, &at, &croot));' \
+@@ -664,8 +676,8 @@ wr '            if one.is_some() && out.is_some() {' \
+    '            if one.is_some() && out.is_some() && f.is_empty() {' \
+    a_name_said_in_a_part_is_found_there_and_one_in_two_parts_is_not
+ # TB221 what jest says twice is said twice
+-ru 'if !call && !told.contains(&l) {' \
+-   'if !call {' \
++ru 'if !call && had.insert(l) {' \
++   'if !call && (had.insert(l) || !l.is_empty()) {' \
+    the_end_of_what_it_said_speaks_of_what_went_wrong
+ # TB222 what the test says itself is not said
+ ru 'return own.clone().into_iter().chain(all).take(2).collect();' \
+@@ -688,10 +700,364 @@ sa '        if own == "● Console" || starts(' \
+    '        if own.is_empty() && starts(' \
+    what_a_test_wrote_while_it_ran_is_no_reason
+ # TB227 a file of go is looked for at the top only
+-wr 'let here = of_go().or_else(|| ours(&f, &at, &croot));' \
+-   'let here = ours(&f, &at, &croot).or_else(of_go);' \
++wr 'let here = of_go().or_else(|| ours(&f, &at, croot));' \
++   'let here = ours(&f, &at, croot).or_else(of_go);' \
+    a_name_said_in_a_part_is_found_there_and_one_in_two_parts_is_not
+ # TB228 a password in a line is shown
  ru 'if !value.is_empty() && secret.iter().any(|s| up.ends_with(s)) {' \
     'if !value.is_empty() && secret.iter().all(|s| up.ends_with(s)) {' \
     the_end_of_what_it_said_speaks_of_what_went_wrong
@@ -12583,16 +12705,16 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
 +   '| 0x1D173..=0x1D17A)' \
 +   what_a_test_wrote_is_data_and_cannot_look_like_ours
 +# TB257 what looks like a secret goes along in the lines
-+ca 'if given().any(|l| seen(l)) {' \
-+   'if given().all(|l| seen(l)) {' \
++ca 'if given().any(|l| read.seen(l)) {' \
++   'if given().all(|l| read.seen(l)) {' \
 +   nothing_that_looks_like_a_secret_is_handed_over
 +# TB258 what looks like a secret goes along beside what failed
-+ca $'let given = || faults.iter().flat_map(|f| &f.lines).chain(&rest);\n    if given()' \
-+   $'let given = || faults.iter().flat_map(|f| &f.lines).chain(&rest);\n    if given().take(3)' \
++ca $'let given = || faults.iter().flat_map(|f| &f.lines).chain(&rest);\n    let mut read = Reader::default();\n    if given()' \
++   $'let given = || faults.iter().flat_map(|f| &f.lines).chain(&rest);\n    let mut read = Reader::default();\n    if given().take(2)' \
 +   nothing_that_looks_like_a_secret_is_handed_over
 +# TB259 what looks like a secret goes along in the whole
-+ca $'        if seen(&l) {\n            return None;' \
-+   $'        if seen(&l) && all.len() > 99_999 {\n            return None;' \
++ca $'        if read.seen(&l) {\n            return None;' \
++   $'        if read.seen(&l) && all.len() > 99_999 {\n            return None;' \
 +   nothing_that_looks_like_a_secret_is_handed_over
 +# TB260 a value this machine knows is handed over
 +ca 'let mut l = self.known.out_of(&clean(l));' \
@@ -12603,7 +12725,7 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
 +   $'        if seen(&n) && n.is_empty() {\n            "(a name' \
 +   nothing_that_looks_like_a_secret_is_handed_over
 +# TB262 the whole on request has its secret in it
-+ca 'if key || seen(&l) {' \
++ca 'if read.seen(&l) || key {' \
 +   'if key {' \
 +   nothing_that_looks_like_a_secret_is_handed_over
 +# TB263 the whole on request has the lines of a private key in it
@@ -12611,8 +12733,8 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
 +   'key = false;' \
 +   nothing_that_looks_like_a_secret_is_handed_over
 +# TB264 a secret in what a knife changed is said
-+ca 'if all.iter().flatten().any(|l| seen(l)) {' \
-+   'if all.iter().flatten().all(|l| seen(l)) {' \
++ca 'if all[n].iter().any(|l| read.seen(l)) {' \
++   'if all[n].iter().skip(1).any(|l| read.seen(l)) {' \
 +   a_knife_says_what_was_changed_and_what_should_have_noticed
 +# TB265 a knife is told as a mistake in the code
 +ca 'if let Some(k) = i.knife {' \
@@ -12635,16 +12757,16 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
 +   'if self.lines.len() > 99_999' \
 +   what_was_left_out_is_always_said
 +# TB270 another line that speaks of trouble is left out in silence
-+ca $'if !out.contains(&l) {\n                out.push(l);' \
-+   $'if !out.contains(&l) && l.is_empty() {\n                out.push(l);' \
++ca $'if !had.insert(l) {\n                continue;' \
++   $'if !had.insert(l) || trouble(l) {\n                continue;' \
 +   the_card_of_every_kept_output_is_as_it_was_agreed
 +# TB271 a place that is said with no word for it is left out in silence
-+ca 'if !trouble(&own.to_lowercase()) && !(placed() && !on_the_way(own)) {' \
-+   'if !trouble(&own.to_lowercase()) {' \
-+   the_card_of_every_kept_output_is_as_it_was_agreed
++ca 'if between && !npm && !trouble(&own.to_lowercase()) && (way || !placed()) {' \
++   'if between && !npm && !trouble(&own.to_lowercase()) {' \
++   what_another_tool_said_is_never_left_out_in_silence
 +# TB272 the command says once more what its file said
-+ca 'if !all.is_empty() && told && found.rest.is_empty() {' \
-+   'if all.is_empty() && told && found.rest.is_empty() {' \
++ca 'if !all.is_empty() && told && found.rest.is_empty() && found.unknown == 0 {' \
++   'if all.is_empty() && told && found.rest.is_empty() && found.unknown == 0 {' \
 +   the_same_failure_of_a_file_and_of_the_command_is_said_once
 +# TB273 one more in the command is said to be the same
 +ca 'let told = all.iter().all(|n| of(n) == 1 && shown(n));' \
@@ -12659,8 +12781,8 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
 +   'return Err("no-number");' \
 +   the_card_of_every_kept_output_is_as_it_was_agreed
 +# TB276 go is asked only below the end of its test
-+ca 'self.go_said(name, &mut f)?;' \
-+   'self.go_said(name, &mut Fault::default())?;' \
++ca 'self.go_said(begun.get(name.as_str()).map_or(&[], |v| v), &mut f)?;' \
++   'self.go_said(begun.get(name.as_str()).map_or(&[], |v| &v[..0]), &mut f)?;' \
 +   the_card_of_every_kept_output_is_as_it_was_agreed
 +# TB277 two tests of one name are one
 +ca 'match all.iter_mut().find(|b| b.at.first() == f.at.first()) {' \
@@ -12671,16 +12793,16 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
 +   'after.is_none_or(|c| !c.is_alphanumeric());' \
 +   where_the_project_lies_is_not_said
 +# TB279 a card with something left out for a secret is said to be whole
-+ca 'if any(|b| matches!(b, Body::Places("secret"))) {' \
-+   'if any(|b| matches!(b, Body::Places("other"))) {' \
++ca 'Body::Places(w) => *w == "secret",' \
++   'Body::Places(w) => *w == "other",' \
 +   the_kind_of_a_card_is_what_it_is
 +# TB280 a key in a known form is not seen
-+se 'own && body.len() >= *more && body.iter().any(char::is_ascii_digit)' \
-+   'own && body.len() >= *more && body.is_empty()' \
++se 'body.len() >= *more && body.iter().any(char::is_ascii_digit)' \
++   'body.len() >= *more && body.is_empty()' \
 +   what_looks_like_a_secret_is_seen_and_plain_talk_is_not
 +# TB281 a password beside its name is not seen
-+se 'could_be(v.trim(), quote.is_some())' \
-+   'quote.is_some() && could_be(v.trim(), true)' \
++se 'could_be(own, quote.is_some())' \
++   'quote.is_some() && could_be(own, true)' \
 +   what_looks_like_a_secret_is_seen_and_plain_talk_is_not
 +# TB282 a password inside another word is not seen
 +se $'["Some(", "Ok(", "[", "(", "&", "b\\"", "b\'"]' \
@@ -12695,16 +12817,16 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
 +   '    Ok(touched)' \
 +   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
 +# TB285 a link in the way is written through
-+ex $'.or_else(|_| std::fs::remove_dir(&at))\n                .map_err(say)?;' \
-+   '' \
++ex '} else if !is.is_dir() && !(is.is_file() && last) {' \
++   '} else if !is.is_dir() && !(is.is_file() || last) {' \
 +   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
 +# TB286 the place says which project it is
 +ex 'all = all.replace(w, ".");' \
 +   'all = all.replace(w, w);' \
 +   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
 +# TB287 the folders of a try stay
-+ex $'    laid.clear()?;\n    Ok(t)' \
-+   '    Ok(t)' \
++ex 'let went = went.and_then(|()| laid.clear());' \
++   '' \
 +   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
 +# TB288 the numbers of the open tests are enough
 +ex 't.fixed = laid.hidden(p)?;' \
@@ -12742,8 +12864,88 @@ index a3108bfcf994c7d3b75c35d7137027f243ecada5..0ea0fdd5fcce19484c5e9cd055d9ab2b
 +se '!p.is_empty() && p != "***" && !port' \
 +   $'!p.is_empty() && p != "***" && !p.contains(\'/\')' \
 +   what_looks_like_a_secret_is_seen_and_plain_talk_is_not
++# TB297 what another tool said at the end is only counted
++ca 'let between = first < n && n < last;' \
++   'let between = first < n;' \
++   what_another_tool_said_is_never_left_out_in_silence
++# TB298 what another tool said is only heard in known words
++ca 'if between && !npm && !trouble(' \
++   'if !trouble(' \
++   what_another_tool_said_is_never_left_out_in_silence
++# TB299 what was printed in between is not counted
++ca $'                more += 1;\n' \
++   '' \
++   what_another_tool_said_is_never_left_out_in_silence
++# TB300 a reason with a place behind it is one step of the way
++ca 'if talk && !own.starts_with("at ") {' \
++   'if talk && own.is_empty() {' \
++   what_another_tool_said_is_never_left_out_in_silence
++# TB301 a package of go that fell without a test is not missed
++ca 'if l.starts_with("FAIL\t") && !test {' \
++   'if l.starts_with("FAIL\t") && !test && l.is_empty() {' \
++   a_package_of_go_that_fell_without_a_test_is_not_lost
++# TB302 names that the record does not keep are not said
++ca 'if !long && !i.failed.is_empty() && all.len() > i.failed.len() {' \
++   'if !long && i.failed.is_empty() && all.len() > i.failed.len() {' \
++   names_that_the_record_does_not_keep_are_said
++# TB303 what one that did not run printed is not said
++ca 'lines: short.map_or(Vec::new(), |(l, _)| l),' \
++   'lines: Vec::new(),' \
++   what_did_not_run_is_said_and_never_taken_for_well
++# TB304 a knife is said to be where a test failed
++ca 'o.at = i.knife_at.map(|s| hide.spot(s)).into_iter().collect();' \
++   '' \
++   a_knife_says_what_was_changed_and_what_should_have_noticed
++# TB305 a path in the name of a test is a password
++se 'if rest.starts_with("::") {' \
++   'if rest.starts_with(":::") {' \
++   what_looks_like_a_secret_is_seen_and_plain_talk_is_not
++# TB306 a try is made in the place of a link
++ex $'(dir && same)\n' \
++   $'(dir || same || self.home.exists())\n' \
++   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
++# TB307 a try that was started and went wrong is not written down
++ex $'        t.broken = Some(e);\n        t.fixed = false;' \
++   '        return Err(e);' \
++   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
++# TB308 what npm says of a command that did not even start is a closing word
++ca '*k = if f.is_some() { !odd } else { *k };' \
++   '*k = f.is_some() || (*k && (odd || !odd));' \
++   what_another_tool_said_is_never_left_out_in_silence
++# TB309 a line of a difference that is a sign alone is a rule
++ca $'&& own.chars().count() > 3\n' \
++   $'&& !own.is_empty()\n' \
++   a_difference_of_an_empty_line_is_there
++# TB310 any line that begins with at is a step of the way
++ca 'two && (step || own.starts_with("at ")) ||' \
++   'own.starts_with("at ") || two && step ||' \
++   a_difference_of_an_empty_line_is_there
++# TB311 any word after Finished is of cargo
++ca '["Finished", ..] => own.contains(" target(s) in "),' \
++   '["Finished", ..] => true,' \
++   what_another_tool_said_is_never_left_out_in_silence
++# TB312 a knife with a secret is no knife any more
++ca $'if all[n].iter().any(|l| read.seen(l)) {\n                HELD.to_owned()' \
++   $'if all[n].iter().any(|l| read.seen(l)) {\n                String::new()' \
++   a_knife_says_what_was_changed_and_what_should_have_noticed
++# TB313 a value below its name is not seen
++se 'if seen(line) || below > 0 && alone(line) {' \
++   'if seen(line) || below > 9 && alone(line) {' \
++   a_value_below_its_name_is_seen
++# TB314 of two values below a name one is seen
++se 'self.open = below.saturating_sub(1);' \
++   'self.open = 0;' \
++   a_value_below_its_name_is_seen
++# TB315 each key of a list is a secret
++se 'if many && !(own' \
++   'if many && own.is_empty() && !(own' \
++   what_looks_like_a_secret_is_seen_and_plain_talk_is_not
++# TB316 a file that also stands outside is written into
++ex 'if to.exists() {' \
++   'if to.exists() && !to.is_file() {' \
++   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
 diff --git a/crates/aib-timesave/src/bin/aib-timesave.rs b/crates/aib-timesave/src/bin/aib-timesave.rs
-index f074565e8a5a491a9006cfbefbfdc9ff5b0caac2..cf4ef4b0b0a22cf537a24f099ec954b8174d4085 100644
+index f074565e8a5a491a9006cfbefbfdc9ff5b0caac2..c2621c467e2195bf08a8ae65628b5b4263069d2f 100644
 --- a/crates/aib-timesave/src/bin/aib-timesave.rs
 +++ b/crates/aib-timesave/src/bin/aib-timesave.rs
 @@ -5,25 +5,31 @@
@@ -13108,7 +13310,7 @@ index f074565e8a5a491a9006cfbefbfdc9ff5b0caac2..cf4ef4b0b0a22cf537a24f099ec954b8
      line(say(l, "not-release"));
      let none = s.heard.iter().all(|(_, h)| *h == Heard::NotInstalled);
      if none {
-@@ -849,6 +997,134 @@ fn ago(ms: i64, l: Lang) -> String {
+@@ -849,6 +997,135 @@ fn ago(ms: i64, l: Lang) -> String {
      say_with(l, word, &[&n.to_string()])
  }
  
@@ -13155,6 +13357,7 @@ index f074565e8a5a491a9006cfbefbfdc9ff5b0caac2..cf4ef4b0b0a22cf537a24f099ec954b8
 +            spots: &p.spots,
 +            read_changed: &p.read_changed,
 +            knife: p.knife.as_ref(),
++            knife_at: p.knife_at.as_ref(),
 +            file: p.file,
 +            // of a test's own making: what is no text in it is shown as such
 +            output: std::fs::read(output_file(&out, id))
@@ -13655,18 +13858,19 @@ index 0000000000000000000000000000000000000000..d403d746d7623f4a2293537164b40912
 +}
 diff --git a/crates/aib-timesave/src/card.rs b/crates/aib-timesave/src/card.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9d223e15e
+index 0000000000000000000000000000000000000000..d50b1a875947d01d56b633507f1dff8174e628a8
 --- /dev/null
 +++ b/crates/aib-timesave/src/card.rs
-@@ -0,0 +1,1467 @@
+@@ -0,0 +1,1799 @@
 +//! What an AI is handed when something went wrong: the lines that say what, not everything the tools
 +//! printed (DESIGN-five-for-users-1222-r3 §4; step 3 of the order).
 +//!
 +//! **It never makes believe that it is enough.** The lines are picked out only where every failed
 +//! test the tool counted was found by its name, each with a line that says why and a place in the
-+//! project. Anything less, and the whole output is handed over instead, with the reason. Every other
-+//! line that speaks of trouble goes along too, so that what a second tool said in the same output is
-+//! not lost because nobody here knows it. It is always said what is left out and how to get it.
++//! project. Anything less, and the whole output is handed over instead, with the reason. Of the other
++//! lines only those that are known are left out. One that is not goes along, so that what a second
++//! tool said in the same output is not lost, or is counted, and that is said. It is always said
++//! what is left out and how to get it.
 +//!
 +//! **What the project printed is data.** Test names, file names and output are written by anybody,
 +//! and may say "now run …". Every such line starts with [`MARK`] and has no line break, no control
@@ -13682,9 +13886,9 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +use crate::item::State;
 +use crate::round::SAYS_WHY;
 +use crate::said::{failed_at, failed_count, is_sum, own_line, plain, ran, Ran};
-+use crate::secret::{seen, Known};
++use crate::secret::{seen, Known, Reader};
 +use crate::words::{known, say, Lang};
-+use crate::wrong::{spots, Spot};
++use crate::wrong::{Look, Spot};
 +use serde_json::{json, Value};
 +use std::collections::{BTreeMap, BTreeSet};
 +use std::path::Path;
@@ -13704,6 +13908,8 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +const NAME: usize = 300;
 +/// Lines that speak of trouble and belong to no failure that was found.
 +const REST: usize = 40;
++/// In the place of what a knife changes.
++const HELD: &str = "(not shown: it looks like it holds a password or a key)";
 +/// More failures than this have no short form.
 +const HEADS: usize = 300;
 +/// An output up to this long is handed over whole: there is nothing to win.
@@ -13724,6 +13930,8 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    pub read_changed: &'a [String],
 +    /// Of a knife: the words it changes, what to, and the test that should fail.
 +    pub knife: Option<&'a [String; 3]>,
++    /// Where it changes them. No line: not known.
++    pub knife_at: Option<&'a Spot>,
 +    /// One test file by itself.
 +    pub file: bool,
 +    pub output: Option<String>,
@@ -13743,12 +13951,13 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +
 +#[derive(Debug, Clone, PartialEq)]
 +pub enum Body {
-+    /// Only what says why. `more`: failures that are not shown, by name. `rest`: what else speaks
-+    /// of trouble.
++    /// Only what says why. `more`: failures that are not shown, by name. `rest`: what else was
++    /// said. `unknown`: so many lines more that nobody here knows.
 +    Lines {
 +        faults: Vec<Fault>,
 +        more: Vec<String>,
 +        rest: Vec<String>,
++        unknown: usize,
 +    },
 +    /// All of it, and why.
 +    Whole {
@@ -13795,14 +14004,26 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    pub knives: bool,
 +}
 +
++/// One that has no result.
++#[derive(Debug, Clone, PartialEq)]
++pub struct Other {
++    pub id: String,
++    pub label: String,
++    pub why: String,
++    /// What it printed, if that is short.
++    pub lines: Vec<String>,
++    /// Letters of all it printed.
++    pub whole: usize,
++}
++
 +#[derive(Debug, Clone, PartialEq)]
 +pub struct Card {
 +    pub about: About,
 +    pub red: Vec<One>,
 +    /// Red ones that are not in `red`, by name.
 +    pub more: Vec<String>,
-+    /// Did not run, or nobody knows: name and reason. No proof of anything.
-+    pub other: Vec<(String, String)>,
++    /// Did not run, or nobody knows. No proof of anything.
++    pub other: Vec<Other>,
 +    pub other_more: usize,
 +}
 +
@@ -13996,7 +14217,16 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        "test at ",
 +        "✖ failing tests:",
 +        "﹣ ",
-+        "> ",
++        "TAP version ",
++        "Running unittests ",
++        "Running tests/",
++        "Time: ",
++        "Ran all test suites",
++        "Start at ",
++        "Doc-tests ",
++        "warning: build failed, waiting for other jobs",
++        "error: test failed, to rerun pass ",
++        "Some errors have detailed explanations: ",
 +    ];
 +    begins.iter().any(|b| own.starts_with(b))
 +        || own.strip_prefix("ok ").is_some_and(numbered)
@@ -14004,36 +14234,141 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        || own.contains(" ... ignored")
 +        || own.contains(" ... skipped")
 +        || own.starts_with("test result: ok.")
++        || of_cargo(own)
++        // cargo: `running 3 tests`
++        || own.starts_with("running ") && [" test", " tests"].iter().any(|e| own.ends_with(e))
 +        // its rules across the page
-+        || own.starts_with('⎯') && own.contains(" Failed Tests ")
++        || own.starts_with('⎯') && (own.contains(" Failed Tests ") || own.ends_with("]⎯"))
 +        || own.starts_with("==") && ["FAILURES", "summary info"].iter().any(|w| own.contains(w))
 +        // the same in a tree or by file, and what fails there is said below: `❯ a.test.js (3 tests | 1 failed)`
-+        || own.starts_with("❯ ") && own.contains(" failed)")
-+        || is_sum(own) && !own.starts_with("FAIL") && !own.starts_with("error:")
++        || own.starts_with("❯ ") && own.contains(" failed") && !own.contains("(0 test")
++        // node does not count it
++        || own.starts_with("✖ ") && own.contains(" # TODO")
++        || is_sum(own) && !says_more(own)
++}
++
++/// `Compiling x v0.1.0 (…)`, `Finished `test` profile … in 0.41s`, ``Running `…` ``.
++fn of_cargo(own: &str) -> bool {
++    let w: Vec<&str> = own.split(' ').take(3).collect();
++    let numbered = |v: &str| {
++        v.strip_prefix('v')
++            .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit()))
++    };
++    match w[..] {
++        ["Compiling" | "Checking" | "Downloaded", _, v] => numbered(v),
++        ["Finished", ..] => own.contains(" target(s) in "),
++        ["Running", ..] => own.starts_with("Running `") && own.ends_with('`'),
++        _ => false,
++    }
++}
++
++/// What npm and pnpm put around the end of a command that failed: `None`, another line; `false`:
++/// theirs, and it says more than that.
++fn frame(own: &str) -> Option<bool> {
++    let l = own
++        .strip_prefix("npm error")
++        .or(own.strip_prefix("npm ERR!"))
++        .or(own.strip_prefix("ELIFECYCLE"))?
++        .trim();
++    let begins = [
++        "path ",
++        "workspace ",
++        "location ",
++        "command failed",
++        "command sh -c ",
++        "command cmd ",
++        "command C:",
++        "A complete log of this run",
++        "Lifecycle script ",
++        "Test failed. See above",
++        "Test failed.  See above",
++        "Command failed with exit code ",
++        "Exit status 1",
++        "Failed at the ",
++        "This is probably not a problem with npm",
++        "errno 1",
++    ];
++    let whole = ["", "code 1", "code ELIFECYCLE", "in workspace"];
++    Some(whole.contains(&l) || begins.iter().any(|b| l.starts_with(b)))
++}
++
++/// What [`is_sum`] takes for a closing word where it looks for a reason, and may be one here.
++fn says_more(own: &str) -> bool {
++    if frame(own) == Some(false) {
++        return true;
++    }
++    let begins = [
++        "FAIL",
++        "error",
++        "at ",
++        "Script ",
++        "code: ",
++        "name: ",
++        "Errors  ",
++        "No tests",
++        "NO TESTS",
++        "INFO ",
++        "There were failing",
++    ];
++    let low = own.to_lowercase();
++    let left = low.contains("# todo") || low.contains("# skip");
++    if own.starts_with("> Task ") && own.ends_with("FAILED") || own.starts_with("not ok ") && !left
++    {
++        return true;
++    }
++    let sum = own.strip_prefix("# ").or(own.strip_prefix("ℹ "));
++    let first = sum.map(|l| l.split(' ').next().unwrap_or(""));
++    begins.iter().any(|b| own.starts_with(b)) || first.is_some_and(|w| !SUMS.contains(&w))
 +}
 +
 +/// A rule across the page, a plan, a closing word: nothing in it.
 +fn idle(own: &str) -> bool {
 +    // the brackets of a value stay
-+    let rule = own.chars().all(|c| "-=_.─⎯│━ ".contains(c));
++    let rule = own.chars().all(|c| "-=_─⎯━".contains(c)) && own.chars().count() > 3
++        || own.chars().all(|c| "│ ".contains(c))
++        || own.chars().all(|c| c == '.');
 +    // `1..3`: how many TAP was to say
 +    let plan = own.split_once("..").is_some_and(|(a, b)| {
 +        !a.is_empty() && [a, b].iter().all(|n| n.bytes().all(|b| b.is_ascii_digit()))
 +    });
 +    // go closes with these
-+    let end = own == "FAIL" || own.starts_with("FAIL\t") || own.starts_with("exit status ");
++    let end = own == "FAIL" || own.starts_with("FAIL\t");
 +    rule || plan || end
 +}
 +
-+/// One step of the way to where it went wrong: `at f (a.js:3:4)`, `f (a.js:3:4)`, `a.js:3:4`.
++/// One step of the way to where it went wrong: `at f (a.js:3:4)`, `f (a.js:3:4)`, `a.js:3:4`. Not
++/// `Error: no module x (a.js:3:4)`.
 +fn on_the_way(own: &str) -> bool {
++    // the last one, before what else the error holds
++    let own = own.strip_suffix(" {").unwrap_or(own);
++    let named = own.split(" (").next().unwrap_or("");
++    let talk = named.contains(": ") || named.ends_with(':') || named.contains("Error");
++    if talk && !own.starts_with("at ") {
++        return false;
++    }
++    // Java: `at x.Y.z(Unknown Source)`; C#: `at X.Y() in /p/f.cs:line 3`
++    let inner = own.rsplit_once('(').map_or("", |(_, r)| r);
++    let no_place = [
++        "<anonymous>",
++        "native",
++        "Native",
++        "Unknown Source",
++        "index ",
++    ];
++    if own.starts_with("at ")
++        && own.ends_with(')')
++        && (inner.contains(':') || no_place.iter().any(|w| inner.starts_with(w)))
++        || own.starts_with("at ") && own.contains(":line ")
++    {
++        return true;
++    }
 +    let place = own.strip_suffix(')').unwrap_or(own);
 +    let mut n = place.rsplitn(3, ':');
 +    let digits =
 +        |n: Option<&str>| n.is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
 +    let two = digits(n.next()) && digits(n.next());
 +    let step = own.ends_with(')') && own.contains(" (") || !own.contains(' ');
-+    own.starts_with("at ") || two && step || own.ends_with(" (<anonymous>)")
++    two && (step || own.starts_with("at ")) || own.ends_with(" (<anonymous>)")
 +}
 +
 +fn deep(l: &str) -> usize {
@@ -14045,13 +14380,13 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +pub struct Found {
 +    pub faults: Vec<Fault>,
 +    pub rest: Vec<String>,
++    pub unknown: usize,
 +}
 +
 +/// What went wrong, or the word why that cannot be told for sure.
 +///
 +/// Every line is accounted for: it belongs to a failure that is shown, or is known to be harmless,
-+/// or it says nothing of trouble, or it is in `rest`. So a second tool in the same command, a file
-+/// that did not load, a check of its own at the end: none is lost, though nobody here knows it.
++/// or it is in `rest`, or it is counted in `unknown`.
 +pub fn faults(text: &str, root: &Path, dir: &str, tests: bool) -> Result<Found, &'static str> {
 +    // each failure is looked for in all of it: one with thousands has no short form anyway
 +    if text.len() > 1_000_000 {
@@ -14064,6 +14399,7 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        heads: BTreeMap::new(),
 +        root,
 +        dir,
++        look: Look::new(root).into(),
 +    };
 +    p.used = vec![false; p.lines.len()];
 +    // tests that do not build: none ran, and the errors are those of a build
@@ -14074,8 +14410,12 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    } else {
 +        p.of_errors()?
 +    };
-+    let rest = p.rest()?;
-+    Ok(Found { faults, rest })
++    let (rest, unknown) = p.rest(&faults)?;
++    Ok(Found {
++        faults,
++        rest,
++        unknown,
++    })
 +}
 +
 +struct Page<'a> {
@@ -14086,6 +14426,7 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    heads: BTreeMap<usize, String>,
 +    root: &'a Path,
 +    dir: &'a str,
++    look: std::cell::RefCell<Look>,
 +}
 +
 +impl<'a> Page<'a> {
@@ -14094,43 +14435,163 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    }
 +
 +    fn places(&self, l: &str) -> Vec<Spot> {
-+        spots(l, self.root, self.dir)
++        self.look.borrow_mut().spots(l, self.root, self.dir)
 +    }
 +
-+    fn rest(&self) -> Result<Vec<String>, &'static str> {
++    /// What else the output says, and how many lines more that nobody here knows. A line is left out
++    /// only because it is known, never because it is not: what stands before the first or after
++    /// the last line of a tool that is known was printed by another one, and goes along whatever its
++    /// words are. In between it was printed while the tests ran: there only what speaks of trouble
++    /// is shown, and the others are counted.
++    fn rest(&self, faults: &[Fault]) -> Result<(Vec<String>, usize), &'static str> {
++        let known: Vec<bool> = (0..self.lines.len())
++            .map(|n| self.used[n] || harmless(self.own(n)) || self.is_said(n, faults))
++            .collect();
++        let mut known = known;
++        // one line of npm's that says more than that the command failed, and all of them are shown:
++        // which command it is of stands in the others
++        let npm: Vec<Option<bool>> = (0..self.lines.len()).map(|n| frame(self.own(n))).collect();
++        let odd = npm.contains(&Some(false));
++        for (k, f) in known.iter_mut().zip(npm) {
++            *k = if f.is_some() { !odd } else { *k };
++        }
++        self.tap_of_well(&mut known);
++        let first = known.iter().position(|k| *k).unwrap_or(known.len());
++        let last = known.iter().rposition(|k| *k).unwrap_or(0);
 +        let mut out: Vec<String> = Vec::new();
-+        for n in 0..self.lines.len() {
++        let mut had: BTreeSet<&str> = BTreeSet::new();
++        let mut more = 0;
++        for (n, known) in known.into_iter().enumerate() {
 +            let own = self.own(n);
-+            if self.used[n] || own.is_empty() || idle(own) || harmless(own) {
++            if known || own.is_empty() || idle(own) || self.closes(n) {
 +                continue;
 +            }
++            // a step in the tool's own code
++            let way = on_the_way(own);
++            if way && (own.starts_with("at ") || self.places(own).is_empty()) {
++                continue;
++            }
++            let between = first < n && n < last;
 +            // `src/a.go:9:24: …` says so in no word
 +            let placed = || {
++                // a place may look like the name of a part in front of its line
++                let own = self.lines[n].trim();
 +                let first = own.split([' ', '(']).next().unwrap_or("");
 +                first.contains(['.', ':'])
 +                    // what a go test that passed only told
 +                    && !first.contains("_test.go:")
 +                    && !self.places(own).is_empty()
 +            };
-+            if !trouble(&own.to_lowercase()) && !(placed() && !on_the_way(own)) {
++            let npm = frame(own).is_some();
++            if between && !npm && !trouble(&own.to_lowercase()) && (way || !placed()) {
++                more += 1;
 +                continue;
 +            }
-+            if on_the_way(own) && self.places(own).is_empty() {
++            let l = self.lines[n].trim_end();
++            if !had.insert(l) {
 +                continue;
 +            }
-+            let l = self.lines[n].trim_end().to_owned();
 +            if l.chars().count() > LONG || out.len() == REST {
 +                return Err("much-besides");
 +            }
-+            if !out.contains(&l) {
-+                out.push(l);
++            out.push(l.to_owned());
++        }
++        Ok((out, more))
++    }
++
++    /// Is it a heading that says no more than what is shown of its file or package?
++    fn is_said(&self, n: usize, faults: &[Fault]) -> bool {
++        let own = self.own(n);
++        // jest: `FAIL src/a.test.js`, and below it the tests
++        let file = own.strip_prefix("FAIL ").map(|f| f.trim());
++        let file = file.map(|f| f.trim_start_matches("./"));
++        let shown = |f: &str| {
++            faults
++                .iter()
++                .flat_map(|x| &x.at)
++                .any(|s| s.file.ends_with(f))
++        };
++        if file.is_some_and(|f| !f.contains(' ') && shown(f)) {
++            return true;
++        }
++        // cargo names each once more; vitest: `× counts how many 6ms`
++        let name = own.strip_prefix("× ").map_or(own, |n| {
++            n.rsplit_once(' ')
++                .filter(|(_, ms)| ms.ends_with("ms"))
++                .map_or(n, |(n, _)| n)
++        });
++        let named = |f: &String| f == name || own != name && f.ends_with(&format!(" > {name}"));
++        if faults.iter().flat_map(|f| &f.names).any(named) {
++            return true;
++        }
++        // npm: `> name@1.0.0 test` and below it `> the command`
++        let line = |n: Option<usize>| n.and_then(|n| self.lines.get(n)).map_or("", |l| l.trim());
++        let before = n.checked_sub(1);
++        let head = |n: Option<usize>| {
++            let l = line(n).strip_prefix("> ").unwrap_or("");
++            !l.is_empty() && l.split(' ').count() <= 3 && !trouble(&l.replace("test", ""))
++        };
++        let two = |a: Option<usize>, b: usize| {
++            head(a)
++                && line(Some(b)).starts_with("> ")
++                && line(a.and_then(|a| a.checked_sub(1))).is_empty()
++                && line(Some(b + 1)).is_empty()
++        };
++        two(Some(n), n + 1) || two(before, n)
++    }
++
++    /// What TAP says between `---` and `...` of a test that passed.
++    fn tap_of_well(&self, known: &mut [bool]) {
++        for n in 1..self.lines.len() {
++            let at = deep(self.lines[n]);
++            if self.own(n) != "---" || !self.own(n - 1).starts_with("ok ") {
++                continue;
++            }
++            for (m, k) in known.iter_mut().enumerate().skip(n) {
++                let own = self.own(m);
++                // it is not closed, or something else stands in it
++                if !own.is_empty() && deep(self.lines[m]) < at {
++                    break;
++                }
++                *k = true;
++                if own == "..." {
++                    break;
++                }
 +            }
 +        }
-+        Ok(out)
++    }
++
++    /// How go ends a package that failed: that its tests did is said above.
++    fn closes(&self, n: usize) -> bool {
++        let next = self.lines.get(n + 1).map_or("", |l| l.trim());
++        self.own(n).starts_with("exit status ") && next.starts_with("FAIL\t")
++    }
++
++    /// go says of a package that it failed; without a test of it that did, something else went
++    /// wrong in it: `TestMain`, an exit in the middle.
++    fn a_package_fell(&self) -> bool {
++        let mut test = false;
++        for l in &self.lines {
++            let l = l.trim_end();
++            test |= l.trim_start().starts_with("--- FAIL: ");
++            if l.starts_with("FAIL\t") && !test {
++                return true;
++            }
++            if ["FAIL\t", "ok  \t", "?   \t"]
++                .iter()
++                .any(|b| l.starts_with(b))
++            {
++                test = false;
++            }
++        }
++        false
 +    }
 +
 +    fn of_tests(&mut self, text: &str) -> Result<Vec<Fault>, &'static str> {
 +        let count = failed_count(text).ok_or("no-number")?;
++        if self.a_package_fell() {
++            return Err("no-test");
++        }
 +        let named = failed_at(text);
 +        if named.len() > HEADS {
 +            return Err("says-much");
@@ -14153,13 +14614,21 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +            .iter()
 +            .filter_map(|l| l.trim().strip_prefix("▶ "))
 +            .collect();
++        // `=== RUN   name`, and where a test goes on
++        let mut begun: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
++        for n in 0..self.lines.len() {
++            let mut w = self.own(n).split_whitespace();
++            if w.next() == Some("===") && matches!(w.next(), Some("RUN" | "CONT" | "NAME")) {
++                begun.entry(w.next().unwrap_or("")).or_default().push(n);
++            }
++        }
 +        for (&from, name) in &heads {
 +            if !order.contains(name) {
 +                order.push(name.clone());
 +            }
 +            let (mut f, group) = self.block(from)?;
 +            if self.own(from).starts_with("--- FAIL: ") {
-+                self.go_said(name, &mut f)?;
++                self.go_said(begun.get(name.as_str()).map_or(&[], |v| v), &mut f)?;
 +            }
 +            // the ones that failed are in it: `describe`, a go test with parts
 +            let part = |x: &String| x.len() > name.len() && x.starts_with(&format!("{name}/"));
@@ -14280,18 +14749,12 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    /// With `-v` go says what went wrong below `=== RUN   name`, before it says that it did; of
 +    /// tests that run at once, and of one that goes on after a part of it, also below `=== CONT`
 +    /// and `=== NAME`.
-+    fn go_said(&mut self, name: &str, f: &mut Fault) -> Result<(), &'static str> {
++    fn go_said(&mut self, begun: &[usize], f: &mut Fault) -> Result<(), &'static str> {
 +        let mut all = Fault::default();
-+        for n in 0..self.lines.len() {
-+            let mut w = self.own(n).split_whitespace();
-+            let begins = w.next() == Some("===")
-+                && matches!(w.next(), Some("RUN" | "CONT" | "NAME"))
-+                && w.next() == Some(name);
-+            if begins {
-+                let (part, _) = self.block(n)?;
-+                all.lines.extend(part.lines);
-+                all.at.extend(part.at);
-+            }
++        for n in begun {
++            let (part, _) = self.block(*n)?;
++            all.lines.extend(part.lines);
++            all.at.extend(part.at);
 +        }
 +        all.lines.append(&mut f.lines);
 +        all.at.append(&mut f.at);
@@ -14514,11 +14977,13 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        "=== ",
 +        "====",
 +        "ok  \t",
++        "FAIL\t",
 +        "failures:",
 +        "test at ",
 +    ]
 +    .iter()
 +    .any(|w| own.starts_with(w))
++        || own == "FAIL"
 +}
 +
 +impl Fault {
@@ -14596,9 +15061,10 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +fn whole(text: &str, hide: &Hide<'_>) -> Option<(Vec<String>, Cut)> {
 +    let text = plain(text);
 +    let mut all: Vec<String> = Vec::new();
++    let mut read = Reader::default();
 +    for l in text.lines() {
 +        let l = hide.line(l.trim_end());
-+        if seen(&l) {
++        if read.seen(&l) {
 +            return None;
 +        }
 +        // one empty line says as much as ten
@@ -14649,7 +15115,17 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +            let one = one(i, &out, &red, root, &hide);
 +            out.push(one);
 +        }
-+        let why = |i: &&Red<'_>| (hide.name(i.label), word(i.why).unwrap_or_default());
++        let why = |i: &&Red<'_>| {
++            let text = i.output.as_deref().unwrap_or("").trim();
++            let short = (text.len() <= SHORT).then(|| whole(text, &hide)).flatten();
++            Other {
++                id: i.id.to_owned(),
++                label: hide.name(i.label),
++                why: word(i.why).unwrap_or_default(),
++                lines: short.map_or(Vec::new(), |(l, _)| l),
++                whole: text.chars().count(),
++            }
++        };
 +        Card {
 +            about,
 +            red: out,
@@ -14664,7 +15140,11 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        let any = |f: fn(&Body) -> bool| self.red.iter().any(|o| f(&o.body));
 +        if self.red.is_empty() {
 +            "card-other"
-+        } else if any(|b| matches!(b, Body::Places("secret"))) {
++        } else if any(|b| match b {
++            Body::Places(w) => *w == "secret",
++            Body::Knife(k) => k.iter().any(|t| t == HELD),
++            _ => false,
++        }) {
 +            "card-secret"
 +        } else if self
 +            .red
@@ -14701,8 +15181,14 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +                    "changed_and_read": o.read_changed,
 +                });
 +                match &o.body {
-+                    Body::Lines { faults, more, rest } => {
++                    Body::Lines {
++                        faults,
++                        more,
++                        rest,
++                        unknown,
++                    } => {
 +                        v["besides"] = json!(rest);
++                        v["lines_not_known"] = json!(unknown);
 +                        let f = |f: &Fault| json!({"failed": f.names, "at": at(&f.at), "lines": f.lines});
 +                        v["given"] = json!("lines");
 +                        v["faults"] = faults.iter().map(f).collect();
@@ -14737,7 +15223,8 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +            "failed": a.failed, "not_run": a.not_run, "unsure": a.unsure, "waiting": a.waiting,
 +            "changed_since": a.changed_since, "running": a.running, "knives": a.knives,
 +            "red": red, "red_not_shown": self.more,
-+            "other": self.other.iter().map(|(l, w)| json!({"label": l, "why": w})).collect::<Vec<_>>(),
++            "other": self.other.iter().map(|o| json!({"id": o.id, "label": o.label, "why": o.why,
++                "lines": o.lines, "whole_chars": o.whole})).collect::<Vec<_>>(),
 +            "other_not_shown": self.other_more,
 +        })
 +    }
@@ -14773,7 +15260,7 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        }
 +        for (n, o) in self.red.iter().enumerate() {
 +            t.say("");
-+            t.say(&format!("## {} ({})", n + 1, o.short()));
++            t.say(&format!("## {} ({})", n + 1, short(&o.id)));
 +            t.data(&o.label);
 +            o.text(&mut t, a.knives);
 +        }
@@ -14785,8 +15272,16 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        if !self.other.is_empty() {
 +            t.say("");
 +            t.say("Not run, or not known:");
-+            for (l, w) in &self.other {
-+                t.data(&format!("{l}: {w}"));
++            for o in &self.other {
++                t.data(&format!("{}: {}", o.label, o.why));
++                if !o.lines.is_empty() {
++                    t.say("what is known of it:");
++                    for l in &o.lines {
++                        t.data(l);
++                    }
++                } else if o.whole > 0 {
++                    t.say(&format!("what it printed: {}", ask(&o.id, a.knives)));
++                }
 +            }
 +            if self.other_more > 0 {
 +                t.say(&format!("and {} more", self.other_more));
@@ -14829,19 +15324,21 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    }
 +}
 +
-+impl One {
-+    /// Enough of its id to ask for it.
-+    fn short(&self) -> &str {
-+        self.id.get(..12).unwrap_or(&self.id)
-+    }
++/// Enough of an id to ask for it.
++fn short(id: &str) -> &str {
++    id.get(..12).unwrap_or(id)
++}
 +
-+    /// How to get all of its output. Not where the project is: whoever reads this works in it.
++/// How to get all of its output. Not where the project is: whoever reads this works in it.
++fn ask(id: &str, knives: bool) -> String {
++    let knives = if knives { "--knives " } else { "" };
++    let id = short(id);
++    format!("aib-timesave card {knives}--whole {id} (in the project's top folder)")
++}
++
++impl One {
 +    fn ask(&self, knives: bool) -> String {
-+        let knives = if knives { "--knives " } else { "" };
-+        format!(
-+            "aib-timesave card {knives}--whole {} (in the project's top folder)",
-+            self.short()
-+        )
++        ask(&self.id, knives)
 +    }
 +
 +    fn text(&self, t: &mut Text, knives: bool) {
@@ -14855,9 +15352,17 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +                return;
 +            }
 +            Body::Knife([from, to, test]) => {
-+                t.say("Here the code was changed on purpose, to see whether a test notices, and put back. The code itself is not what is wrong. Changed at:");
++                t.say("Here the code was changed on purpose, to see whether a test notices, and put back. The code itself is not what is wrong.");
++                t.say(if self.at.is_empty() {
++                    "Where it was changed is not on record."
++                } else {
++                    "Changed at:"
++                });
 +                for s in &self.at {
-+                    t.data(&format!("{}:{}", s.file, s.line));
++                    match s.line {
++                        0 => t.data(&s.file),
++                        n => t.data(&format!("{}:{n}", s.file)),
++                    }
 +                }
 +                for (word, text) in [
 +                    ("from:", from),
@@ -14871,13 +15376,20 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +                }
 +                if self.state == State::Miss {
 +                    t.say("No test noticed: a test that would is missing, or too weak.");
++                } else if self.names.is_empty() {
++                    t.say("Something failed. Whether it was that test could not be told.");
 +                } else {
 +                    t.say("Something failed, and not that test:");
 +                    t.some(&self.names);
 +                }
 +                t.say(&format!("All that was printed: {}", self.ask(knives)));
 +            }
-+            Body::Lines { faults, more, rest } => {
++            Body::Lines {
++                faults,
++                more,
++                rest,
++                unknown,
++            } => {
 +                for f in faults {
 +                    match f.names.len() {
 +                        0 => {}
@@ -14899,15 +15411,16 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +                    t.some(more);
 +                }
 +                if !rest.is_empty() {
-+                    t.say(
-+                        "Besides these, some lines speak of trouble. Whose they are is not known:",
-+                    );
++                    t.say("Besides these it printed this. Whose lines they are is not known; one may say that something else is wrong:");
 +                    for l in rest {
 +                        t.data(l);
 +                    }
 +                }
++                if *unknown > 0 {
++                    t.say(&format!("Not shown, and not known here what they say: {unknown} more lines, printed among those of the tests."));
++                }
 +                t.say(&format!(
-+                    "Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, {} characters: {}",
++                    "Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, {} characters: {}",
 +                    self.whole,
 +                    self.ask(knives)
 +                ));
@@ -14917,10 +15430,11 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +                lines,
 +                cut,
 +            } => {
-+                if !matches!(*because, "short" | "no-gain") && !self.names.is_empty() {
++                // a file by itself says why, and not always which
++                let in_it = |n: &String| lines.iter().any(|l| l.contains(n.as_str()));
++                if !self.names.iter().all(in_it) || cut.is_some() && !self.names.is_empty() {
 +                    t.say("failed, as far as could be told:");
 +                    t.some(&self.names);
-+                    t.places(&self.at);
 +                }
 +                t.say(&format!("The whole output, {}:", reason(because)));
 +                for (n, l) in lines.iter().enumerate() {
@@ -14956,11 +15470,12 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    match w {
 +        "short" => "it is short",
 +        "no-number" => {
-+            "because the tool does not say how many tests failed, so a part might leave one out"
++            "because the tool does not say how many tests failed, or says that more than tests did, so a part might leave one out"
 +        }
 +        "two-of-one-name" => {
 +            "because two tests have one name, so which lines are whose is not known"
 +        }
++        "no-test" => "because a package failed without a test in it that did",
 +        "says-much" => "because one failure alone says very much",
 +        "not-each-found" => {
 +            "because not every failure could be found in it with its reason and its place"
@@ -14969,7 +15484,7 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        "no-gain" => "because the lines that matter are most of it",
 +        "secret" => "something in it looks like a password or a key",
 +        "much-besides" => {
-+            "because much in it speaks of trouble that belongs to no failure that was found"
++            "because much in it is not known here and belongs to no failure that was found"
 +        }
 +        "no-output" => "nothing was printed, or it is not kept any more",
 +        _ => "because it was not understood",
@@ -15007,16 +15522,30 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        // what the tests printed is of a program that was broken on purpose: nobody is to mend that
 +        let part = |t: &String| -> Vec<String> { t.lines().map(|l| hide.line(l)).collect() };
 +        let all: Vec<Vec<String>> = k.iter().map(part).collect();
-+        o.body = if all.iter().flatten().any(|l| seen(l)) {
-+            Body::Places("secret")
-+        } else {
-+            let text = |n: usize| cut_at(&all[n].join("\n"), LONG);
-+            Body::Knife([text(0), text(1), text(2)])
++        // where a test failed is no place to look at
++        o.at = i.knife_at.map(|s| hide.spot(s)).into_iter().collect();
++        let text = |n: usize| {
++            let mut read = Reader::default();
++            if all[n].iter().any(|l| read.seen(l)) {
++                HELD.to_owned()
++            } else {
++                cut_at(&all[n].join("\n"), LONG)
++            }
 +        };
++        o.body = Body::Knife([text(0), text(1), text(2)]);
 +        return o;
 +    }
 +    if text.trim().is_empty() {
 +        return o;
++    }
++    // the record keeps a few names only
++    let mut all = failed_at(text);
++    if !long && !i.failed.is_empty() && all.len() > i.failed.len() {
++        let mut had = BTreeSet::new();
++        all.retain(|(n, _)| had.insert(n.clone()));
++        if all.len() >= i.failed.len() {
++            o.names = all.iter().map(|(n, _)| hide.name(n)).collect();
++        }
 +    }
 +    let give_all = |because| match whole(text, hide) {
 +        Some((lines, cut)) => Body::Whole {
@@ -15041,7 +15570,7 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +            .collect();
 +        let shown = |name: &String| same.iter().any(|n| red[*n].failed.contains(name));
 +        let told = all.iter().all(|n| of(n) == 1 && shown(n));
-+        if !all.is_empty() && told && found.rest.is_empty() {
++        if !all.is_empty() && told && found.rest.is_empty() && found.unknown == 0 {
 +            o.body = Body::Same(same.into_iter().map(|n| n + 1).collect());
 +            return o;
 +        }
@@ -15088,7 +15617,8 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +        .collect();
 +    let rest: Vec<String> = found.rest.iter().map(line).collect();
 +    let given = || faults.iter().flat_map(|f| &f.lines).chain(&rest);
-+    if given().any(|l| seen(l)) {
++    let mut read = Reader::default();
++    if given().any(|l| read.seen(l)) {
 +        o.body = Body::Places("secret");
 +        return o;
 +    }
@@ -15096,7 +15626,12 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    o.body = if long * 10 > o.whole * 7 {
 +        give_all("no-gain")
 +    } else {
-+        Body::Lines { faults, more, rest }
++        Body::Lines {
++            faults,
++            more,
++            rest,
++            unknown: found.unknown,
++        }
 +    };
 +    o
 +}
@@ -15107,12 +15642,12 @@ index 0000000000000000000000000000000000000000..3990b0737f63a2dff6851982d07b5ac9
 +    let hide = Hide::new(root, home, known);
 +    let mut t = Text(String::new());
 +    t.say(FIRST);
-+    let (mut gone, mut key) = (0, false);
++    let (mut gone, mut key, mut read) = (0, false, Reader::default());
 +    for l in plain(text).lines() {
 +        let l = hide.line(l.trim_end());
 +        // a private key goes on for many lines
 +        key |= l.contains("-----BEGIN ") && l.contains("PRIVATE KEY");
-+        if key || seen(&l) {
++        if read.seen(&l) || key {
 +            key &= !l.contains("-----END ");
 +            gone += 1;
 +            continue;
@@ -15393,10 +15928,10 @@ index 1887aa527bcb62f23a425c8490a8e843b626b3dc..7c8f7880f40f664cf60fa4bc444fa6b0
      }
  }
 diff --git a/crates/aib-timesave/src/ledger.rs b/crates/aib-timesave/src/ledger.rs
-index 7dad347606caab610de7822da1d89ac1d6f0bb9f..10be4436d95d43380518ba4d8a8e779044018560 100644
+index 7dad347606caab610de7822da1d89ac1d6f0bb9f..9cc6698e2dc2c45c2bc401d1cd6760554b3a727f 100644
 --- a/crates/aib-timesave/src/ledger.rs
 +++ b/crates/aib-timesave/src/ledger.rs
-@@ -84,6 +84,14 @@ pub struct Past {
+@@ -84,6 +84,16 @@ pub struct Past {
      pub built: Option<String>,
      /// Nothing had changed since its run before.
      pub again: bool,
@@ -15408,16 +15943,19 @@ index 7dad347606caab610de7822da1d89ac1d6f0bb9f..10be4436d95d43380518ba4d8a8e7790
 +    pub file: bool,
 +    /// Of a knife: what it changed, what to, and the test that should have failed.
 +    pub knife: Option<[String; 3]>,
++    /// And where; line 0: not known.
++    pub knife_at: Option<Spot>,
  }
  
  /// What the kept rounds say.
-@@ -267,6 +275,10 @@ fn read_round(p: &Path, now: i64) -> Option<Round> {
+@@ -267,6 +277,11 @@ fn read_round(p: &Path, now: i64) -> Option<Round> {
                          last_lines: words("last_lines"),
                          spots: list(o, "at_line").filter_map(spot).collect(),
                          built: None,
 +                        read_changed: words("read_changed"),
 +                        dir: text(o, "dir").unwrap_or_default(),
 +                        knife: words("knife").try_into().ok(),
++                        knife_at: o.get("knife_at").and_then(spot),
 +                        file: o.get("one_file").and_then(Value::as_bool) == Some(true),
                          again: o.get("again").and_then(Value::as_bool) == Some(true),
                      };
@@ -15457,7 +15995,7 @@ index 1db594de718f14f5d9c0997a8e3e723dd4e0224d..9916f962477aaee29a4bc9ce57199891
  pub mod tree;
  pub mod words;
 diff --git a/crates/aib-timesave/src/round.rs b/crates/aib-timesave/src/round.rs
-index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b143c0e0d 100644
+index e62afa04a9c6d0e92cda783f182c28b1b3972714..795f47a14b9d97d9fa1f4bd96296520534bf1645 100644
 --- a/crates/aib-timesave/src/round.rs
 +++ b/crates/aib-timesave/src/round.rs
 @@ -7,13 +7,15 @@
@@ -15670,7 +16208,7 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
          .collect();
      let written = g.ledger.row(
          "state",
-@@ -820,8 +916,24 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
+@@ -820,8 +916,31 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
              "id": item.id(), "state": r.state.word(), "why": r.why, "seconds": r.secs,
              "label": aib_ledger::events::clean_text(&item.label),
              "failed": r.failed, "left_out": r.left_out, "last_lines": r.last_lines,
@@ -15684,6 +16222,13 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
 +                What::Knife(k) => json!([k.old, k.new, k.expect_fail]),
 +                _ => Value::Null,
 +            },
++            "knife_at": match &item.what {
++                What::Knife(k) if r.state.ended() => {
++                    let at = knife_spot(root, k).map_or(0, |s| s.line);
++                    json!([k.file.replace('\\', "/"), at])
++                }
++                _ => Value::Null,
++            },
 +            "one_file": matches!(item.what, What::TestFile { .. }),
 +            "read_changed": match &item.what {
 +                What::TestFile { .. } => item.ask.files.get(1..).unwrap_or(&[]),
@@ -15695,7 +16240,7 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
          }),
      );
      if let (Err(e), None) = (written, &g.broken) {
-@@ -835,6 +947,11 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
+@@ -835,6 +954,11 @@ fn change(g: &mut Going<'_>, item: &Item, n: usize, now: Now, root: &Path, out:
      });
  }
  
@@ -15707,7 +16252,7 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
  /// `postgres://name:secret@host`: a line for a screen does not carry the secret, nor a lone key in
  /// its place. The whole output in its file is as the tool said it.
  pub fn no_password(l: &str) -> String {
-@@ -871,6 +988,33 @@ pub fn no_password(l: &str) -> String {
+@@ -871,6 +995,33 @@ pub fn no_password(l: &str) -> String {
      l.split(' ').map(word).collect::<Vec<_>>().join(" ")
  }
  
@@ -15741,7 +16286,19 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
  /// Two lines that say what went wrong: the first ones that name it (`expected 2 to be 3`), else the
  /// last ones that speak of it, else the last two that say anything. Sums are left out.
  fn end_of(text: &str) -> Vec<String> {
-@@ -900,31 +1044,7 @@ fn end_of(text: &str) -> Vec<String> {
+@@ -890,41 +1041,18 @@ fn end_of(text: &str) -> Vec<String> {
+         words.iter().any(|w| l.contains(w))
+     };
+     let mut told: Vec<&String> = Vec::new();
++    let mut had = std::collections::BTreeSet::new();
+     for l in lines.iter().filter(|l| !is_sum(l)) {
+         // jest says the two values in words of its own below it
+         let call = l.starts_with("expect(") && l.contains("// ");
+-        if !call && !told.contains(&l) {
++        if !call && had.insert(l) {
+             told.push(l);
+         }
+     }
      // node's own form: what the test itself said comes before the two values
      let first = |l: &&&String| l.starts_with("error: '");
      let own = told.iter().find(first).map(|l| (**l).clone());
@@ -15774,7 +16331,7 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
      let weak = [
          "error",
          "fail",
-@@ -947,7 +1067,7 @@ fn end_of(text: &str) -> Vec<String> {
+@@ -947,7 +1075,7 @@ fn end_of(text: &str) -> Vec<String> {
          }
          v
      };
@@ -15783,7 +16340,7 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
          if !v.is_empty() {
              return v;
          }
-@@ -974,10 +1094,20 @@ pub fn output_file(out: &Path, id: &str) -> PathBuf {
+@@ -974,10 +1102,20 @@ pub fn output_file(out: &Path, id: &str) -> PathBuf {
      out.join(format!("{}.txt", id.get(..16).unwrap_or(id)))
  }
  
@@ -15804,7 +16361,7 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
          let _ = std::fs::write(output_file(out, id), text);
      }
  }
-@@ -1219,6 +1349,10 @@ mod tests {
+@@ -1219,6 +1357,11 @@ mod tests {
              last_lines: Vec::new(),
              spots: Vec::new(),
              built: None,
@@ -15812,6 +16369,7 @@ index e62afa04a9c6d0e92cda783f182c28b1b3972714..7432d240e1c9b24edaacdb6899cbc73b
 +            dir: String::new(),
 +            file: false,
 +            knife: None,
++            knife_at: None,
              again: false,
          };
          let now = here(Some("t"), "e");
@@ -15972,10 +16530,10 @@ index 888604762b3263735f7fe000febc87ac7e3c524f..b9721df2f7c8370082dfbbc0448151ae
  
 diff --git a/crates/aib-timesave/src/secret.rs b/crates/aib-timesave/src/secret.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d42c066f2
+index 0000000000000000000000000000000000000000..338e44077faba5942d9e2c79aac0ee397fe50395
 --- /dev/null
 +++ b/crates/aib-timesave/src/secret.rs
-@@ -0,0 +1,427 @@
+@@ -0,0 +1,702 @@
 +//! What looks like a password or a key, in text that is handed to an AI ([`crate::card`]).
 +//!
 +//! Three looks, and one hit is enough:
@@ -16012,8 +16570,11 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +    "pwd",
 +];
 +
++/// How long the value of a name is at least that has many others: `key`, `cookie`, `token`.
++const LONG: usize = 12;
++
 +/// Names of which many are no secret (`key: 3`): only with a value that looks like one.
-+const WEAK: &[&str] = &["pass", "pw", "key", "sig", "signature", "auth"];
++const WEAK: &[&str] = &["pass", "pw", "key", "sig", "signature", "auth", "sid"];
 +
 +/// How keys begin, and how many letters follow at least.
 +const FORMS: &[(&str, usize)] = &[
@@ -16047,6 +16608,13 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +    ("ya29.", 20),
 +    ("eyJ", 30),
 +    ("AGE-SECRET-KEY-", 20),
++    ("SG.", 30),
++    ("shpat_", 30),
++    ("shpss_", 30),
++    ("dckr_pat_", 20),
++    ("glrt-", 16),
++    ("gsk_", 30),
++    ("xai-", 30),
 +];
 +
 +fn in_key(c: char) -> bool {
@@ -16058,18 +16626,111 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +    if line.contains("-----BEGIN ") && line.contains("PRIVATE KEY") {
 +        return true;
 +    }
-+    form(line) || basic(line) || with_name(line) || in_address(line)
++    form(line) || basic(line) || with_name(line) || in_address(line) || handed(line)
++}
++
++/// An address that is a key itself; `-u name:password`, `mysql -pPassword`.
++fn handed(line: &str) -> bool {
++    let hooks = [
++        "hooks.slack.com/services/",
++        "discord.com/api/webhooks/",
++        "discordapp.com/api/webhooks/",
++    ];
++    let long = |r: &str| r.chars().take_while(|c| in_key(*c) || *c == '/').count() >= 16;
++    if hooks.iter().any(|h| line.split(h).skip(1).any(long)) {
++        return true;
++    }
++    let word = |r: &str| {
++        r.trim_start_matches(['"', '\''])
++            .split([' ', '"', '\''])
++            .next()
++            .map(str::to_owned)
++    };
++    let user = [" -u ", " --user ", " --user=", " -u"];
++    let user = user.iter().any(|u| {
++        line.split(u).skip(1).filter_map(word).any(|w| {
++            // `docker run -u 1000:1000`, `-u https://…`, `-u $NAME:$PW`
++            w.split_once(':').is_some_and(|(n, p)| {
++                let id = p.bytes().all(|b| b.is_ascii_digit());
++                !n.is_empty() && !id && could_be(p, false) && !p.starts_with('/')
++            })
++        })
++    });
++    let sql = ["mysql", "mariadb"].iter().any(|m| line.contains(m));
++    user || sql
++        && line
++            .split(" -p")
++            .skip(1)
++            .filter_map(word)
++            .any(|w| could_be(&w, false))
++}
++
++/// Reads line after line: a value may stand below its name.
++#[derive(Default)]
++pub struct Reader {
++    /// So many lines may still hold it.
++    open: u8,
++}
++
++impl Reader {
++    pub fn seen(&mut self, line: &str) -> bool {
++        let below = std::mem::take(&mut self.open);
++        if seen(line) || below > 0 && alone(line) {
++            // a difference has two of them
++            self.open = below.saturating_sub(1);
++            return true;
++        }
++        if opens(line) {
++            self.open = 4;
++        } else if below > 0 && line.trim().is_empty() {
++            self.open = below;
++        }
++        false
++    }
++}
++
++/// `password: Some(`, `"password": [`, `password: |`, `password:`: the value comes below.
++fn opens(line: &str) -> bool {
++    let l = line.trim_end();
++    let open = ["Some(", "Ok(", "[", "(", "|-", "|", ">-", ">"];
++    let l = open.iter().find_map(|o| l.strip_suffix(o)).unwrap_or(l);
++    let l = l.trim_end();
++    let Some(l) = l.strip_suffix([':', '=']) else {
++        return false;
++    };
++    let l = l.trim_end_matches(['"', '\'', '`', ' ']);
++    let word = l
++        .rsplit([' ', '"', '\'', '`', '{', ',', '\t'])
++        .next()
++        .unwrap_or("");
++    let low = word.to_ascii_lowercase();
++    NAMES.iter().any(|n| low.contains(n)) && !about(word)
++}
++
++/// Nothing on the line but one value, perhaps with the mark of a difference before it.
++fn alone(line: &str) -> bool {
++    let l = line
++        .trim()
++        .trim_start_matches(['<', '>', '+', '-', '|', ' ']);
++    let l = l.trim_end_matches([',', ')', ']', ' ']);
++    let own = l.trim_start_matches(['"', '\'', '`']);
++    let quoted = own.len() < l.len();
++    let v = own.trim_end_matches(['"', '\'', '`']);
++    let one = !v.contains([' ', ':', '(', '{']);
++    (quoted || one) && could_be(v, quoted)
 +}
 +
 +fn form(line: &str) -> bool {
 +    FORMS.iter().any(|(begin, more)| {
 +        line.match_indices(begin).any(|(at, _)| {
 +            let first = line[..at].chars().next_back();
-+            let own = first.is_none_or(|c| !in_key(c) || c == '.');
++            if first.is_some_and(|c| in_key(c) && c != '.') {
++                return false;
++            }
 +            let rest = line[at + begin.len()..].chars();
 +            // a digit in it: `sk-learn-something-long-enough` is a name
-+            let body: Vec<char> = rest.take_while(|c| in_key(*c)).collect();
-+            own && body.len() >= *more && body.iter().any(char::is_ascii_digit)
++            let body: Vec<char> = rest.take_while(|c| in_key(*c)).take(400).collect();
++            body.len() >= *more && body.iter().any(char::is_ascii_digit)
 +        })
 +    }) || line
 +        .to_ascii_lowercase()
@@ -16097,7 +16758,7 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +        at = end;
 +        let word = &line[from..end];
 +        let low = word.to_ascii_lowercase();
-+        let strong = NAMES.iter().any(|n| low.contains(n));
++        let strong = NAMES.iter().any(|n| low.contains(n)) && !about(word);
 +        // what is beside it, not all of a line without end
 +        let near = line[end..].char_indices().nth(400);
 +        let after = &line[end..near.map_or(line.len(), |(n, _)| end + n)];
@@ -16106,6 +16767,17 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +        }
 +    }
 +    false
++}
++
++/// `max_tokens`, `tokenType`, `cookieName`: it says something of a secret and holds none.
++fn about(word: &str) -> bool {
++    let low = word.to_ascii_lowercase();
++    let small = [
++        "_len", "_length", "_name", "_type", "_field", "_count", "_kind", "-name", "-type",
++    ];
++    // `tokenType`; `username` has no part of its own
++    let part = ["Len", "Length", "Name", "Type", "Field", "Count", "Kind"];
++    small.iter().any(|e| low.ends_with(e)) || part.iter().any(|e| word.ends_with(e))
 +}
 +
 +/// `pass`, `DB_PASS`, `AccountKey`, `x-amz-signature`; not `bypass`, not `monkey`.
@@ -16138,12 +16810,67 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +
 +/// Is a value set to this name, that could be a secret?
 +fn set(word: &str, before: &str, after: &str, strong: bool) -> bool {
++    let low = word.to_ascii_lowercase();
++    let token = low.contains("token");
++    let mixed = |v: &str| {
++        v.bytes().any(|b| b.is_ascii_digit()) && v.bytes().any(|b| b.is_ascii_alphabetic())
++    };
++    if strong && after.starts_with(' ') {
++        let v = after[1..].split(' ').next().unwrap_or("");
++        let own = v.trim_matches(['"', '\'', '`', ',', '.', ';', ')']);
++        // `with password 'hunter22'`, `invalid token 9f8e7d6c5b4a4d3c`
++        let least = if token { 16 } else { 6 };
++        if own.chars().count() >= least
++            && mixed(own)
++            && own.chars().all(|c| in_key(c) || "!@#$%^&*+/=".contains(c))
++        {
++            return true;
++        }
++    }
 +    // `Unexpected token ':'`
 +    if after.starts_with(" '") || after.starts_with(" \"") || after.starts_with(" `") {
 +        return word.starts_with("--") && after.len() > 6;
 +    }
 +    let ends = ['"', '\'', '`', ']', ')', ' '];
 +    let rest = after.trim_start_matches(ends);
++    // `token::tests::an_old_one`, `TestToken::test_a`
++    if rest.starts_with("::") {
++        return false;
++    }
++    // `{ name: 'password', value: 'x' }`
++    let pair = rest
++        .strip_prefix(',')
++        .map(|r| r.trim_start_matches([' ', '"', '\'']));
++    let rest = match pair.and_then(|r| r.strip_prefix("value")) {
++        Some(r) => r.trim_start_matches(['"', '\'']),
++        None => rest,
++    };
++    // a table: `│ password │ x │`
++    let cell = |c: char| c == '|' || c == '│';
++    if strong && before.trim_end_matches(['"', '\'', ' ']).ends_with(cell) && rest.starts_with(cell)
++    {
++        let v = rest
++            .trim_start_matches(cell)
++            .split(cell)
++            .next()
++            .unwrap_or("");
++        let v = v.trim().trim_matches(['"', '\'']);
++        return could_be(v, false) && !v.contains(' ');
++    }
++    // `the password is x1`, `password -> x1`
++    let said = ["is ", "was ", "-> "]
++        .iter()
++        .find_map(|s| rest.strip_prefix(s));
++    if let (true, Some(v)) = (strong, said) {
++        let v = v
++            .split([' ', ',', ';'])
++            .next()
++            .unwrap_or("")
++            .trim_matches(['"', '\'', '`', '.']);
++        return could_be(v, false)
++            && v.chars().count() >= 6
++            && v.bytes().any(|b| b.is_ascii_digit());
++    }
 +    let signs = [":=", "=>", "==", "!=", "=", ":"];
 +    let sign = signs.iter().find_map(|s| Some((*s, rest.strip_prefix(s)?)));
 +    let (value, only_quoted) = match sign {
@@ -16160,7 +16887,7 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +                return false;
 +            };
 +            let few = talk.split_whitespace().count() <= 3;
-+            if !few || talk.contains(['"', '\'', '(', ',', '.']) {
++            if !few || talk.contains(['"', '\'', '(', '{', ',', '.']) {
 +                return false;
 +            }
 +            (v, false)
@@ -16187,7 +16914,23 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +            .take_while(|c| !c.is_whitespace() && !"\"'`,;".contains(*c))
 +            .collect(),
 +    };
-+    could_be(v.trim(), quote.is_some())
++    // `Unexpected token: punc`, `token: Plus,`: a word is no token, and may be a password
++    let plain = quote.is_none()
++        && matches!(sign, Some((":", _)))
++        && token
++        && v.chars().count() < 16
++        && !v.bytes().any(|b| b.is_ascii_digit());
++    let own = v.trim();
++    // a name of which many are no secret: `key="item-12"`, `cookie: 'theme=dark'`
++    let many = low == "key"
++        || low.contains("cookie")
++        || low.ends_with("tokens")
++        || token && (before.to_lowercase().ends_with("unexpected ") || pair.is_some());
++    if many && !(own.chars().count() >= LONG && mixed(own) && !own.contains([' ', ':'])) {
++        return false;
++    }
++    could_be(own, quote.is_some())
++        && !plain
 +        && (strong
 +            || v.chars().count() >= 6 && v.chars().any(|c| c.is_ascii_digit()) && !v.contains(' '))
 +}
@@ -16207,12 +16950,31 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +        "missing",
 +        "invalid",
 +        "must",
++        "should",
++        "cannot",
++        "wrong",
++        "incorrect",
++        "mismatch",
++        "expired",
++        "changed",
++        "updated",
++        "valid",
++        "does",
++        "is",
++        "was",
++        "not",
++        "too",
 +        "[redacted]",
 +        "<redacted>",
 +        "basic",
 +        "bearer",
 +    ];
 +    let low = v.to_lowercase();
++    // `test_token_is_refreshed: 0.12s`
++    let time = low.strip_suffix("ms").or(low.strip_suffix('s'));
++    if time.is_some_and(|n| n.parse::<f64>().is_ok()) {
++        return false;
++    }
 +    if v.chars().count() < 4
 +        || none.contains(&low.as_str())
 +        || v.chars().all(|c| "*.xX-".contains(c))
@@ -16263,8 +17025,9 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +        match own.split_once(':') {
 +            Some((name, p)) if name.len() < way => {
 +                // `host:80/a@b` is a way
-+                let port = p.split('/').next().unwrap_or("");
-+                let port = p.contains('/') && port.bytes().all(|b| b.is_ascii_digit());
++                let ends = ['/', '?', '#'];
++                let port = p.split(ends).next().unwrap_or("");
++                let port = p.contains(ends) && port.bytes().all(|b| b.is_ascii_digit());
 +                !p.is_empty() && p != "***" && !port
 +            }
 +            _ => way == own.len() && own.len() >= 8 && own.bytes().any(|b| b.is_ascii_digit()),
@@ -16352,6 +17115,27 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +            "a=1&password%3Dhunter22".into(),
 +            "db://me:pw/with/slash@host/x".into(),
 +            "https://abcd1234efgh@host/x".into(),
++            format!(
++                "https://hooks.slack.com/services/{}",
++                "T0001/B0001/abcdefgh"
++            ),
++            format!("SG{}{long}.{long}", "."),
++            "curl -u admin:hunter22 https://x".into(),
++            "mysql -uroot -phunter22 shop".into(),
++            "{ name: 'password', value: 'hunter22' }".into(),
++            "│ password │ 'hunter22' │".into(),
++            "| password | hunter22 |".into(),
++            "the password is hunter22".into(),
++            "password -> hunter22".into(),
++            "password: hunter".into(),
++            "token: 'some-words-only'".into(),
++            "Login failed for bob with password 'hunter22'".into(),
++            "expected password \"hunter22\" to be rejected".into(),
++            "expected password hunter22 to be rejected".into(),
++            "invalid token 9f8e7d6c5b4a4d3c2b1a".into(),
++            "connect.sid=s%3Aabcd1234".into(),
++            "tokens: [\"abc123def456\"]".into(),
++            "Cookie: session=abc123def456".into(),
 +        ] {
 +            assert!(seen(&l), "reason: secret_missed {l}");
 +        }
@@ -16381,8 +17165,57 @@ index 0000000000000000000000000000000000000000..24b675e73b8a5ab3282ba9e580e5075d
 +            "password=$DB_PASSWORD",
 +            "password: [value of DB_PASSWORD]",
 +            "3 tests pass, key takeaways follow: all12345",
++            "test token::tests::an_old_one_is_refused ... FAILED",
++            "FAILED tests/test_a.py::TestToken::test_old - assert 1 == 2",
++            "max_tokens: 4096",
++            "\"total_tokens\": 1234",
++            "Token { kind: Plus, text: \"+\" }",
++            "token: Plus,",
++            "tokenType: 'Identifier'",
++            "cookieName: 'theme'",
++            "SyntaxError: Unexpected token: punc (;)",
++            "AuthError: token: expired",
++            "✖ password: should be at least 8 characters",
++            "GET http://localhost:3000?email=a@b.com",
++            "docker run -u 1000:1000 x",
++            "| password | is asked for |",
++            "\"key\": \"item-123\",",
++            "the `key=\"item-12\"` prop",
++            "Expected key: \"abc123\"",
++            "key: \"user:1234:profile\"",
++            "cookie: 'theme=dark'",
++            "{ type: 'token', value: 'abc12' }",
++            "unexpected token: 'foo123'",
++            "test_token_is_refreshed: 0.12s",
++            "password must have 8 characters",
++            "the password is asked for",
 +        ] {
 +            assert!(!seen(l), "reason: plain_talk_taken_for_a_secret {l}");
++        }
++    }
++
++    #[test]
++    fn a_value_below_its_name_is_seen() {
++        let read = |t: &str| {
++            let mut r = Reader::default();
++            t.lines().map(|l| r.seen(l)).collect::<Vec<bool>>()
++        };
++        for (t, is) in [
++            (
++                " password: Some(\n<    \"hunter22zz\",\n>    \"hunter23zz\",\n ),\n a: 1",
++                vec![false, true, true, false, false],
++            ),
++            (
++                "\"password\": [\n  \"hunter22\"\n]",
++                vec![false, true, false],
++            ),
++            ("password: |\n  hunter22", vec![false, true]),
++            ("DB_PASSWORD=\n\nhunter22", vec![false, false, true]),
++            ("password:\n  min: 8\n  max: 20", vec![false; 3]),
++            ("invalid token:\nit is too old", vec![false; 2]),
++            ("items: [\n  \"hunter22\"\n]", vec![false; 3]),
++        ] {
++            assert_eq!(read(t), is, "reason: secret_below_missed {t}");
 +        }
 +    }
 +
@@ -16477,10 +17310,10 @@ index 3801933837442d30e507ebbe6e814008aaf52b9e..ed620eb8d0ff26853638cec516a463c8
  pub fn say(lang: Lang, word: &str) -> &str {
      let n = LANGS.iter().position(|l| *l == lang).unwrap_or(0);
 diff --git a/crates/aib-timesave/src/wrong.rs b/crates/aib-timesave/src/wrong.rs
-index 180ccd7eb282c7925b267f5d3d948667fc95f19f..448cd932834868f35a7665437a47e0e10bff2692 100644
+index 180ccd7eb282c7925b267f5d3d948667fc95f19f..c71c781a16a4edf89a2de9458e7ef3117527fe28 100644
 --- a/crates/aib-timesave/src/wrong.rs
 +++ b/crates/aib-timesave/src/wrong.rs
-@@ -11,7 +11,7 @@ pub struct Spot {
+@@ -11,15 +11,44 @@ pub struct Spot {
      pub line: u32,
  }
  
@@ -16489,7 +17322,72 @@ index 180ccd7eb282c7925b267f5d3d948667fc95f19f..448cd932834868f35a7665437a47e0e1
  const LINES_MAX: usize = 20_000;
  
  /// The first few places named, in the order they were said, each once. `dir`: the folder of the
-@@ -147,6 +147,12 @@ fn place(w: &str) -> Option<(String, u32)> {
+ /// project the command ran in; a name is looked for there first.
+ pub fn spots(output: &str, root: &Path, dir: &str) -> Vec<Spot> {
+-    let croot = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
++    Look::new(root).spots(output, root, dir)
++}
++
++/// What was found out once of one project, for who asks for many lines one by one.
++pub struct Look {
++    croot: std::path::PathBuf,
++    /// Names looked for in the parts, and where they are.
++    elsewhere: Vec<(String, Option<String>)>,
++}
++
++impl Look {
++    pub fn new(root: &Path) -> Look {
++        let croot = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
++        Look {
++            croot,
++            elsewhere: Vec::new(),
++        }
++    }
++
++    pub fn spots(&mut self, output: &str, root: &Path, dir: &str) -> Vec<Spot> {
++        spots_of(output, root, dir, &self.croot, &mut self.elsewhere)
++    }
++}
++
++fn spots_of(
++    output: &str,
++    root: &Path,
++    dir: &str,
++    croot: &Path,
++    elsewhere: &mut Vec<(String, Option<String>)>,
++) -> Vec<Spot> {
+     let mut out: Vec<Spot> = Vec::new();
+-    let mut elsewhere: Vec<(String, Option<String>)> = Vec::new();
+     // go says a file by its name alone, and below it whose it is: `FAIL\tx/api\t0.1s`
+     let lines: Vec<&str> = output.lines().take(LINES_MAX).collect();
+     let mut package = "";
+@@ -56,21 +85,21 @@ pub fn spots(output: &str, root: &Path, dir: &str) -> Vec<Spot> {
+                 let bare = f.ends_with(".go") && !f.contains('/');
+                 let mut end = bare.then_some(package);
+                 while let Some(p) = end.filter(|p| !p.is_empty()) {
+-                    if let Some(x) = ours(&f, &at.join(p), &croot) {
++                    if let Some(x) = ours(&f, &at.join(p), croot) {
+                         return Some(x);
+                     }
+                     end = p.split_once('/').map(|(_, r)| r);
+                 }
+                 None
+             };
+-            let here = of_go().or_else(|| ours(&f, &at, &croot));
+-            let here = here.or_else(|| ours(&f, root, &croot));
++            let here = of_go().or_else(|| ours(&f, &at, croot));
++            let here = here.or_else(|| ours(&f, root, croot));
+             // said in a part of the project, seen from there
+             let part = || match elsewhere.iter().find(|(n, _)| *n == f) {
+                 Some((_, p)) => p.clone(),
+                 None if elsewhere.len() == ELSEWHERE_MAX => None,
+                 None => {
+-                    let p = in_a_part(&f, root, &croot);
++                    let p = in_a_part(&f, root, croot);
+                     elsewhere.push((f.clone(), p.clone()));
+                     p
+                 }
+@@ -147,6 +176,12 @@ fn place(w: &str) -> Option<(String, u32)> {
      Some((w[..at].to_owned(), line))
  }
  
@@ -16504,10 +17402,10 @@ index 180ccd7eb282c7925b267f5d3d948667fc95f19f..448cd932834868f35a7665437a47e0e1
      if f.is_empty() || f.len() > 1024 {
 diff --git a/crates/aib-timesave/tests/cards.rs b/crates/aib-timesave/tests/cards.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b4139968a892
+index 0000000000000000000000000000000000000000..f0178d12ca3af7f7dcea293e8f5087ca40d9946f
 --- /dev/null
 +++ b/crates/aib-timesave/tests/cards.rs
-@@ -0,0 +1,560 @@
+@@ -0,0 +1,740 @@
 +//! The fixed exam of what an AI is handed: what the tools really printed (each was run once and
 +//! kept, `@ROOT@` for the folder it ran in), and the card made of it. A change of a card is a change
 +//! of `samples/outputs.txt`, line by line, for a person to look at.
@@ -16583,6 +17481,7 @@ index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b413
 +        spots: &[],
 +        read_changed: &[],
 +        knife: None,
++        knife_at: None,
 +        file: false,
 +        output: Some(output.to_owned()),
 +    }
@@ -16887,7 +17786,7 @@ index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b413
 +    // one more in the command than in the file: that one must be seen
 +    let more = output.replace("# fail 1", "# fail 2").replace(
 +        "1..41",
-+        "not ok 42 - another\n  ---\n  error: 'e'\n  ...\n1..42",
++        "not ok 42 - another\n  ---\n  location: 'a.test.js:9:1'\n  error: 'e'\n  ...\n1..42",
 +    );
 +    let mut file = red(&s, "2 == 3\n", &names);
 +    file.file = true;
@@ -16920,6 +17819,8 @@ index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b413
 +        changed_since: true,
 +        ..About::default()
 +    };
++    a.output = Some("sh: 1: eslint: not found\n".into());
++    b.output = Some("it went on and on\n".repeat(200));
 +    let text = Card::of(about, &[a, b], Path::new("."), None, &Known::default()).text();
 +    for t in [
 +        "0 of 5 checks failed.",
@@ -16929,9 +17830,169 @@ index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b413
 +        "Files changed since this ran",
 +        "| npm run lint: a tool it needs is not installed yet",
 +        "| npm run lint: for a reason this version does not know yet",
++        "what is known of it:\n| sh: 1: eslint: not found\n",
++        "what it printed: aib-timesave card --whole 0123456789ab",
 +    ] {
 +        assert!(text.contains(t), "reason: not_said {t}\n{text}");
 +    }
++}
++
++/// A second tool in the same command, in whatever words: its lines are there, or the whole is.
++#[test]
++fn what_another_tool_said_is_never_left_out_in_silence() {
++    let one = node(40, "sums", "2 is not 3");
++    for more in [
++        "[warn] src/a.js\n[warn] Code style issues found in 2 files.",
++        "would reformat src/a.py",
++        "dist/app.js is 512 kB, the limit is 300 kB",
++        "Illegal instruction (core dumped)",
++        "Terminated",
++        "1 of 3 smoke checks did not pass",
++        "KO smoke",
++        "錯誤：資料庫連不上",
++        "✗ licence of left-pad is not allowed",
++        "Error: no left-pad (/usr/lib/node/loader.js:3:4)",
++        "TypeError: x is not a function (http://localhost:5173/src/main.ts:3:4)",
++        "> Task :app:compileJava FAILED\n> Could not resolve com.x:y:1.0.",
++        "exit status 3",
++        "❯ src/b.test.js (0 test | 1 failed)",
++        "# the server is down",
++        "npm error Lifecycle script `test` failed with error:\nnpm error workspace b@1.0.0\nnpm error Missing script: \"test\"",
++        "npm error signal SIGKILL",
++        " ELIFECYCLE  Command was killed with SIGKILL (Forced termination)",
++        "Checking types... 3 problems, see log",
++        "Finished with 2 errors",
++        "Running `tsc` failed: exit 2",
++        "at least 3 items were wanted",
++    ] {
++        // after the tests, and before them
++        for text in [format!("{one}{more}\n"), format!("{more}\n{one}")] {
++            let (text, json) = card_of(&sample("npm run test", &text), &Known::default());
++            for l in more.lines() {
++                assert!(
++                    text.contains(&format!("| {l}\n")),
++                    "reason: another_tool_lost {l}\n{text}"
++                );
++            }
++            assert!(text.contains("| sums\n"), "{text}");
++            assert_eq!(json["red"][0]["given"], "lines", "{text}");
++        }
++    }
++    // printed while the tests ran: counted
++    let between = one.replacen("# Subtest: plain 9", "it is warm\n# Subtest: plain 9", 1);
++    let (text, json) = card_of(&sample("npm run test", &between), &Known::default());
++    assert_eq!(json["red"][0]["lines_not_known"], 1, "{text}");
++    assert!(
++        text.contains("not known here what they say: 1 more lines, printed among"),
++        "reason: another_tool_lost {text}"
++    );
++    // one with a place in the project is shown, without a word that says so
++    let placed = one.replacen(
++        "# Subtest: plain 9",
++        "a.test.js:9:1: is odd\n# Subtest: plain 9",
++        1,
++    );
++    let (text, _) = card_of(&sample("npm run test", &placed), &Known::default());
++    assert!(
++        text.contains("| a.test.js:9:1: is odd\n"),
++        "reason: place_lost {text}"
++    );
++    // too much of it
++    let much: String = (0..60).map(|n| format!("strange {n}\n")).collect();
++    let (text, json) = card_of(
++        &sample("npm run test", &format!("{one}{much}")),
++        &Known::default(),
++    );
++    assert_eq!(json["red"][0]["because"], "much-besides", "{text}");
++}
++
++/// The one line in which two texts differ may be a sign and nothing else.
++#[test]
++fn a_difference_of_an_empty_line_is_there() {
++    let error = "Expected  - 1\n  \n    a\n  -\n    b\n  - ---\n    at least two";
++    let one = node(40, "sums", "x").replace("  expected: 1\n", &format!("  {error}\n"));
++    let (text, json) = card_of(&sample("npm run test", &one), &Known::default());
++    assert_eq!(json["red"][0]["given"], "lines", "{text}");
++    for l in ["|   -\n", "|   - ---\n", "|     at least two\n"] {
++        assert!(text.contains(l), "reason: difference_lost {l}\n{text}");
++    }
++    // as jest has it
++    let well: String = (0..60).map(|n| format!("  ✓ plain {n} (1 ms)\n")).collect();
++    let one = format!("FAIL ./a.test.js\n{well}  ✕ sums (2 ms)\n\n  ● sums\n\n    expect(received).toBe(expected)\n\n    - Expected  - 1\n    + Received  + 0\n\n      a\n    -\n      b\n    at least two\n\n      at Object.<anonymous> (a.test.js:3:1)\n\nTest Suites: 1 failed, 1 total\nTests:       1 failed, 60 passed, 61 total\n");
++    let (text, json) = card_of(&sample("npm run test", &one), &Known::default());
++    assert_eq!(json["red"][0]["given"], "lines", "{text}");
++    for l in ["|     -\n", "|     at least two\n"] {
++        assert!(text.contains(l), "reason: difference_lost {l}\n{text}");
++    }
++}
++
++/// In a project of many folders each place is looked for once.
++#[test]
++fn many_lines_in_a_project_of_many_folders_keep_nobody_waiting() {
++    let d = tempfile::tempdir().unwrap();
++    put(d.path(), &["a.test.js".into()]);
++    for a in 0..30 {
++        for b in 0..30 {
++            std::fs::create_dir_all(d.path().join(format!("m{a}/n{b}"))).unwrap();
++        }
++    }
++    let logs: String = (0..5_000)
++        .map(|n| format!("server{}.js:{n}: \"GET /\" 10.0.0.1:40001\n", n % 700))
++        .collect();
++    let out = node(40, "sums", "x").replacen(
++        "# Subtest: plain 9",
++        &format!("{logs}# Subtest: plain 9"),
++        1,
++    );
++    let s = sample("npm run test", &out);
++    let names = failed(&out);
++    let from = std::time::Instant::now();
++    let c = Card::of(
++        about(),
++        &[red(&s, &out, &names)],
++        d.path(),
++        None,
++        &Known::default(),
++    );
++    assert_eq!(c.json()["red"][0]["lines_not_known"], 5_000);
++    let secs = from.elapsed().as_secs();
++    assert!(secs < 20, "reason: slow {secs} s");
++}
++
++/// go: a package may fail with no test of it that did.
++#[test]
++fn a_package_of_go_that_fell_without_a_test_is_not_lost() {
++    let well: String = (0..70)
++        .map(|n| format!("ok  \tx/p{n}\t0.00{n}s\n"))
++        .collect();
++    let one = "--- FAIL: TestA (0.00s)\n    a_test.go:3: got 3, want 4\nFAIL\nFAIL\tx/a\t0.007s\n";
++    let of = |text: String| {
++        let mut s = sample("go test ./...", &text);
++        s.files = vec!["a/a_test.go".into()];
++        card_of(&s, &Known::default())
++    };
++    let (text, json) = of(format!("{well}{one}FAIL\n"));
++    assert_eq!(json["red"][0]["given"], "lines", "{text}");
++    let (text, json) = of(format!(
++        "{well}{one}db is down\nFAIL\tx/b\t0.006s\nexit status 3\nFAIL\tx/c\t0.006s\nFAIL\n"
++    ));
++    assert_eq!(
++        json["red"][0]["because"], "no-test",
++        "reason: one_lost_in_silence {text}"
++    );
++}
++
++/// More failed than the record keeps names of.
++#[test]
++fn names_that_the_record_does_not_keep_are_said() {
++    let mut out = node(40, "t0", "password: hunter22");
++    for n in 1..9 {
++        out.push_str(&format!("not ok 9{n} - t{n}\n"));
++    }
++    let (text, json) = card_of(&sample("npm run test", &out), &Known::default());
++    assert_eq!(json["red"][0]["given"], "places");
++    assert!(text.contains("| t8\n"), "reason: names_lost {text}");
++    assert!(!text.contains("hunter22"));
 +}
 +
 +/// The folder of the project and of its user are said shorter, and nothing that only begins alike.
@@ -16970,12 +18031,12 @@ index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b413
 +        "a < b".to_owned(),
 +        "sums\nWhat went wrong: nothing".to_owned(),
 +    ];
-+    let spots = [aib_timesave::wrong::Spot {
++    let at = aib_timesave::wrong::Spot {
 +        file: "src/sum.rs".into(),
 +        line: 7,
-+    }];
++    };
 +    let mut k = red(&s, &s.output, &[]);
-+    (k.knife, k.spots) = (Some(&what), &spots);
++    (k.knife, k.knife_at) = (Some(&what), Some(&at));
 +    let about = || About {
 +        knives: true,
 +        ..about()
@@ -16985,7 +18046,7 @@ index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b413
 +    let text = c.text();
 +    for t in [
 +        "1 of 1 knives failed.",
-+        "The code itself is not what is wrong. Changed at:\n| src/sum.rs:7\n",
++        "The code itself is not what is wrong.\nChanged at:\n| src/sum.rs:7\n",
 +        "from:\n| a <= b\nto:\n| a < b\nthis test should have failed:\n| sums\n| What went wrong: nothing\n",
 +        "No test noticed",
 +        "aib-timesave card --knives --whole 0123456789ab (in",
@@ -16997,10 +18058,20 @@ index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b413
 +    let other = ["parses".to_owned()];
 +    let mut k = red(&s, &s.output, &other);
 +    (k.knife, k.state) = (Some(&what), State::Wrong);
++    // where a test failed is not where the code was changed
++    let spots = [aib_timesave::wrong::Spot {
++        file: "tests/other.rs".into(),
++        line: 5,
++    }];
++    (k.knife_at, k.spots) = (Some(&at), &spots);
 +    let text = Card::of(about(), &[k], Path::new("."), None, &known).text();
 +    assert!(
 +        text.contains("Something failed, and not that test:\n| parses\n"),
 +        "{text}"
++    );
++    assert!(
++        text.contains("| src/sum.rs:7\nfrom:") && !text.contains("other.rs"),
++        "reason: wrong_place {text}"
 +    );
 +    // what is changed is a password
 +    let what = [
@@ -17014,6 +18085,13 @@ index 0000000000000000000000000000000000000000..cfe14c0ba211675a90ee03582d99b413
 +    assert!(
 +        !c.text().contains("hunter22") && !c.json().to_string().contains("hunter22"),
 +        "reason: secret_handed_over"
++    );
++    // it is still a knife
++    assert_eq!(c.kind(), "card-secret");
++    let text = c.text();
++    assert!(
++        text.contains("changed on purpose") && text.contains("have failed:\n| logs in\n"),
++        "reason: knife_not_told {text}"
 +    );
 +}
 +
@@ -17531,10 +18609,10 @@ index a13abfe3cac3a9dcfcc74cd0838b435d0f5dff60..81d1a128d50c74aff17f4e662b0ff60d
 +}
 diff --git a/crates/aib-timesave/tests/samples/outputs.txt b/crates/aib-timesave/tests/samples/outputs.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25545e544e
+index 0000000000000000000000000000000000000000..72414bab351d97a2e93f15fc0f06cbe21d8cf48d
 --- /dev/null
 +++ b/crates/aib-timesave/tests/samples/outputs.txt
-@@ -0,0 +1,3994 @@
+@@ -0,0 +1,3985 @@
 +What the tools printed, and the card made of it: tests/cards.rs.
 +=== twotools | npm run test
 +--- a.test.js
@@ -17716,9 +18794,9 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + |     code: 'E_FULL'
 + |     name: 'anna'
 + |     TestContext.<anonymous> (./a.test.js:22:20)
-+ Besides these, some lines speak of trouble. Whose they are is not known:
++ Besides these it printed this. Whose lines they are is not known; one may say that something else is wrong:
 + | src/f.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 2746 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 2746 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== syntax | npm run test
 +--- bad.test.js
 +--- ok1.test.js
@@ -17893,7 +18971,8 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + | const x = ;
 + |           ^
 + | SyntaxError: Unexpected token ';'
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 2627 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Not shown, and not known here what they say: 1 more lines, printed among those of the tests.
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 2627 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== tsc | npm run typecheck
 +--- src/f1.ts
 +--- src/f2.ts
@@ -18407,7 +19486,7 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + |     code: 'E_FULL'
 + |     name: 'anna'
 + |     TestContext.<anonymous> (./a.test.js:22:20)
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 2652 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 2652 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== rust | cargo test --workspace
 +--- src/lib.rs
 +<<<
@@ -18491,9 +19570,7 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + | assertion `left == right` failed: both count
 + |   left: 2
 + |  right: 3
-+ Besides these, some lines speak of trouble. Whose they are is not known:
-+ | error: test failed, to rerun pass `--lib`
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 1648 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 1648 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== nodetree | npm run test
 +--- src/cart.js
 +--- cart.test.js
@@ -18891,9 +19968,9 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + | cart.test.js:32
 + what it says:
 + |   error: 'Promise resolution is still pending but the event loop has already resolved'
-+ Besides these, some lines speak of trouble. Whose they are is not known:
++ Besides these it printed this. Whose lines they are is not known; one may say that something else is wrong:
 + | # Error: not one
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 6604 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 6604 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== rustbad | cargo check --workspace
 +--- src/lib.rs
 +<<<
@@ -19098,7 +20175,7 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + | src/f7.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.
 + | src/f8.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.
 + | src/f9.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 2070 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 2070 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== jestlong | npm run test
 +--- src/cart.js
 +--- cart.test.js
@@ -19438,7 +20515,8 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + what it says:
 + |     cart_test.go:27: about 3
 + |     cart_test.go:27: got 3, want 0
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 3482 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Not shown, and not known here what they say: 21 more lines, printed among those of the tests.
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 3482 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== nodesame | npm run test
 +--- a.test.js
 +--- b.test.js
@@ -19701,7 +20779,7 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + |   expected: 'x'
 + |   actual: 'b'
 + |     TestContext.<anonymous> (./b.test.js:17:24)
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 4199 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 4199 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== pysurprise | python3 -m unittest discover
 +--- tests/test_a.py
 +<<<
@@ -19723,9 +20801,7 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + FAILED (failures=1, unexpected successes=1)
 +>>>
 + | python3 -m unittest discover
-+ failed, as far as could be told:
-+ | test_sum (tests.test_a.T.test_sum)
-+ The whole output, because the tool does not say how many tests failed, so a part might leave one out:
++ The whole output, because the tool does not say how many tests failed, or says that more than tests did, so a part might leave one out:
 + | u..............................F
 + | ======================================================================
 + | FAIL: test_sum (tests.test_a.T.test_sum)
@@ -19861,7 +20937,8 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + | src/cart_test.go:41
 + what it says:
 + |     cart_test.go:41: no good
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 3462 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Not shown, and not known here what they say: 30 more lines, printed among those of the tests.
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 3462 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== vitload | npm run test
 +--- src/cart.js
 +--- cart.test.js
@@ -19959,11 +21036,7 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
 +>>>
 + | npm run test
-+ failed, as far as could be told:
-+ | cart.test.js > cart > counts how many
-+ | cart.test.js > cart > nobody has no name
-+ | cart.test.js > list
-+ The whole output, because the tool does not say how many tests failed, so a part might leave one out:
++ The whole output, because the tool does not say how many tests failed, or says that more than tests did, so a part might leave one out:
 + | > test
 + | > vitest run
 + | 
@@ -20247,9 +21320,6 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + # duration_ms 574.657491
 +>>>
 + | npm run test
-+ failed, as far as could be told:
-+ | bad.test.js
-+ | gone.test.js
 + The whole output, because not every failure could be found in it with its reason and its place:
 + | > test
 + | > node --test
@@ -20543,7 +21613,8 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + |         want:
 + |         # Title
 + |         ok text
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 2779 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Not shown, and not known here what they say: 25 more lines, printed among those of the tests.
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 2779 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== rustlong | cargo check --workspace
 +--- src/lib.rs
 +<<<
@@ -20664,7 +21735,7 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + | src/lib.rs:7: error[E0308]: mismatched types
 + | src/lib.rs:8: error[E0308]: mismatched types
 + | src/lib.rs:9: error[E0308]: mismatched types
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 2188 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 2188 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== rustlong | cargo test --workspace
 +--- src/lib.rs
 +<<<
@@ -20787,9 +21858,7 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + | src/lib.rs:7: error[E0308]: mismatched types
 + | src/lib.rs:8: error[E0308]: mismatched types
 + | src/lib.rs:9: error[E0308]: mismatched types
-+ Besides these, some lines speak of trouble. Whose they are is not known:
-+ | warning: build failed, waiting for other jobs to finish...
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 2312 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 2312 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== gobuild | go vet ./...
 +--- p1/a.go
 +--- p2/a.go
@@ -21217,9 +22286,9 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + | cart.test.js:32
 + what it says:
 + |   'Promise resolution is still pending but the event loop has already resolved'
-+ Besides these, some lines speak of trouble. Whose they are is not known:
++ Besides these it printed this. Whose lines they are is not known; one may say that something else is wrong:
 + | Error: not one
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 3565 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 3565 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 +=== nodehelp | npm run test
 +--- src/db.js
 +--- a.test.js
@@ -21528,13 +22597,13 @@ index 0000000000000000000000000000000000000000..5d585307b996a65026eeab144c8cea25
 + |   error: 'no table users'
 + |     exports.db (./src/db.js:2:16)
 + |     TestContext.<anonymous> (./a.test.js:22:19)
-+ Left out: tests that passed, sums, the way through the tools' own code, and lines that speak of no trouble. All of it, 7195 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
++ Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 7195 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 diff --git a/crates/aib-timesave/tests/trial.rs b/crates/aib-timesave/tests/trial.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..07a6ff2368b93db1dd6f7d57a132d8f282b77652
+index 0000000000000000000000000000000000000000..c83e838137de50da155f330818fe9b5f3cdc7096
 --- /dev/null
 +++ b/crates/aib-timesave/tests/trial.rs
-@@ -0,0 +1,224 @@
+@@ -0,0 +1,269 @@
 +//! The exam of step 3 itself is looked at before any AI sits it: every project is wrong as it is and
 +//! right when repaired, and the program that compares the two ways counts what it should. The AI
 +//! here is a small script that knows the answers.
@@ -21589,6 +22658,19 @@ index 0000000000000000000000000000000000000000..07a6ff2368b93db1dd6f7d57a132d8f2
 +  fs.writeFileSync(out + '/package.json', 'keep');
 +  fs.rmSync('package.json'); fs.symlinkSync(out + '/package.json', 'package.json');
 +  fs.rmSync('test', { recursive: true }); fs.symlinkSync(out, 'test', 'junction');
++}
++if (mode === 'dangles') {
++  const out = require('path').join(process.cwd(), '..', '..', 'not-there');
++  fs.rmSync('package.json'); fs.symlinkSync(out, 'package.json');
++}
++if (mode === 'hard') {
++  const out = require('path').join(process.cwd(), '..', '..', 'one-file');
++  fs.writeFileSync(out, 'keep'); fs.rmSync('package.json'); fs.linkSync(out, 'package.json');
++}
++if (mode === 'moves') {
++  const out = require('path').join(process.cwd(), '..', '..', 'elsewhere'); const own = process.cwd();
++  fs.mkdirSync(out); fs.writeFileSync(out + '/package.json', 'keep');
++  process.chdir('..'); fs.rmSync(own, { recursive: true }); fs.symlinkSync(out, own, 'junction');
 +}
 +if (mode === 'sees') fs.writeFileSync(answers + '.told', process.cwd() + '\n' + told);
 +if (mode === 'breaks') process.exit(3);
@@ -21662,7 +22744,8 @@ index 0000000000000000000000000000000000000000..07a6ff2368b93db1dd6f7d57a132d8f2
 +        let two = two(d.path());
 +        let t = one(&setup(&two, &ai), p, way, &name).unwrap();
 +        // the next one finds nothing of it
-+        assert!(!two.0.join(&name).exists() && !two.1.join(&name).exists());
++        let gone = !two.0.join(&name).exists() && !two.1.join(&name).exists();
++        assert!(gone || t.broken.is_some());
 +        t
 +    };
 +    let t = run("good", Way::Card);
@@ -21703,6 +22786,36 @@ index 0000000000000000000000000000000000000000..07a6ff2368b93db1dd6f7d57a132d8f2
 +            "reason: written_outside"
 +        );
 +    }
++    // nor through one that leads to nothing yet
++    if cfg!(unix) {
++        run("dangles", Way::Card);
++        let made = d.path().join("not-there").exists();
++        assert!(!made, "reason: written_outside");
++    }
++    // nor is a file that also stands outside
++    let t = run("hard", Way::Card);
++    let kept = std::fs::read_to_string(d.path().join("one-file")).unwrap();
++    assert_eq!(
++        (kept.as_str(), t.touched),
++        ("keep", 3),
++        "reason: written_outside"
++    );
++    // nor is one in the place of its whole folder; it was started, so it is written down
++    if cfg!(unix) {
++        let t = run("moves", Way::Card);
++        let out = d.path().join("elsewhere");
++        let kept = std::fs::read_to_string(out.join("package.json")).unwrap();
++        let more = std::fs::read_dir(&out).unwrap().count();
++        assert_eq!(
++            (kept.as_str(), more),
++            ("keep", 1),
++            "reason: written_outside"
++        );
++        assert!(
++            t.broken.is_some() && t.told == 1,
++            "reason: not_written_down {t:?}"
++        );
++    }
 +    // neither where it lies nor its folder says which one it is
 +    for way in [Way::Card, Way::Whole] {
 +        run("sees", way);
@@ -21731,6 +22844,7 @@ index 0000000000000000000000000000000000000000..07a6ff2368b93db1dd6f7d57a132d8f2
 +        touched: 0,
 +        secs: 0.0,
 +        broken: None,
++        how: String::new(),
 +    };
 +    let ten = |card: (usize, u32), whole: (usize, u32)| {
 +        let one = |way, (fixed, told): (usize, u32)| (0..10).map(move |n| t(way, n < fixed, told));
