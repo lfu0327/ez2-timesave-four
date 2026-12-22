@@ -4,6 +4,7 @@
 #   第 2、3 台(等 F-01 看過)  start 2 本倉提交 工具包的sha256 F-01單子的sha256   一樣先試 20 把,再 full
 #   看     look            停 stop            停了、查完要接著跑 go-on    20 把沒全對,查完要重試 again
 #   多拿/少拿幾批  take G-19 G-20 / give G-19 G-20      頁面刀被擋,查完要再放行 pages
+#   F-01 單子後來換了、重新看過:第 2、3 台用 f01 新的sha256 換
 #   第一次編超過 15 分鐘(基準紅)  jobs 8(同時編幾個,原本 4),再 again 或 go-on
 #   收結果 pack            跑完清 clean(只清編譯和下載的;帳本、收據留著)
 # 第 1 台自己編引擎,全跑時先跑 F-01(50 把)。look 會印工具包和 F-01 單子的 sha256。
@@ -146,12 +147,13 @@ full() {  # 試的 20 把全部咬到、對照也對,才准全跑
   [ "$(phase)" = try ] || { echo "已經在全跑了。停著的話用 go-on"; exit 1; }
   [ -f "$W/try-ok" ] || { echo "20 把還沒全對,不能全跑。用 look 看"; exit 1; }
   mkdir -p "$W/run"   # 試的時候沒咬到過的,後來咬到也要人看:帶過去
-  [ -f "$W/run/parked.tsv" ] || cat "$W"/try*/parked.tsv 2>/dev/null | grep -E '沒咬到|紅在別處' > "$W/run/parked.tsv"
+  [ -f "$W/run/parked.tsv" ] || cat "$W"/try*/parked.tsv 2>/dev/null | grep -E '沒咬到|紅在別處' > "$W/run/parked.new"
+  [ ! -f "$W/run/parked.new" ] || mv "$W/run/parked.new" "$W/run/parked.tsv"
   echo full > "$W/phase"; spin
 }
 spin() {
   nohup /usr/bin/caffeinate -i -m -s /bin/bash "$W/knives.sh" __run >> "$W/run.out" 2>&1 < /dev/null &
-  sleep 3; alive || { echo "沒有開起來,看 ${W}/log.txt 和 run.out"; return 1; }
+  sleep 3; alive || { echo "已經結束,或沒有開起來:用 look 看"; tail -n 2 "$W/log.txt"; return 0; }
   echo "開跑了(第 $(cat "$W/lane") 台,剩 $(gb) GB)。關掉視窗、斷線都會繼續。看進度:bash \"$W/knives.sh\" look"
 }
 fetch() {  # 倉 分支 提交 夾
@@ -234,11 +236,13 @@ case "${1:-}" in
   pages) mine || exit 1; ! alive || { echo "還在跑"; exit 1; }; R=$(at); [ -f "$R/pages-blocked" ] || { echo "頁面刀沒有被擋"; exit 1; }
     cat "$R/pages-blocked"; t=$(date +%m%d%H%M%S)   # 重新先試、重新比兩種跑法,不是直接放行
     for x in pages-blocked page-streams page-gate.txt; do [ ! -f "$R/$x" ] || mv "$R/$x" "$R/$x.$t"; done; echo "下次 go-on 會從頭先試一次";;
+  f01) mine && ! alive || { echo "還沒開跑過,或還在跑"; exit 1; }; [ "$(cat "$W/lane")" != 1 ] && is64 "${2:-}" && [ "$2" != "$(sha "$KIT")" ] || { echo "只有第 2、3 台能換,要 F-01 新單子的 sha256"; exit 1; }
+    say "F-01 單子的值換了:舊 $(cat "$W/f01") 新 $2"; echo "$2" > "$W/f01"; echo "換好了,go-on 後生效";;
   jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -d run ] || set -- run "$@"
     tar czf "$P" --exclude '*/full' --exclude plan.json "$@" && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
     drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run 和 ${W}/try";;
-  *) sed -n 2,12p "$0"; exit 2;;
+  *) sed -n 2,13p "$0"; exit 2;;
 esac

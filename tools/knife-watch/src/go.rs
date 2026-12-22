@@ -839,13 +839,25 @@ impl Go {
     }
 
     /// F-01 每一把都有最後的結果了,就要有給人看的單子;後來重跑過、內容變了就換新的。
-    fn f01_done(&self, s: &State) -> R<()> {
+    /// 有不是咬到的就停一次(試的時候沒咬到、帶過來的也算);人看過、go-on 才往下。
+    fn f01_done(&self, s: &State) -> R<Option<String>> {
         for (b, ks) in s.mine(&self.order, self.lane) {
-            if b.starts_with("F-") && !ks.iter().any(|k| s.open(k) || s.waits(k)) {
-                self.f01_sheet(b, ks)?;
+            if !b.starts_with("F-") || ks.iter().any(|k| s.open(k) || s.waits(k)) {
+                continue;
+            }
+            self.f01_sheet(b, ks)?;
+            let told = first(&self.p("f01-told.tsv"))?;
+            let new: String = ks
+                .iter()
+                .filter(|k| s.parked.contains(*k) && !told.contains(*k))
+                .map(|k| format!("{k}\n"))
+                .collect();
+            if !new.is_empty() {
+                append(&self.p("f01-told.tsv"), &new)?;
+                return Ok(Some(format!("{b} 不是全部咬到,看單子;後面先不跑")));
             }
         }
-        Ok(())
+        Ok(None)
     }
 
     /// 頁面刀以前先看這台會不會自己紅:只改註解的刀,每一把都該沒咬到。
@@ -1033,7 +1045,9 @@ impl Go {
             }
             let s = State::load(&self.j.out)?;
             let page_ok = page_ok && first(&self.p("controls.tsv"))?.contains("page");
-            self.f01_done(&s)?;
+            if let Some(w) = self.f01_done(&s)? {
+                return self.halt(&w);
+            }
             let blocked = self.p("pages-blocked").exists();
             let n = next(&s, &self.order, self.lane, page_ok, blocked, &|k| {
                 self.kind(k)
@@ -1057,11 +1071,7 @@ impl Go {
                     }
                     let l = self.left(&s, &b, Some(night));
                     let (w, _) = self.go(&b, std::slice::from_ref(&l), false, 1)?;
-                    if w.is_none() {
-                        self.f01_bad(&l.1)?
-                    } else {
-                        w
-                    }
+                    w
                 }
                 Next::Pages(bs) => {
                     let streams = fs::read_to_string(self.p("page-streams")).unwrap_or_default();
@@ -1102,14 +1112,8 @@ impl Go {
                     if s.tries.get(&ls[0].0).is_some_and(|n| *n >= TRIES) {
                         return self.halt("逾時的單獨補跑好幾趟還有不算的");
                     }
-                    let w = self
-                        .go(if pages { "LATE-PAGES" } else { "LATE" }, &ls, pages, 1)?
-                        .0;
-                    if w.is_none() {
-                        self.f01_bad(&ks)?
-                    } else {
-                        w
-                    }
+                    self.go(if pages { "LATE-PAGES" } else { "LATE" }, &ls, pages, 1)?
+                        .0
                 }
             };
             if let Some(w) = why {
@@ -1141,14 +1145,6 @@ impl Go {
         self.order.batches.iter().any(|b| f(&b))
     }
 
-    /// 剛跑的這幾把是 F-01 的,而且有不是咬到的:停,後面都不跑。
-    fn f01_bad(&self, ks: &[String]) -> R<Option<String>> {
-        let s = State::load(&self.j.out)?;
-        self.f01_done(&s)?;
-        let bad = ks.iter().any(|k| self.in_f01(k) && s.parked.contains(k));
-        Ok(bad.then(|| "先跑的那一批(F-)不是全部咬到,後面都不跑".to_owned()))
-    }
-
     /// 給另一席逐把看紅因用的單子。另外兩台要拿這一份的雜湊才開得了。
     fn f01_sheet(&self, b: &str, ks: &[String]) -> R<()> {
         let mut t = String::from("編號\t刀檔\t改的檔\t應該紅的測試\t結果\t紅了哪些\n");
@@ -1156,28 +1152,39 @@ impl Go {
         let not = first(&self.p("not-counted.tsv"))?;
         let void: BTreeSet<Vec<String>> = table(&self.p("voided.tsv"))?.into_iter().collect();
         let mut told: BTreeMap<String, String> = BTreeMap::new();
-        for n in ["valid.tsv", "parked.tsv"] {
-            for r in table(&self.p(n))?.into_iter().filter(|r| {
-                r.len() == 4 && ks.contains(&r[0]) && (n == "parked.tsv" || !not.contains(&r[3]))
-            }) {
-                if !void.contains(&vec![r[0].clone(), r[3].clone()]) {
-                    told.insert(r[0].clone(), r[3].clone());
-                }
-            }
+        for r in table(&self.p("valid.tsv"))?.into_iter().filter(|r| {
+            r.len() == 4
+                && ks.contains(&r[0])
+                && !not.contains(&r[3])
+                && !void.contains(&vec![r[0].clone(), r[3].clone()])
+        }) {
+            told.insert(r[0].clone(), r[3].clone());
+        }
+        // 要人看的:不管別的地方有沒有咬到,都寫為什麼要人看
+        let mut parked: BTreeMap<String, (String, String)> = BTreeMap::new();
+        for r in table(&self.p("parked.tsv"))?
+            .into_iter()
+            .filter(|r| r.len() == 4)
+        {
+            parked.insert(r[0].clone(), (r[2].clone(), r[3].clone()));
         }
         for k in ks {
             let v = self.plan.get("knives").get(k);
             let f = |n: &str| v.get(n).str().unwrap_or("?").to_owned();
-            let row = told.get(k).and_then(|p| {
-                subs(&self.p("passes").join(p))
-                    .iter()
-                    .flat_map(|s| ledger(s).unwrap_or_default())
-                    .find(|r| r.knife == *k)
-            });
-            let (st, why) = row.map_or(
-                ("沒有列,看 parked.tsv".to_owned(), String::new()),
-                |r| (r.status.clone(), r.failed.join(" ")),
-            );
+            let (st, why) = if let Some((w, p)) = parked.get(k) {
+                (w.clone(), format!("要人看,在 {p}"))
+            } else {
+                told.get(k)
+                    .and_then(|p| {
+                        subs(&self.p("passes").join(p))
+                            .iter()
+                            .flat_map(|s| ledger(s).unwrap_or_default())
+                            .find(|r| r.knife == *k)
+                    })
+                    .map_or(("沒有列".to_owned(), String::new()), |r| {
+                        (r.status.clone(), r.failed.join(" "))
+                    })
+            };
             t += &format!(
                 "{k}\t{}\t{}\t{}\t{st}\t{why}\n",
                 f("at"),
@@ -1263,16 +1270,25 @@ fn kill_left(d: &Path, knife: &Path) {
         return;
     };
     let want = format!("{}/", d.display());
-    let knife = format!("{} --repo ", knife.display()); // 這支 aib-knife 是自己夾裡的那一份
+    // 這支 aib-knife 是自己夾裡的那一份。要從頭比:監看程式自己的指令列裡也有這個路徑
+    let knife = format!("{} --repo ", knife.display());
+    let mut hit = false;
     for l in String::from_utf8_lossy(&o.stdout).lines() {
         let Some((p, a)) = l.trim().split_once(' ') else {
             continue;
         };
-        let ours = a.contains("knife-fleet run") && a.contains(&want) || a.contains(&knife);
-        if let (true, Ok(p)) = (ours, p.parse()) {
-            println!("停下上次留下的引擎 {p}");
-            crate::kill_tree(p);
+        let a = a.trim().trim_start_matches("/bin/bash ");
+        let ours = a.contains("knife-fleet run") && a.contains(&want) || a.starts_with(&knife);
+        if let (true, Ok(p)) = (ours, p.parse::<u32>()) {
+            if p != std::process::id() {
+                println!("停下上次留下的引擎 {p}");
+                crate::kill_tree(p);
+                hit = true;
+            }
         }
+    }
+    if hit {
+        std::thread::sleep(Duration::from_secs(2)); // 等它真的不見,不然會被當成有人在用
     }
 }
 #[cfg(not(unix))]
