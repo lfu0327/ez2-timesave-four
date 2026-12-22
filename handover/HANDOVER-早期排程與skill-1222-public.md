@@ -4,10 +4,11 @@
 
 ## 接手的人先做這幾步
 1. 讀本檔第 2 段的表,知道哪些文件已被取代。
-2. 現在的計畫看分支 `claude/project-thread-mkaw51` 的 `design/PLAN-users-order-1222-r3.md`:
+2. 現在的計畫看分支 `claude/project-thread-mkaw51` 的 `design/PLAN-users-order-1222-r4.md`:
    ```
-   git clone -b claude/project-thread-mkaw51 https://github.com/lfu0327/ez2-timesave-four ts4 && cat ts4/design/PLAN-users-order-1222-r3.md
+   git clone -b claude/project-thread-mkaw51 https://github.com/lfu0327/ez2-timesave-four ts4 && cat ts4/design/PLAN-users-order-1222-r4.md
    ```
+   同一分支另讀 `design/DESIGN-auto-off-1222-r2.md`(每顆外掛記淨省時間,沒淨省就自動關)。
 3. 環境檢查與磁碟分批看分支 `claude/project-thread-2cso38` 的 `design/DESIGN-env-check-1222-r2.md`、`design/DESIGN-disk-batch-1222-r2.md`(取代本線的 r1)。
 4. 本線還有效的只有 `design/SPEC-engine-small-fixes-1220-r1.md`(在 main)。寫碼前要等工具分支可以接,並照第 3 段對行號。
 5. 不要重新開工、不要跑刀或測試。
@@ -20,7 +21,7 @@
 
 | 文件 | 提交 | 現在 |
 |---|---|---|
-| `design/PLAN-timesave-optimize-1220-r1.md` 七項排程 | `c72c298abc32b7a3bc96a48c2ff0efc608aa723f` | 先後已被 `PLAN-users-order-1222-r3.md` 取代;表裡的檔名與行號仍可參考 |
+| `design/PLAN-timesave-optimize-1220-r1.md` 七項排程 | `c72c298abc32b7a3bc96a48c2ff0efc608aa723f` | 先後已被 `PLAN-users-order-1222-r4.md` 取代;表裡的檔名與行號仍可參考 |
 | `design/DESIGN-env-check-1220-r1.md` | `31b4338418c7c300b11d2776e49bd54de04b48e4` | **作廢**,看 r2 |
 | `design/DESIGN-disk-batch-1220-r1.md` | `145e2a331bb5497f12a6db54fb511af7b1e78d8d` | **作廢**,看 r2 |
 | `design/SPEC-engine-small-fixes-1220-r1.md` | `2544d01a2f5c91f434d62e6b4236d96cfa0c84b7` | **有效**(第 2、4、7 件) |
@@ -30,7 +31,7 @@
 ## 3. 七項各到哪
 | # | 項目 | 現在 |
 |---|---|---|
-| 1 | 本倉改私人 | 還是公開,等倉主決定 |
+| 1 | 本倉改私人 | 倉主決定先維持公開,結案 |
 | 2 | 合併收據 left_out > 0 不回綠 | 沒寫碼。工具分支 `feat/knife-fleet-743dd662f2` 的 `xtask/src/knife_fleet.rs:884` 和規格寫的一樣 |
 | 3 | 波 0a:aib-cireuse 沒改也重編 | 沒做 |
 | 4 | Linux precheck 編不到別平台碼標「沒查」 | 沒寫碼 |
@@ -54,6 +55,5 @@
 七項都沒寫碼;三平台都沒跑過;第 4 件影響多少把刀沒量;第 3 件一輪總省多少沒量。
 
 ## 7. 待決定(各附建議)
-- 本倉改私人:建議改。優點:擋住規則與帳本數字外流;缺點:要給別人看得另外加人。另有待清的內容,細節在完整版。
 - 只在 CI 跑的刀算不算綠:建議算不綠。優點:收據一把不漏;缺點:每張收據要附 CI 結果。
 - precheck 結束碼:建議留 0、只多印「沒查」。優點:現有閘門不變;缺點:只看結束碼看不到數目。
