@@ -1264,7 +1264,8 @@ pub fn red_line(s: &Path, k: &str) -> String {
         let mut on = false;
         for l in t.lines() {
             if let Some(r) = l.strip_prefix("BIT ") {
-                on = r.split_whitespace().next() == Some(k);
+                // 沿用以前結果的那一行沒有句子,不能把真的清掉
+                on = r.split_whitespace().next() == Some(k) && !r.contains(" reused=1 ");
                 if on {
                     said.clear(); // 後面又跑過的那次才算
                 }
@@ -1278,7 +1279,14 @@ pub fn red_line(s: &Path, k: &str) -> String {
             }
         }
     }
-    said.join(" ; ")
+    // 單子要給別人看:家目錄不留
+    let home = std::env::var("HOME").unwrap_or_default();
+    let t = said.join(" ; ");
+    if home.len() > 1 {
+        t.replace(&home, "~")
+    } else {
+        t
+    }
 }
 
 /// 一批裡沒咬到、紅在別處的。帳本壞了也要撈得到:一行一行讀,再看引擎印的字。
@@ -1581,7 +1589,7 @@ mod tests {
     fn the_red_line_is_the_knifes_own() {
         let d = std::env::temp_dir().join(format!("kw-red-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
-        let t = "BIT k1 secs=1\n  PANIC a.rs:1\n  REASON x\ty\nNOT-RUN k2 reason=baseline(Red)\n  | PANIC no\nBIT k11 secs=1\n  PANIC b.rs:2\n";
+        let t = "BIT k1 secs=1\n  PANIC a.rs:1\n  REASON x\ty\nNOT-RUN k2 reason=baseline(Red)\nBIT k1 secs=0.0 reused=1 state=x\n  | PANIC no\nBIT k11 secs=1\n  PANIC b.rs:2\n";
         std::fs::write(d.join("run.out"), t).unwrap();
         let got = |k: &str| super::red_line(&d, k);
         assert_eq!(got("k1"), "a.rs:1 ; x y");
