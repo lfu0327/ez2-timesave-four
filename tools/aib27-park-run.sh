@@ -100,6 +100,6 @@ case "${1:-}" in
   look) on "$O/pid" "$O/run.sh" && echo 在跑 || echo 沒在跑; tail -n 15 "$O/log.txt" 2>/dev/null; [ ! -f "$O/receipt.txt" ] || head -n 6 "$O/receipt.txt";;
   stop) [ -d "$O" ] && touch "$O/stop" && echo "這一組跑完就停,不會停在下刀的中間";;
   pack) [ -d "$O" ] || exit 1; P="$REAL/aib27k-park22-$(date +%m%d%H%M).tgz"; tar czf "$P" -C "$W" --exclude 'park22/target' --exclude 'park22/before.json' --exclude 'park22/after.json' park22 && echo "$P sha256 $(sha "$P")";;
-  clean) [ -d "$O/target" ] || { echo "沒有東西要清"; exit 0; }; if on "$O/pid" "$O/run.sh"; then echo "還在跑,先不清"; exit 1; fi; drop "$O/target"; echo "清好了,紀錄和收據留著";;
+  clean) [ -d "$O/target" ] || { echo "沒有東西要清"; exit 0; }; if on "$O/pid" "$O/run.sh"; then echo "還在跑,先不清"; exit 1; fi; drop "$O/target"; [ ! -e "$O/target" ] || { echo "沒有清掉,看 log.txt"; exit 1; }; echo "清好了,紀錄和收據留著";;
   *) sed -n 2,8p "$0"; exit 2;;
 esac

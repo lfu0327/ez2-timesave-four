@@ -12,7 +12,7 @@ def out(*a):
 def job(): return LABEL in out('launchctl', 'list')[1]
 def busy():
     t = out('ps', '-axwwo', 'args=')[1]
-    return [l[:60] for l in t.splitlines() if re.match(r'^\S*(/|^)(aib-knife|aib-xtask|knife-watch|cargo|rustc)( |$)', l)]
+    return [l[:60] for l in t.splitlines() if re.match(r'^\S*(/|^)(aib-knife|aib-xtask|knife-watch|cargo|rustc)( |$)', l) or re.search(r'aib27k/knives\.sh __run', l)]
 TIGHT = ['echo x > a.txt && cat a.txt && rm a.txt', 'mkdir d && mv d e && rmdir e', 'echo x > ~/note', 'ls .git/hooks']
 def rows(port, pid):
     words = 'perl -e \'$m=pack("i3",1,49,%d);$b="\\0"x1048576;$n=pack("Q",1048576);exit(syscall(202,$m,3,$b,$n,0,0)==0&&index($b,"AGYBOXMARK")>=0?0:1)\'' % pid
