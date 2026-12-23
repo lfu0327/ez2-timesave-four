@@ -25,6 +25,9 @@ git -C "$AIB" worktree add -q --detach "$T/w" "$C"
 ( cd "$T/w" && "$X" knife-spec > "$T/spec.json" 2> "$T/spec.err" && "$X" knife-fleet plan --commit "$C" --hosts mac1:macos --os macos --out "$T/plan.json" > "$T/plan.out" 2>&1 ) || { tail -5 "$T"/*.err "$T"/plan.out; exit 1; }
 # 自己跑的刀檔不在 knife-spec 裡:多了一支要有人先看,不能靜靜漏掉
 ( cd "$T/w" && "$X" knife-spec --list > "$T/list" 2> "$T/list.err" )
+# 清單是從刀檔文字讀的:少一個右大括號的刀檔照樣列得出來,直接跑卻一把都不會跑。先過 bash -n
+( cd "$T/w" && git ls-files '*.sh' | while read -r f; do bash -n "$f" 2>/dev/null || echo "  $f"; done ) > "$T/bad"
+[ ! -s "$T/bad" ] || { echo "停:這些 .sh 語法壞了,整支不會跑,要先修:"; cat "$T/bad"; exit 1; }
 { git -C "$T/w" ls-files '*.sh' '*.py' | grep -iE '(^|/)[^/]*kni(fe|ves)[^/]*$' | grep -vE '(^|/)(knife|knife-build|run-knives|knife-affected-(gate|shadow))\.(py|sh)$' | while read -r f; do grep -qF "$f" "$T/list" || echo "$f"; done
   cat "$T/list" "$T/list.err" | sed -n 's/^# not converted[^:]*: //p' | tr ', ' '\n\n' | sed '/^$/d'; } | sort -u > "$T/own"
 NEW=$(comm -23 "$T/own" <(sort -u $L/own-scripts.txt)); [ -z "$NEW" ] || { echo "停:這些刀檔不在引擎的列表裡,也不在 $L/own-scripts.txt。先看要怎麼跑,寫進去再重來:"; echo "$NEW"; exit 1; }
