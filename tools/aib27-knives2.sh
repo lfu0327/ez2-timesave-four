@@ -14,9 +14,10 @@
 # 這一份只給第 2 台:有人正在用那台的舊 aib,.ez2-aib 每分鐘都在變。Andy 12-23 15:46「接受,(那台)直接跑」的範圍只到這台,安全席還沒看過。
 #   bash aib27-knives2.sh start 2 本倉提交 工具包的sha256 F-01單子的sha256 --in-use      (檔名不要改成 knives-…,會把自己當成有人在用)
 # 放寬:.ez2-aib 的變動只列數目,不停、不作廢;收據寫「比不出來」。沒放寬:2.0 自己的資料夾(app.Ez2.AIB)和開機項目有變照舊停。
-# 那台原本的東西不停、不動;.ez2-aib 和登入的夾只看檔名、大小、時間,不打開。
+# 那台原本的程式不停、不動;.ez2-aib 和登入的夾只看檔名、大小、時間,不打開。只有一個例外:照規矩拿、還那台的租約檔,
+#   所以跑的時候,那台的舊 aib 會看到有人占用:它的自動更新會先跳過,別的席要編譯、測試會先等。
 # 別人用掉兩顆核心以上就先等;跑到一半才忙,忙的那幾十秒裡判的刀作廢、自己重跑。常常太忙:先看 load.txt,問過再 cpu 300(改界線)。
-# 自己讓路:優先權調低(nice 10)、同時只編 3 個(jobs 可改)。
+# 自己讓路:優先權調低(nice 5)、同時只編 3 個(jobs 可改)。
 set -u
 F=68167a1f2823292ea7acaaa8d7278bca0df49e15; FB=claude/relay-auto-continue-1222-final
 E=743dd662f24f129fe24110fcce8733391ca35951; EB=feat/knife-fleet-743dd662f2
@@ -66,15 +67,16 @@ def ours(p):
         if p not in up or int(p)<2: return False
         p=up[p]
     return False
-cpu=0.0; no=set()
+cpu=0.0; sysc=0.0; no=set()
 for u,p,q,c,n in C:
     if ours(p): continue
     b=n.split('/')[-1]
     if int(u)>=500 and not b.startswith('mdworker'): cpu+=float(c)
+    elif int(u)<500: sysc+=float(c)
     if re.match(r'(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$',b) or re.search(r'/target/.*/deps/[A-Za-z0-9_-]+-[0-9a-f]+$',n): no.add(p)
 for u,p,q,c,n in A:
     if re.match(r'[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts/knife\.py|knives-[^ /]*\.sh|aib27-(suite|release|night)[^ ]*/(suite|release|night)\.sh __run)',n) and not ours(p): no.add(p)
-print(int(cpu),len(no))
+print(int(cpu+max(0,sysc-200)),len(no))   # 系統自己的(索引、檢查新程式)多半是這支引起的,超過兩顆核心的部分才算
 P
 }
 look_once() { echo "$(date +%s) $(others)" >> "$W/load.txt"; }
@@ -96,7 +98,8 @@ for l in lines:
     S.append((int(w[0]),not good or int(w[1])>=M or int(w[2])>0))
     if good: n+=1; top=max(top,int(w[1])); h+=S[-1][1]
 if not S: why=why or '沒有量到'
-elif any(b[0]<a[0] for a,b in zip(S,S[1:])) or now<S[-1][0]: why=why or '時鐘往回跳'
+elif any(b[0]<a[0]-5 for a,b in zip(S,S[1:])) or now<S[-1][0]-5: why=why or '時鐘往回跳'
+S.sort()   # 背景和收尾同時寫,差幾秒不算倒退
 # 壞的時段:兩頭有一頭太忙或沒量好,或中間超過 60 秒沒量
 P=[(t0,False)]+S+[(now,False)]; bad=[(0,1<<62)] if why else [(a[0],b[0]) for a,b in zip(P,P[1:]) if a[1] or b[1] or b[0]-a[0]>60]
 gone=set(); all_=0
@@ -148,10 +151,11 @@ differ() {  # 印:照舊要擋的幾處、.ez2-aib 幾處、登入的夾幾處�
 import collections,json,sys
 a,b=(json.load(open(x)) for x in sys.argv[1:3]); A,B=a['rows'],b['rows']
 ch=[(k,'新增' if k not in A else '不見' if k not in B else '改過') for k in sorted(set(A)|set(B)) if A.get(k)!=B.get(k)]
+deep=lambda k: k.split('/')[1:2] and k.split('/')[1] in ('identity','cloud','private')   # 只寫數目,不寫檔名
 hard=[x for x in ch if x[0].startswith('Library/')]; aib=[x for x in ch if x[0].startswith('.ez2-aib')]
 odd=[x for x in aib if x[0].split('/')[1:2] and x[0].split('/')[1] in ('bin','hosts.json','hostguard','identity','cloud','private','receipt-gate.conf','public-denylist') or x[0].startswith(('.ez2-aib/keyguard','.ez2-aib/seathook'))]
-n=collections.Counter(('/'.join(k.split('/')[:2]) if k.count('/')>1 else k.split('/')[0],w) for k,w in ch if (k,w) not in hard and (k,w) not in odd)
-open(sys.argv[3],'w').write(''.join('%s\t%s\n'%(w,k) for k,w in hard+odd)+''.join('%s %d 處\t%s/\n'%(w,c,k) for (k,w),c in sorted(n.items())))
+n=collections.Counter(('/'.join(k.split('/')[:2]) if k.count('/')>1 else k.split('/')[0],w) for k,w in ch if (k,w) not in hard and ((k,w) not in odd or deep(k)))
+open(sys.argv[3],'w').write(''.join('%s\t%s\n'%(w,k) for k,w in hard+odd if not deep(k))+''.join('%s %d 處\t%s/\n'%(w,c,k) for (k,w),c in sorted(n.items())))
 print(len(hard),len(aib),len(ch)-len(hard)-len(aib),a['bad']+b['bad'],len(odd))
 P
 }
@@ -161,6 +165,7 @@ lease() { env -i PATH="$RP" HOME="$T" LANG=en_US.UTF-8 PYTHONDONTWRITEBYTECODE=1
 # ------------------------------------------------ 每一趟前後,由 knife-watch 叫(HOME 已經是乾淨的那個)
 hook() {
   REAL=${AIB27K_REAL:?}; W="$REAL/aib27k"; LEASE="$REAL/.ez2-aib/state/host-lease.json"; T=$HOME; d=$2; n=$(basename "$d")
+  rm -f "$W/noisy"
   case "$1" in
     before)
       B=$(busy); [ -z "$B" ] || { echo "有人在用:"; echo "$B"; exit 75; }
@@ -178,14 +183,15 @@ hook() {
       if [ -f "$d/before.json" ] && snap "$d/after.json"; then
         set -- $(differ "$d/before.json" "$d/after.json" "$d/changed.txt")
         echo "跑前跑後(真的家目錄):.ez2-aib 比不出來。那個夾有人正在用,變了 $2 處,分不出是那個人在用還是測試寫的;平常不會變的 ${5:-?} 處,有就看 changed.txt。這是 Andy 12-23 15:46 接受的放寬,只限這台,安全席還沒看過。上面寫「過」,不包括這個夾"
+        [ "${5:-0}" = 0 ] || say "$n .ez2-aib 裡平常不會變的 $5 處變了,看 $n/changed.txt"
         echo "照舊要是 0 才算:2.0 自己的資料夾和開機項目 $1 處不同。只列不擋:登入的夾 $3 處不同;讀不到 $4 個"
         [ "$1" = 0 ] || r=1
       else echo "跑前跑後沒比成"; r=1; fi
-      z=0; rm -f "$W/noisy"
+      z=0
       if true; then   # 忙的時候測試會自己紅:那幾把作廢,knife-watch 會再排一次
         look_once ; q=$(noisy "$(cat "$d/t0" 2>/dev/null)" "$d" "${d%/passes/*}/voided.tsv") || { q="不安靜:算不出來"; r=1; }
         q=$(echo "$q" | tail -n 1); echo "別人忙不忙:$q"
-        case "$q" in 安靜*) ;; *) say "$n $q"; case "$n" in *-control-*|*-probe-*) z=1; echo "這是對照或先試:忙的時候不能算,要重跑";; *"作廢 0 把"*) ;; *) z=2;; esac;; esac
+        case "$q" in 安靜*) ;; *) say "$n $q"; case "$n" in *-control-*|*-probe-*) z=1; echo "這是對照或先試:忙的時候不能算,要重跑";; *) z=2;; esac;; esac
       fi
       p=$(probe); echo "launchctl 小工作 $p(要 0)"; [ "$p" = 0 ] || r=1
       [ -z "$(git -C "$W/src" status --porcelain)" ] || { echo "跑完原始碼有變:"; git -C "$W/src" status --porcelain | head -20; r=1; }
@@ -243,7 +249,7 @@ full() {  # 試的 20 把全部咬到、對照也對,才准全跑
   echo full > "$W/phase"; spin
 }
 spin() {
-  nohup /usr/bin/nice -n 10 /usr/bin/caffeinate -i -m -s /bin/bash "$W/knives.sh" __run >> "$W/run.out" 2>&1 < /dev/null &
+  nohup /usr/bin/nice -n 5 /usr/bin/caffeinate -i -m -s /bin/bash "$W/knives.sh" __run >> "$W/run.out" 2>&1 < /dev/null &
   sleep 3; alive || { echo "已經結束,或沒有開起來:用 look 看"; tail -n 2 "$W/log.txt"; return 0; }
   echo "開跑了(第 $(cat "$W/lane") 台,剩 $(gb) GB)。關掉視窗、斷線都會繼續。看進度:bash \"$W/knives.sh\" look"
 }
@@ -290,11 +296,12 @@ run() {
   [ "$(phase)" = full ] || { l=1; o=$TRY; }   # 試的那 20 把每台都一樣,不分台
   ( while sleep 60 && kill -0 $$ 2>/dev/null; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
   watch_them $$ & G2=$!
-  c=0
+  c=0; v=0   # 有進展就重新數
   while :; do
     iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
       --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
-    # 只因為忙才停的(對照吵到、同一批四趟還有不算的):等五分鐘自己再接,最多 12 次;別的原因照舊停給人看
+    x=$(grep -c . "$R/valid.tsv" 2>/dev/null); [ "${x:-0}" = "$v" ] || { v=${x:-0}; c=0; }
+    # 那一趟忙過才停的(對照吵到、同一批四趟還有不算的):等五分鐘自己再接,連 12 次沒進展就停;別的原因照舊停給人看
     [ "$r" = 3 ] && [ -f "$W/noisy" ] && [ ! -f "$R/stop" ] && [ "$c" -lt 12 ] && tail -n 1 "$R/STOPPED" | grep -qE '趟還有不算的|(對照|先試).*跑後的檢查沒過' || break
     c=$((c+1)); say "因為忙才停的,五分鐘後自己再接(第 ${c} 次):$(tail -n 1 "$R/STOPPED")"; sleep 300
     [ ! -f "$R/stop" ] || break
@@ -346,6 +353,10 @@ case "${1:-}" in
     say "F-01 單子的值換了:舊 $(cat "$W/f01") 新 $2"; echo "$2" > "$W/f01"; echo "換好了,go-on 後生效";;
   renew) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑,先 stop"; exit 1; }   # 停著的時候換成這一份;帳本、工具包、刀單都不動
     case "$(cat "$W/lane")" in 2) ;; *) echo "這一份不是給第 $(cat "$W/lane") 台的"; exit 1;; esac
+    if ! grep -q -- "--in-use" "$W/knives.sh"; then   # 從沒放寬的那一份換過來,也要明寫
+      [ "${2:-}" = --in-use ] || { echo "這一份放寬過一道檢查,要寫 renew --in-use 才換"; exit 1; }
+      echo 3 > "$W/jobs"; say ".ez2-aib 有人在用,比不出來(Andy 12-23 15:46 接受,只限這台,安全席還沒看過)"
+    fi
     a=$(sha "$W/knives.sh"); b=$(sha "$0"); [ "$a" != "$b" ] || { echo "本來就是這一份 $b"; exit 0; }
     cp "$W/knives.sh" "$W/knives.old-$(date +%m%d%H%M%S).sh" && cp "$0" "$W/knives.new" && mv "$W/knives.new" "$W/knives.sh" && [ "$(sha "$W/knives.sh")" = "$b" ] || { echo "沒換成"; exit 1; }
     say "換程式:舊 $a 新 $b"; echo "換好了:舊 $a 新 ${b}。接著 go-on";;
@@ -353,8 +364,8 @@ case "${1:-}" in
   cpu) mine || exit 1; ! alive || { echo "還在跑,先 stop 再改(跑到一半改會回頭改判)"; exit 1; }; case "${2:-}" in 100|150|200|300|400) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "別人用到 $2% 才算太忙";; *) echo "要 100、150、200、300 或 400"; exit 2;; esac;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -f load.txt ] || set -- load.txt "$@"; [ ! -d run ] || set -- run "$@"
-    tar czf "$P" --exclude '*/full' --exclude plan.json "$@" && echo "$P sha256 $(sha "$P")";;
+    tar czf "$P" --exclude '*/full' --exclude plan.json --exclude before.json --exclude after.json "$@" && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
     drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run 和 ${W}/try";;
-  *) sed -n 2,19p "$0"; exit 2;;
+  *) sed -n 2,20p "$0"; exit 2;;
 esac

@@ -85,7 +85,8 @@ for l in lines:
     S.append((int(w[0]),not good or int(w[1])>=M or int(w[2])>0))
     if good: n+=1; top=max(top,int(w[1])); h+=S[-1][1]
 if not S: why=why or '沒有量到'
-elif any(b[0]<a[0] for a,b in zip(S,S[1:])) or now<S[-1][0]: why=why or '時鐘往回跳'
+elif any(b[0]<a[0]-5 for a,b in zip(S,S[1:])) or now<S[-1][0]-5: why=why or '時鐘往回跳'
+S.sort()   # 背景和收尾同時寫,差幾秒不算倒退
 # 壞的時段:兩頭有一頭太忙或沒量好,或中間超過 60 秒沒量
 P=[(t0,False)]+S+[(now,False)]; bad=[(0,1<<62)] if why else [(a[0],b[0]) for a,b in zip(P,P[1:]) if a[1] or b[1] or b[0]-a[0]>60]
 gone=set(); all_=0
@@ -152,6 +153,7 @@ lease() { env -i PATH="$RP" HOME="$T" LANG=en_US.UTF-8 PYTHONDONTWRITEBYTECODE=1
 # ------------------------------------------------ 每一趟前後,由 knife-watch 叫(HOME 已經是乾淨的那個)
 hook() {
   REAL=${AIB27K_REAL:?}; W="$REAL/aib27k"; LEASE="$REAL/.ez2-aib/state/host-lease.json"; T=$HOME; d=$2; n=$(basename "$d")
+  rm -f "$W/noisy"
   case "$1" in
     before)
       A=$(aibd_uid); B=$(busy "$A"; [ -z "$A" ] || their_lease "$A"); [ -z "$B" ] || { echo "有人在用:"; echo "$B"; exit 75; }
@@ -173,11 +175,11 @@ hook() {
         set -- $(differ "$d/before.json" "$d/after.json" "$d/changed.txt" "$x"); echo "每小時的開機項目 entry-probe:跑前 ${h0:-看不到}、跑後 ${h1:-看不到}(次數 編號),它寫的 ${5:-?} 個檔照列、不算"; echo "跑前跑後(真的家目錄):aib 的夾和開機項目 $1 處不同,登入的夾 $2 處不同,讀不到 $3 個;舊 aib 自動更新寫的 $4 個檔(不算)"
         [ "$1" = 0 ] || r=1
       else echo "跑前跑後沒比成"; r=1; fi
-      z=0; rm -f "$W/noisy"
+      z=0
       if [ -e "$W/aibd-uid" ]; then   # 忙的時候測試會自己紅:那幾把作廢,knife-watch 會再排一次
         look_once "$(aibd_uid)"; q=$(noisy "$(cat "$d/t0" 2>/dev/null)" "$d" "${d%/passes/*}/voided.tsv") || { q="不安靜:算不出來"; r=1; }
         q=$(echo "$q" | tail -n 1); echo "別人忙不忙:$q"
-        case "$q" in 安靜*) ;; *) say "$n $q"; case "$n" in *-control-*|*-probe-*) z=1; echo "這是對照或先試:忙的時候不能算,要重跑";; *"作廢 0 把"*) ;; *) z=2;; esac;; esac
+        case "$q" in 安靜*) ;; *) say "$n $q"; case "$n" in *-control-*|*-probe-*) z=1; echo "這是對照或先試:忙的時候不能算,要重跑";; *) z=2;; esac;; esac
       fi
       p=$(probe); echo "launchctl 小工作 $p(要 0)"; [ "$p" = 0 ] || r=1
       [ -z "$(git -C "$W/src" status --porcelain)" ] || { echo "跑完原始碼有變:"; git -C "$W/src" status --porcelain | head -20; r=1; }
@@ -287,11 +289,12 @@ run() {
   [ "$(phase)" = full ] || { l=1; o=$TRY; }   # 試的那 20 把每台都一樣,不分台
   ( while sleep 60 && kill -0 $$ 2>/dev/null; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
   A=$(aibd_uid); if [ -n "$A" ]; then watch_them $$ "$A" & G2=$!; fi
-  c=0
+  c=0; v=0   # 有進展就重新數
   while :; do
     iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
       --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
-    # 只因為忙才停的(對照吵到、同一批四趟還有不算的):等五分鐘自己再接,最多 12 次;別的原因照舊停給人看
+    x=$(grep -c . "$R/valid.tsv" 2>/dev/null); [ "${x:-0}" = "$v" ] || { v=${x:-0}; c=0; }
+    # 那一趟忙過才停的(對照吵到、同一批四趟還有不算的):等五分鐘自己再接,連 12 次沒進展就停;別的原因照舊停給人看
     [ "$r" = 3 ] && [ -f "$W/noisy" ] && [ ! -f "$R/stop" ] && [ "$c" -lt 12 ] && tail -n 1 "$R/STOPPED" | grep -qE '趟還有不算的|(對照|先試).*跑後的檢查沒過' || break
     c=$((c+1)); say "因為忙才停的,五分鐘後自己再接(第 ${c} 次):$(tail -n 1 "$R/STOPPED")"; sleep 300
     [ ! -f "$R/stop" ] || break
@@ -350,7 +353,7 @@ case "${1:-}" in
   cpu) mine || exit 1; ! alive || { echo "還在跑,先 stop 再改(跑到一半改會回頭改判)"; exit 1; }; case "${2:-}" in 100|150|200) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "那個使用者用到 $2% 才算太忙";; *) echo "要 100、150 或 200"; exit 2;; esac;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -f load.txt ] || set -- load.txt "$@"; [ ! -d run ] || set -- run "$@"
-    tar czf "$P" --exclude '*/full' --exclude plan.json "$@" && echo "$P sha256 $(sha "$P")";;
+    tar czf "$P" --exclude '*/full' --exclude plan.json --exclude before.json --exclude after.json "$@" && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
     drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run 和 ${W}/try";;
   *) sed -n 2,18p "$0"; exit 2;;
