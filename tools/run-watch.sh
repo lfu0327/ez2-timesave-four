@@ -3,7 +3,7 @@
 #   bash run-watch.sh <ssh 連線名> [隔幾分鐘,預設 15]                       只看,什麼都不改
 #   bash run-watch.sh <ssh 連線名> <分鐘> snap <低於幾GB才刪> <刪到幾GB>      多一件:空間低就刪那台的 Time Machine 本機快照
 # 刪快照要本人說過可以才用。只在大跑刀還在跑時刪;從最舊的刪,夠了就停;備份在跑就等下一次。
-# 有刀沒改就紅過,每次都印「待查」;全文和同一支考題的刀用 reds.sh <夾> check 抄。
+# 刀沒改就紅而停過的,每次都印「待查至少 N 把」。頁面刀、先試的 20 把不在裡面:要全部,用 reds.sh <夾> check。
 # 只認 com.apple.TimeMachine.日期.local;系統更新的快照不碰,備份設定不改,不用 sudo。每刪一份都印出來。
 set -u
 h=${1:-}; m=${2:-15}; lo=0; hi=0; W=aib28k
@@ -28,6 +28,7 @@ if [ "$lo" -gt 0 ] && [ "$a" = 在跑 ] && [ "$g" -lt "$lo" ]; then
   [ "$g" -ge 33 ] || echo "!! 只剩 ${g} GB,不到 33,下一批開不了,要人看"
 fi
 echo "@@ $a 剩 ${g} GB,快照 $(snaps | grep -c .) 份"
+[ "$a" = 在跑 ] || tail -n 2 "$W/log.txt" 2>/dev/null
 bash "$W/knives.sh" look 2>/dev/null </dev/null | grep -E '^(這台|停的原因)'
 q=$(awk -F'\t' 'NF==3{print $3}' "$W/run/base-red.tsv" 2>/dev/null | sort | uniq -c | awk '{n++; t=t " " $2 "×" $1} END{if(n) print "!! 待查至少 " n " 把(沒改就紅過,之後咬到也先不算,等人判):" t}'); [ -z "$q" ] || echo "$q"
 R
