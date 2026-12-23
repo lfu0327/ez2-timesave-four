@@ -252,6 +252,27 @@ fetch() {  # 倉 分支 提交 夾
   [ -d "$4/.git" ] && [ "$(git -C "$4" rev-parse HEAD 2>/dev/null)" = "$3" ] && [ -z "$(git -C "$4" status --porcelain 2>&1)" ] && return 0   # 下載到一半斷了的不算
   drop "$4"; iso git clone -q --branch "$2" "$1" "$4" && iso git -C "$4" checkout -q --detach "$3" && [ "$(git -C "$4" rev-parse HEAD)" = "$3" ]
 }
+# 下面兩段由 new-round.sh 放進開跑程式:引擎補丁要對得上、驗過,才拿來跑刀
+engine_patch() {
+  P="$REAL/aib28-engine.patch"
+  rm -f -- "${KIT:?}"   # 上一次打的工具包,引擎可能不同
+  [ -f "$P" ] && [ ! -L "$P" ] && [ "$(sha "$P")" = fa5670fcc4733bc0c0ba5d3c770890fab9584b198003b123bed575bd1c68a08a ] || { say "引擎補丁(${P})不在,或 sha256 不對"; return 1; }
+  iso git -C "$W/eng" apply --index "$P" && iso git -C "$W/eng" -c user.name=aib -c user.email=aib@invalid commit -q -m "engine patch" \
+    && [ "$(git -C "$W/eng" rev-parse 'HEAD^{tree}')" = 9f1e4fcb0566ff97e38b1fd44b781c4fee0978d1 ] || { say "引擎補丁套完不是審過的樣子"; return 1; }
+}
+engine_check() {  # 全對才用這個引擎;輸出留在 engine-check.txt
+  K="$W/engine-check.txt"; H=$(git -C "$W/eng" rev-parse HEAD) || return 1; : > "$K"
+  B=$(busy) || { say "量不到有沒有人在用,不驗"; return 1; }; [ -z "$B" ] || { say "有人在用,先不驗引擎;等沒人用再 go-on"; return 1; }
+  say "驗引擎:自己的測試、兩個刀檔、產品的兩把"
+  ( cd "$W/eng" && iso CARGO_TARGET_DIR="$W/target" cargo test -q --locked -p aib-knife ) >> "$K" 2>&1 < /dev/null || { say "引擎自己的測試沒過,看 engine-check.txt"; return 1; }
+  for f in switches tempclean; do
+    ( cd "$W/eng" && iso "$W/bin/aib-knife" run --from-commit "$H" "crates/aib-knife/knives/knives-$f-001c4.sh" ) > "$K.1" 2>&1 < /dev/null; r=$?; cat "$K.1" >> "$K"
+    [ "$r" = 0 ] && grep -q "^FILE crates/aib-knife/knives/knives-$f-001c4.sh verdict=ALL-BIT " "$K.1" || { say "引擎的刀 ${f} 沒有全部咬到,看 engine-check.txt"; return 1; }
+  done
+  iso "$W/bin/aib-knife" --repo "$W/src" --from-commit "$F" --workers 1 --spec "$W/ts/lists/after-swap/engine2-61d4a436.json" > "$K.1" 2>&1 < /dev/null; r=$?; cat "$K.1" >> "$K"; n=$(grep -c '^BIT ' "$K.1"); rm -f -- "$K.1"
+  [ "$r" = 0 ] && [ "$n" = 2 ] || { say "產品那兩把沒有都咬到(${n}/2),看 engine-check.txt"; return 1; }
+  say "引擎驗過:自己的測試、兩個刀檔、產品的兩把都對"
+}
 tools() {
   if [ -f "$W/bin/SHA256SUMS" ] && ( cd "$W/bin" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1 ); then
     [ "$(cat "$W/lane")" != 1 ] || [ -f "$KIT" ] || kit; return
@@ -259,13 +280,15 @@ tools() {
   if [ "$(cat "$W/lane")" != 1 ]; then   # 三台用同一份檔,才會一模一樣
     tar xzf "$KIT" -C "$W/bin" && ( cd "$W/bin" && shasum -a 256 -c SHA256SUMS >/dev/null ); return
   fi
-  say "編引擎(743dd662f2)和監看程式"
+  say "編引擎(743dd662f2 加補丁 fa5670fc)和監看程式"
   fetch "$AIB" "$EB" "$E" "$W/eng" || { say "引擎下載不對"; return 1; }
+  engine_patch || return 1
   ( cd "$W/eng" && iso CARGO_TARGET_DIR="$W/target" cargo build -q --locked -p aib-xtask -p aib-knife ) || return 1
   cp "$W/target/debug/aib-xtask" "$W/target/debug/aib-knife" "$W/bin/" || return 1
   ( cd "$W/src" && iso CARGO_TARGET_DIR="$W/target" cargo build -q --locked -p aib-lease ) || return 1
   ( cd "$W/ts/tools/knife-watch" && iso CARGO_TARGET_DIR="$W/target" cargo build -q --locked ) || return 1
   cp "$W/target/debug/aib-lease" "$W/target/debug/knife-watch" "$W/bin/" || return 1
+  engine_check || return 1
   drop "$W/target" "$W/eng"
   ( cd "$W/bin" && shasum -a 256 aib-xtask aib-knife aib-lease knife-watch > SHA256SUMS ) && kit
 }
@@ -279,6 +302,22 @@ unstop() {  # 停的原因看過了,收起來
 }
 good() {  # 真的算數的有幾把:寫過、沒作廢、不重複
   cat "$R/voided.tsv" 2>/dev/null | awk -F'\t' '!f{v[$1 FS $2]=1;next} !(($1 FS $4) in v)&&!s[$1]++{n++} END{print n+0}' - f=1 "$R/valid.tsv" 2>/dev/null
+}
+again_red() {  # 沒改時就紅而停的:記下來,自己再接。同一批第 3 次就先放開那批,其他照跑;一直沒進展就停給人看
+  [ "$r" = 3 ] && [ "$(phase)" = full ] && [ ! -f "$R/stop" ] || return 1
+  b=$(tail -n 1 "$R/STOPPED" | LC_ALL=C sed -nE 's/^.* ([A-Z]+-[0-9]+):(k[0-9a-f]{16}(-[0-9]+)?) 的基準紅了$/\1 \2/p'); [ -n "$b" ] || return 1
+  k=${b#* }; b=${b% *}; printf '%s\t%s\t%s\n' "$(date '+%m-%d %H:%M:%S')" "$b" "$k" >> "$R/base-red.tsv"
+  y=$(good); if [ "${y:-0}" -gt "$rv" ]; then rv=$y; rc=1; else rc=$((rc+1)); fi
+  [ "$rc" -lt 6 ] || { say "沒改時就紅,連 ${rc} 次都沒有新的算數:像是這台的環境,停給人看"; return 1; }
+  m=$(cut -f2 "$R/base-red.tsv" | grep -cx "$b")
+  if [ "$m" -ge 3 ]; then
+    case "$b" in F-*) say "${b} 沒改時就紅第 ${m} 次。這批不能先放開,停給人看"; return 1;; esac
+    [ "$(cat "$R/auto-give" 2>/dev/null | wc -l)" -lt 3 ] || { say "${b} 又紅滿 3 次,已經自己放開過 3 批:停給人看"; return 1; }
+    ( edit give "$b" ) >/dev/null || return 1; echo "$b" >> "$R/auto-give"
+    say "${b} 沒改時就紅第 ${m} 次(${k}):這批先放開,最後要補跑,其他照跑"
+  else say "${b} 的 ${k} 沒改時就紅(這批第 ${m} 次),一分鐘後自己再接"; fi
+  sleep 60; [ ! -f "$R/stop" ] || return 1
+  unstop
 }
 run() {
   ulimit -S -n 4096 2>/dev/null; L=$(ulimit -n); say "開檔上限 ${L}(要 4096;256 時整包測試會因為開檔不夠而紅)"
@@ -294,11 +333,12 @@ run() {
   [ "$(phase)" = full ] || { l=1; o=$TRY; }   # 試的那 20 把每台都一樣,不分台
   ( while sleep 60 && kill -0 $$ 2>/dev/null; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
   A=$(aibd_uid); if [ -n "$A" ]; then watch_them $$ "$A" & G2=$!; fi
-  c=0; v=0   # 有進展就重新數
+  c=0; v=0; rv=$(good); rv=${rv:-0}; rc=0   # 有進展就重新數
   while :; do
     iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
       --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --words "$W/ts/lists/after-swap/words-61d4a436.txt" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
     x=$(good); [ "${x:-0}" -le "$v" ] || { v=$x; c=0; }
+    if again_red; then rm -f "$W/noisy"; continue; fi
     # 那一趟忙過才停的(對照吵到、同一批四趟還有不算的):等五分鐘自己再接,連 12 次沒進展就停;別的原因照舊停給人看
     [ "$r" = 3 ] && [ -f "$W/noisy" ] && [ ! -f "$R/stop" ] && [ "$c" -lt 12 ] && tail -n 1 "$R/STOPPED" | grep -qE '趟還有不算的|(對照|先試).*跑後的檢查沒過' || break
     c=$((c+1)); say "因為忙才停的,五分鐘後自己再接(第 ${c} 次,現在算數 ${x:-0} 把):$(tail -n 1 "$R/STOPPED")"; sleep 300
@@ -307,7 +347,8 @@ run() {
   done
   if [ "$r" = 0 ] && [ "$(phase)" = try ]; then touch "$W/try-ok"; say "20 把全部咬到。人看過單子,就可以 full"; return; fi
   [ "$(phase)" = full ] || say "20 把沒有全對。先看原因,不要全跑"
-  case $r in 0) say "這台全部算數";; 1) say "這台跑完,有要人看的";; 3) say "停著,原因在下面";; *) say "停:代碼 $r,看 run.out 最後幾行";; esac
+  g=$(sort -u "$R/give" 2>/dev/null | tr '\n' ' ')
+  case $r in 0) if [ -z "$g" ]; then say "這台全部算數"; else say "這台剩下的都算數;不在這台裡面、另外要跑的批:${g}"; fi;; 1) say "這台跑完,有要人看的${g:+;不在這台裡面、另外要跑的批:${g}}";; 3) say "停著,原因在下面";; *) say "停:代碼 $r,看 run.out 最後幾行";; esac
 }
 look() {
   mine || { echo "還沒開跑過。"; return 0; }
@@ -357,7 +398,7 @@ case "${1:-}" in
   jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
   cpu) mine || exit 1; ! alive || { echo "還在跑,先 stop 再改(跑到一半改會回頭改判)"; exit 1; }; case "${2:-}" in 100|150|200) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "那個使用者用到 $2% 才算太忙";; *) echo "要 100、150 或 200"; exit 2;; esac;;
   take|give) edit "$@";;
-  pack) mine || exit 1; P="$REAL/aib28k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -f load.txt ] || set -- load.txt "$@"; [ ! -d run ] || set -- run "$@"
+  pack) mine || exit 1; P="$REAL/aib28k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -f load.txt ] || set -- load.txt "$@"; [ ! -d run ] || set -- run "$@"; [ ! -f engine-check.txt ] || set -- engine-check.txt "$@"
     tar czf "$P" --exclude '*/full' --exclude plan.json --exclude before.json --exclude after.json --exclude changed.txt "$@" && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
     drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run 和 ${W}/try";;

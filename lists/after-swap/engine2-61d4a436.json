@@ -1,0 +1,38 @@
+{
+ "noop": true,
+ "knives": [
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "seat_brand_restart",
+    "a_seat_of_each_turn_brand_answers_after_it_is_started_again"
+   ],
+   "expect_fail": "a_seat_of_each_turn_brand_answers_after_it_is_started_again",
+   "file": "crates/aibd/src/seats.rs",
+   "name": "k17167767e34c8c51",
+   "new": "            let _ = notice;",
+   "old": "            v[\"restart_notice\"] = serde_json::json!(notice);"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "agy_folder::tests::a_folder_with_something_in_it_is_not_run_in"
+   ],
+   "expect_fail": "agy_folder::tests::a_folder_with_something_in_it_is_not_run_in",
+   "file": "crates/aibd/src/agy_folder.rs",
+   "name": "k8943d3e808a7b5f4",
+   "new": "    if inside.next().is_some() && false {",
+   "old": "    if inside.next().is_some() {"
+  }
+ ]
+}

@@ -23,7 +23,7 @@ fetch() {  # 倉 分支 提交 夾
 packup() {  # 沒跑成的也包得起來:有什麼包什麼。在跑的時候不包,帳本一直在長
   mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,跑完或 stop 以後再收"; exit 1; }
   P="${W}-mac$(cat "$W/lane")-$(date +%m%d%H%M%S).tgz"; cd "$W" || exit 1; set --
-  for x in run try* log.txt run.out bin/SHA256SUMS; do [ ! -e "$x" ] || set -- "$@" "$x"; done
+  for x in run try* log.txt run.out bin/SHA256SUMS engine-check.txt; do [ ! -e "$x" ] || set -- "$@" "$x"; done
   ( umask 077; tar czf "$P" --exclude '*/full' --exclude '*/tree' --exclude plan.json "$@" ) && echo "$P sha256 $(sha "$P")"
 }
 wipe() {  # 收據包的 sha256:收回、核對過,才把這台上的全部刪掉

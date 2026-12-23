@@ -4,6 +4,7 @@
 #   引擎:在 743dd662f2 上 cargo build --locked -p aib-xtask;knife-watch:在 tools/knife-watch 上 cargo build --locked
 #   產品不從 GitHub 抓時,多給一個送檔夾(空的、本倉外面):產品打成檔放進去,開跑程式改吃送檔,分支寫有 68167a1f 的那條。
 #   要在另外複製、推不出去的一份本倉裡跑(git remote set-url --push origin no-push);接著 local-carry.sh pack。做法看 design/RUN-local-in-1223-r1.md
+#   引擎要多套一份補丁時(補丁不放公開倉),前面加 ENGP=補丁檔:開跑程式會對 sha256 和套完的樹,再驗一次引擎才用。補丁另外送到第 1 台的 ~/aib<版號>-engine.patch
 # 寫出:lists/after-swap/{order,other,try,first,words,want}-<提交前8碼>、tools/aib<版號>-knives.sh、tools/aib<版號>-rest.sh。已經有就停,不蓋。
 set -euo pipefail
 C=$1; B=$2; V=$3; AIB=$(realpath "$4"); X=$(realpath "$5"); K=$(realpath "$6"); O2=${7:+$(realpath "$7")}; cd "$(dirname "$0")/.."
@@ -18,10 +19,10 @@ if git -C "$p" fetch -q --depth=1 --filter=blob:none "$U" "$C" 2>"$p/err"; then 
 case "$g${O2:+送}" in 有|沒有送) ;; 有送) echo "GitHub 就拿得到這個提交,不用送檔"; exit 2;; 沒有) echo "GitHub 拿不到這個提交:刀單也不能推,改用送檔(design/RUN-local-in-1223-r1.md)"; exit 2;; *) echo "查不到 GitHub 有沒有這個提交"; exit 2;; esac
 S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
 if [ -e tools/aib$V-knives.sh ] && [ "$(grep -l ' # 鎖2*$' tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh | wc -l)" = 4 ]; then rm -f -- tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; echo "同一版號、還鎖著的四支換成新的"; fi
-for f in $L/want-$S.tsv $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
-OK=0
+for f in $L/engine2-$S.json $L/want-$S.tsv $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
+OK=0; EP=""; [ -z "${ENGP+x}" ] || { [ -f "$ENGP" ] || { echo "找不到引擎補丁:${ENGP}(要寫完整路徑)"; exit 1; }; EP=$(realpath "$ENGP"); }
 trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"
-  [ $OK = 1 ] || rm -f -- "$L/want-$S.tsv" "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-knives2.sh" "tools/aib$V-knives3.sh" "tools/aib$V-rest.sh"; [ $OK = 1 ] || [ -z "$O2" ] || rm -f -- "$O2/src-$S.bundle"' EXIT   # 中途失敗不留半套
+  [ $OK = 1 ] || rm -f -- "$L/want-$S.tsv" "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "$L/engine2-$S.json" "tools/aib$V-knives.sh" "tools/aib$V-knives2.sh" "tools/aib$V-knives3.sh" "tools/aib$V-rest.sh"; [ $OK = 1 ] || [ -z "$O2" ] || rm -f -- "$O2/src-$S.bundle"' EXIT   # 中途失敗不留半套
 git -C "$AIB" worktree add -q --detach "$T/w" "$C"
 ( cd "$T/w" && "$X" knife-spec > "$T/spec.json" 2> "$T/spec.err" && "$X" knife-fleet plan --commit "$C" --hosts mac1:macos --os macos --out "$T/plan.json" > "$T/plan.out" 2>&1 ) || { tail -5 "$T"/*.err "$T"/plan.out; exit 1; }
 # 自己跑的刀檔不在 knife-spec 裡:多了一支要有人先看,不能靜靜漏掉
@@ -68,6 +69,31 @@ if [ -n "$O2" ]; then   # 送檔:產品打成檔,兩支改吃送檔
     [ "$(grep -cE '^  intake "\$C"$|^  pack\) packup;; wipe\) |^  mkdir -m 700 "\$W" ' "$T/$j")" = 3 ] || { echo "開跑程式的樣子變了,換不進去"; exit 1; }
     cat "$T/$j" > "$f"; bash -n "$f"; done
 fi
+if [ -n "$EP" ]; then   # 引擎補丁:第 1 台編引擎那一段換成「對過、套上、驗過才用」
+  ES=$(sha256sum "$EP" | cut -c1-64); E=$(sed -n 's/^E=\([0-9a-f]*\);.*/\1/p' tools/aib27-knives.sh)
+  git -C "$AIB" worktree add -q --detach "$T/e" "$E"; ET=$(cd "$T/e" && git apply --index "$EP" && git write-tree) || ET=; git -C "$AIB" worktree remove --force "$T/e"
+  [[ $ET =~ ^[0-9a-f]{40}$ ]] || { echo "引擎補丁套不上"; exit 1; }
+  # 兩把舊引擎一定判不了的,拿來驗
+  python3 -I - "$T/spec.json" $L/engine2-$S.json <<'PY'
+import json,sys
+k=json.load(open(sys.argv[1]))['knives']
+a=[x for x in k if '--test' in x['cmd'] and 'seat_brand_restart' in x['cmd']]; b=[x for x in k if x['cmd'][-1].endswith('agy_folder::tests::a_folder_with_something_in_it_is_not_run_in')]
+assert a and b,'找不到拿來驗的兩把'
+json.dump({'noop':True,'knives':[a[0],b[0]]},open(sys.argv[2],'w'),ensure_ascii=False,indent=1)
+PY
+  sed -e "s/__V__/$V/g; s/__ES__/$ES/; s/__ET__/$ET/; s/__S__/$S/g" tools/engine-patch-in.sh > "$T/ep"
+  for j in knives knives2 knives3; do f=tools/aib$V-$j.sh
+    awk -v p="$T/ep" '/^tools\(\) \{/{while((getline l < p)>0)print l} {print}' "$f" > "$T/$j.e"
+    sed -i -e "s/^  say \"編引擎(743dd662f2)和監看程式\"\$/  say \"編引擎(743dd662f2 加補丁 ${ES:0:8})和監看程式\"/" \
+      -e 's/^  fetch "$AIB" "$EB" "$E" "$W\/eng" || { say "引擎下載不對"; return 1; }$/&\n  engine_patch || return 1/' \
+      -e 's/^  drop "$W\/target" "$W\/eng"$/  engine_check || return 1\n&/' "$T/$j.e"
+    sed -i 's/^  pack) .*; set -- .*/&; [ ! -f engine-check.txt ] || set -- engine-check.txt "$@"/' "$T/$j.e"; [ "$(grep -cE '^engine_(patch|check)\(\) \{|set -- engine-check.txt "\$@"$' "$T/$j.e")" = 3 ] || { echo "開跑程式的樣子變了,驗引擎或 pack 那段換不進去"; exit 1; }
+    [ "$(grep -cE "^  engine_(patch|check) \|\| return 1\$|加補丁 ${ES:0:8}" "$T/$j.e")" = 3 ] || { echo "開跑程式的樣子變了,補丁那段換不進去"; exit 1; }
+    cat "$T/$j.e" > "$f"; bash -n "$f"; done
+  echo "引擎:收據上寫的 743dd662f2 另外套了一份補丁,sha256 $ES,套完的樹 $ET。" >> $L/words-$S.txt
+  echo "引擎補丁 sha256 $ES,套完的樹 $ET"
+fi
+[ -n "$EP" ] || echo "引擎:沒有補丁,用原本的 743dd662f2"
 # 對照三把和自己跑的刀檔要還能用
 for f in $L/controls/*.sh; do t=$(sed -n "s/^python3 -I scripts\/knife.py [^ ]* \$'\(.*\)' \$'.*' --expect-fail.*/\1/p" "$f"); p=$(sed -n 's/^python3 -I scripts\/knife.py \([^ ]*\) .*/\1/p' "$f")
   n=$(grep -cF -- "$t" "$T/w/$p" || true); echo "對照 $(basename "$f"):要改的字在 $n 行(要 1)"; done
