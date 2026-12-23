@@ -79,9 +79,10 @@ start() {
 # ---------------------------------------------------------------- 背景真正在跑的
 say() { echo "$(now)  $*" >> "$W/progress.txt"; }
 iso() {  # 乾淨環境:只留下面這些,其他變數(含 AIB_COLLAB_REMOTE、EZ2_*、AIBD_*、TZ)一個都不帶
+  # 編譯夾用 --target-dir 指,不設 CARGO_TARGET_DIR:設了會傳給考題裡自己開的 cargo,小專案擠同一個夾,suite_run 五支會紅
   env -i PATH="$RP" HOME="$T" USERPROFILE="$T" USER="$(id -un)" LOGNAME="$(id -un)" SHELL=/bin/zsh LANG=en_US.UTF-8 \
     ${TMPDIR:+TMPDIR="$TMPDIR"} CARGO_HOME="$W/cargo" RUSTUP_HOME="${RUSTUP_HOME:-$REAL/.rustup}" \
-    CARGO_TARGET_DIR="$W/target" CARGO_BUILD_JOBS="$JOBS" CARGO_INCREMENTAL=0 CARGO_TERM_COLOR=never \
+    CARGO_BUILD_JOBS="$JOBS" CARGO_INCREMENTAL=0 CARGO_TERM_COLOR=never \
     CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUSTFLAGS="-D warnings" GIT_TERMINAL_PROMPT=0 "$@"
 }
 count() {  # 測試紀錄 → 過 紅 略過 有結果的程式數 開過的程式數
@@ -223,19 +224,19 @@ run() {
     && iso git fetch -q "$BF" '+refs/*:refs/in28/*' >> "$W/clone.log" 2>&1 && iso git merge-base --is-ancestor "$BASE" "$F" >> "$W/clone.log" 2>&1 || exit 1
   iso git checkout -q --detach "$F" && [ "$(git rev-parse HEAD)" = "$F" ] && [ -z "$(git status --porcelain)" ] || { WHY="提交不對"; exit 1; }
   B=$(busy); [ -z "$B" ] || { echo "$B" >> "$W/progress.txt"; WHY="開跑前有人開始用這台"; exit 1; }
-  WHY=""; stage "編租約工具" "$W/lease-build.log" 1200 iso cargo build --locked -p aib-lease || { WHY=${WHY:-租約工具編不過}; exit 1; }
+  WHY=""; stage "編租約工具" "$W/lease-build.log" 1200 iso cargo build --target-dir "$W/target" --locked -p aib-lease || { WHY=${WHY:-租約工具編不過}; exit 1; }
   env -i PATH="$RP" HOME="$T" AIB_HOST_LEASE_FILE="$LEASE" "$W/target/debug/aib-lease" acquire --owner aib28 --what "preview.28 整包測試" --run-id "$RID" --pid $$ --ttl 28800 --exclusive >> "$W/lease.txt" 2>&1 \
     || { WHY="租約拿不到,別人在用"; exit 1; }
   GOT=1; say "租約拿到"
   H0=$(hourly); snap "$W/before.json" || { WHY="跑前記錄做不出來"; exit 1; }
-  stage "clippy" "$W/clippy.log" 7200 iso cargo clippy --workspace --all-targets --locked -- -D warnings; C_RC=$?; [ "$C_RC" != 99 ] || exit 1
-  stage "編測試" "$W/build.log" 14400 iso cargo test --workspace --locked --no-run; X=$?; [ "$X" != 99 ] || exit 1
+  stage "clippy" "$W/clippy.log" 7200 iso cargo clippy --target-dir "$W/target" --workspace --all-targets --locked -- -D warnings; C_RC=$?; [ "$C_RC" != 99 ] || exit 1
+  stage "編測試" "$W/build.log" 14400 iso cargo test --target-dir "$W/target" --workspace --locked --no-run; X=$?; [ "$X" != 99 ] || exit 1
   [ "$X" = 0 ] || { WHY="測試編不過,看 build.log"; exit 1; }
   TOTAL=$(grep -c 'Executable ' "$W/build.log"); TMAX=$(du -sk "$W/target" | awk '{printf "%.0f",$1/1048576}'); say "編好 ${TOTAL} 支,編譯檔 ${TMAX} GB"
   L_RC=0
-  if [ -n "$ONE" ]; then stage "單獨跑 ${ONE}" "$W/one.log" 1800 iso cargo test --workspace --locked --test "$ONE"; L_RC=$?; [ "$L_RC" != 99 ] || exit 1; fi
-  stage "跑整包測試" "$W/test.log" 18000 iso cargo test --workspace --locked --no-fail-fast; T_RC=$?; [ "$T_RC" != 99 ] || exit 1
-  stage "沒有網頁的 static_files" "$W/noweb.log" 3600 iso cargo test -p aibd --locked --no-default-features --test static_files; N_RC=$?; [ "$N_RC" != 99 ] || exit 1
+  if [ -n "$ONE" ]; then stage "單獨跑 ${ONE}" "$W/one.log" 1800 iso cargo test --target-dir "$W/target" --workspace --locked --test "$ONE"; L_RC=$?; [ "$L_RC" != 99 ] || exit 1; fi
+  stage "跑整包測試" "$W/test.log" 18000 iso cargo test --target-dir "$W/target" --workspace --locked --no-fail-fast; T_RC=$?; [ "$T_RC" != 99 ] || exit 1
+  stage "沒有網頁的 static_files" "$W/noweb.log" 3600 iso cargo test --target-dir "$W/target" -p aibd --locked --no-default-features --test static_files; N_RC=$?; [ "$N_RC" != 99 ] || exit 1
 }
 mine() { [ -d "$W" ] && [ ! -L "$W" ] && [ "$(cat "$W/.mine" 2>/dev/null)" = "$RID" ]; }
 case "${1:-}" in
