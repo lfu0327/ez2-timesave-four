@@ -188,6 +188,29 @@ kit() {
   ( cd "$W/bin" && tar czf "$KIT.tmp" aib-xtask aib-knife aib-lease knife-watch SHA256SUMS ) && mv "$KIT.tmp" "$KIT" || return 1
   say "工具包:${KIT} sha256 $(sha "$KIT")"
 }
+unstop() {  # 停的原因看過了,收起來
+  if grep -q '趟還有不算的' "$R/STOPPED"; then mv "$R/tries.tsv" "$R/tries.tsv.$(date +%m%d%H%M%S)"; fi
+  mv "$R/STOPPED" "$R/STOPPED.$(date +%m%d%H%M%S)"
+}
+good() {  # 真的算數的有幾把:寫過、沒作廢、不重複
+  cat "$R/voided.tsv" 2>/dev/null | awk -F'\t' '!f{v[$1 FS $2]=1;next} !(($1 FS $4) in v)&&!s[$1]++{n++} END{print n+0}' - f=1 "$R/valid.tsv" 2>/dev/null
+}
+again_red() {  # 沒改時就紅而停的:記下來,自己再接。同一批第 3 次就先放開那批,其他照跑;一直沒進展就停給人看
+  [ "$r" = 3 ] && [ "$(phase)" = full ] && [ ! -f "$R/stop" ] || return 1
+  b=$(tail -n 1 "$R/STOPPED" | LC_ALL=C sed -nE 's/^.* ([A-Z]+-[0-9]+):(k[0-9a-f]{16}(-[0-9]+)?) 的基準紅了$/\1 \2/p'); [ -n "$b" ] || return 1
+  k=${b#* }; b=${b% *}; printf '%s\t%s\t%s\n' "$(date '+%m-%d %H:%M:%S')" "$b" "$k" >> "$R/base-red.tsv"
+  y=$(good); if [ "${y:-0}" -gt "$rv" ]; then rv=$y; rc=1; else rc=$((rc+1)); fi
+  [ "$rc" -lt 6 ] || { say "沒改時就紅,連 ${rc} 次都沒有新的算數:像是這台的環境,停給人看"; return 1; }
+  m=$(cut -f2 "$R/base-red.tsv" | grep -cx "$b")
+  if [ "$m" -ge 3 ]; then
+    case "$b" in F-*) say "${b} 沒改時就紅第 ${m} 次。這批不能先放開,停給人看"; return 1;; esac
+    [ "$(cat "$R/auto-give" 2>/dev/null | wc -l)" -lt 3 ] || { say "${b} 又紅滿 3 次,已經自己放開過 3 批:停給人看"; return 1; }
+    ( edit give "$b" ) >/dev/null || return 1; echo "$b" >> "$R/auto-give"
+    say "${b} 沒改時就紅第 ${m} 次(${k}):這批先放開,最後要補跑,其他照跑"
+  else say "${b} 的 ${k} 沒改時就紅(這批第 ${m} 次),一分鐘後自己再接"; fi
+  sleep 60; [ ! -f "$R/stop" ] || return 1
+  unstop
+}
 run() {
   ulimit -S -n 4096 2>/dev/null; L=$(ulimit -n); say "開檔上限 ${L}(要 4096;256 時整包測試會因為開檔不夠而紅)"
   [ "$L" = unlimited ] || [ "$L" -ge 4096 ] || { say "停:開檔上限調不上去"; exit 1; }
@@ -201,11 +224,16 @@ run() {
   R=$(at); mkdir -p "$R"; F1=$(cat "$W/f01"); n=$(cat "$W/lane"); l=$n; o=$ORDER
   [ "$(phase)" = full ] || { l=1; o=$TRY; }   # 試的那 20 把每台都一樣,不分台
   ( while sleep 60 && kill -0 $$ 2>/dev/null; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
-  iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
-    --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
+  rv=$(good); rv=${rv:-0}; rc=0
+  while :; do
+    iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
+      --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
+    again_red || break
+  done
   if [ "$r" = 0 ] && [ "$(phase)" = try ]; then touch "$W/try-ok"; say "20 把全部咬到。人看過單子,就可以 full"; return; fi
   [ "$(phase)" = full ] || say "20 把沒有全對。先看原因,不要全跑"
-  case $r in 0) say "這台全部算數";; 1) say "這台跑完,有要人看的";; 3) say "停著,原因在下面";; *) say "停:代碼 $r,看 run.out 最後幾行";; esac
+  g=$(sort -u "$R/give" 2>/dev/null | tr '\n' ' ')
+  case $r in 0) if [ -z "$g" ]; then say "這台全部算數"; else say "這台剩下的都算數;不在這台裡面、另外要跑的批:${g}"; fi;; 1) say "這台跑完,有要人看的${g:+;不在這台裡面、另外要跑的批:${g}}";; 3) say "停著,原因在下面";; *) say "停:代碼 $r,看 run.out 最後幾行";; esac
 }
 look() {
   mine || { echo "還沒開跑過。"; return 0; }
