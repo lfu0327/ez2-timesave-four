@@ -35,16 +35,18 @@ NEW=$(comm -23 "$T/own" <(sort -u $L/own-scripts.txt)); [ -z "$NEW" ] || { echo 
 git -C "$T/w" -c core.quotepath=off diff -U0 --no-renames --no-ext-diff 68167a1f2823292ea7acaaa8d7278bca0df49e15 "$C" > "$T/diff"
 "$K" first --plan "$T/plan.json" --old-order $L/order-$O.tsv --diff "$T/diff" --tree "$T/w" --rules $L/first-rules.tsv --other $L/other-$S.tsv --n 50 --out $L/first-$S.tsv
 "$K" cut --plan "$T/plan.json" --old $L/order-$O.tsv --other $L/other-$S.tsv --first $L/first-$S.tsv --out $L/order-$S.tsv
-grep -Ff <(cut -f2 $L/order-$S.tsv) $L/try-$O.tsv > $L/try-$S.tsv || true
+cat $L/try-$O.tsv $L/try-extra.tsv | grep -Ff <(cut -f2 $L/order-$S.tsv) | sed -n 1,20p > $L/try-$S.tsv   # 字改了換編號的,用 try-extra 補
 echo "先試的 20 把還在 $(wc -l < $L/try-$S.tsv) 把,少的要人補"
 cat > $L/words-$S.txt <<W
 這一輪(preview.$V,$S)的例外、公告和擋不到的事:還沒有人寫。開跑以前要寫好。
 W
 for j in knives knives2 knives3 rest; do
   sed -e "s/68167a1f2823292ea7acaaa8d7278bca0df49e15/$C/g" -e "s#claude/relay-auto-continue-1222-final#$B#g" -e "s/$O/$S/g" \
-    -e "s/aib27k/aib${V}k/g; s/aib27r/aib${V}r/g; s/aib27-knives/aib$V-knives/g; s/aib27-rest/aib$V-rest/g; s/--owner aib27/--owner aib$V/; s/preview\.27/preview.$V/g; s/^# 維護者這次的例外.*/# 這一輪的例外和條件看 lists\/after-swap\/words-$S.txt/" \
+    -e "s/aib27k/aib${V}k/g; s/aib27r/aib${V}r/g; s/aib27-knives/aib$V-knives/g; s/aib27-rest/aib$V-rest/g; s/--owner aib27/--owner aib$V/; s/preview\.27/preview.$V/g; s/27 換好/$V 換好/; s/^# 維護者這次的例外.*/# 這一輪的例外和條件看 lists\/after-swap\/words-$S.txt/" \
     -e "s#--hook \"\$W/knives.sh\"#--words \"\$W/ts/lists/after-swap/words-$S.txt\" &#" tools/aib27-$j.sh > tools/aib$V-$j.sh
-  bash -n tools/aib$V-$j.sh
+  # 出來的先鎖著:刀單沒審、words 沒寫就 start 會被擋。放行:四支都 sed -i '/ # 鎖$/d'
+  sed -i "0,/^set -/s//case \"\${1:-}\" in start) echo '還不能開跑:刀單還沒審,或這是中間的底'; exit 1;; esac # 鎖\nset -/" tools/aib$V-$j.sh
+  bash -n tools/aib$V-$j.sh; [ "$(grep -c ' # 鎖$' tools/aib$V-$j.sh)" = 1 ]
 done
 if [ -n "$O2" ]; then   # 送檔:產品打成檔,兩支改吃送檔
   git -C "$AIB" update-ref "refs/in/$S" "$C"; git -C "$AIB" bundle create -q "$O2/src-$S.bundle" "refs/in/$S" ^68167a1f2823292ea7acaaa8d7278bca0df49e15; git -C "$AIB" update-ref -d "refs/in/$S"
