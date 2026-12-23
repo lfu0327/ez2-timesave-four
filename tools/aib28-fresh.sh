@@ -11,9 +11,14 @@ say() { echo "$(date '+%H:%M:%S')  $*"; }
 sha() { shasum -a 256 "$1" 2>/dev/null | cut -c1-64; }
 loaded() { launchctl print "$DM/$LB" >/dev/null 2>&1; }
 owner() { lsof -nP -iTCP:"$PT" -sTCP:LISTEN -t 2>/dev/null | head -1; }
-no() { say "停:$*"; if [ "$UP" = 1 ]; then launchctl bootout "$DM/$LB" >/dev/null 2>&1; fi; [ -z "$T" ] || say "暫存夾留著:$T"; say "FRESH-FAIL"; exit 1; }
+no() {  # 先關掉自己開的,再說話:視窗沒了,印字會讓整支先死
+  trap '' HUP INT TERM; local k=0 m=""
+  if [ "$UP" = 1 ]; then launchctl bootout "$DM/$LB" >/dev/null 2>&1; while loaded && [ $k -lt 30 ]; do sleep 1; k=$((k+1)); done; ! loaded || m="關不掉 ${LB},還在跑"; fi
+  say "停:$*"; [ -z "$m" ] || say "$m"; [ -z "$T" ] || say "暫存夾留著:$T"; say "FRESH-FAIL"; exit 1
+}
+trap '' PIPE; trap 'no "被中斷"' HUP INT TERM
 real() {  # 真的家目錄只看有沒有多出這次的東西,不讀內容
-  ls -1 "$REAL/Library/LaunchAgents" "$REAL/.local/bin" "$REAL/Applications" "$REAL/Library/Application Support/app.Ez2.AIB" "$REAL/.ez2-aib/bin" 2>/dev/null | shasum -a 256 | cut -c1-64
+  ls -1 "$REAL/Library/LaunchAgents" "$REAL/.local/bin" "$REAL/Applications" "$REAL/Library/Application Support/app.Ez2.AIB" "$REAL/.ez2-aib/bin" 2>/dev/null
 }
 B() { env -u AIBD_PREVIEW -u AIBD_DATA_DIR HOME="$H" AIBD_BIND="127.0.0.1:$PT" "$@"; }
 [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || no "不是 Apple 晶片的 Mac"
@@ -23,7 +28,7 @@ B() { env -u AIBD_PREVIEW -u AIBD_DATA_DIR HOME="$H" AIBD_BIND="127.0.0.1:$PT" "
 [ -z "$(owner)" ] || no "埠 ${PT} 有人在用"
 R0=$(real)
 T=$(mktemp -d "${TMPDIR:-/tmp}/aib28-fresh.XXXXXX") && T=$(cd "$T" && pwd -P) || no "建不了暫存夾"
-H="$T/home"; mkdir -p "$H" "$T/dl" && cp "$A" "$T/dl/aibd" && cp "$C" "$T/dl/aib-capture" && chmod 755 "$T/dl/aibd" "$T/dl/aib-capture" || no "放不進暫存夾"
+H="$T/home"; mkdir -p "$H/Library/Logs" "$T/dl" && cp "$A" "$T/dl/aibd" && cp "$C" "$T/dl/aib-capture" && chmod 755 "$T/dl/aibd" "$T/dl/aib-capture" || no "放不進暫存夾"
 say "1 裝(家目錄是空的)"
 B "$T/dl/aibd" install --no-start --no-pair-key --label "$LB" --env HOME="$H" --env AIBD_BIND="127.0.0.1:$PT" > "$T/install.txt" 2>&1; r=$?
 sed 's/^/    /' "$T/install.txt"
@@ -46,12 +51,13 @@ say "3 開兩席空席"
 B "$I" ctl seat create fresh-a >/dev/null 2>&1 && B "$I" ctl seat create fresh-b >/dev/null 2>&1 || no "開不了席"
 n=$(B "$I" ctl seats 2>/dev/null | grep -c '^seat_'); [ "$n" = 2 ] || no "席數是 ${n},要 2"
 sleep 30; [ "$(owner)" = "$p" ] || no "30 秒後不是同一個在跑"
-n=$(cat "$H/Library/Logs/ez2-aibd.log" 2>/dev/null | grep -c '"level":"ERROR"'); [ "$n" = 0 ] || no "紀錄有 ${n} 行 ERROR(${H}/Library/Logs/ez2-aibd.log)"
+G="$H/Library/Application Support/app.Ez2.AIB/aibd.log"; [ -s "$G" ] || no "沒有紀錄檔(${G})"
+n=$(cat "$G" "$H/Library/Logs/ez2-aibd.log" 2>/dev/null | grep -c '"level":"ERROR"'); [ "$n" = 0 ] || no "紀錄有 ${n} 行 ERROR(${G})"
 say "4 解除安裝"
 B "$I" uninstall --yes --label "$LB" > "$T/uninstall.txt" 2>&1; r=$?; sed 's/^/    /' "$T/uninstall.txt"
 i=0; while loaded && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done
 [ "$r" = 0 ] && ! loaded && [ -z "$(owner)" ] && [ ! -e "$I" ] && [ ! -e "$P" ] || no "解除安裝沒乾淨(代碼 ${r})"
 UP=0; [ -f "$H/Library/Application Support/app.Ez2.AIB/aibd.sqlite" ] || no "資料被刪掉了(應該留著)"
-[ "$(real)" = "$R0" ] || no "真的家目錄有東西變了"
-case "$T" in */aib28-fresh.??????) [ -O "$T" ] && [ ! -L "$T" ] && rm -rf -- "${T:?}";; esac
+R1=$(real); [ "$R1" = "$R0" ] || { diff <(echo "$R0") <(echo "$R1"); no "真的家目錄多了或少了上面的檔(可能是別的程式放的,給人看)"; }
+case "$T" in */aib28-fresh.??????) [ -O "$T" ] && [ ! -L "$T" ] && rm -rf -- "${T:?}";; esac; [ ! -e "$T" ] || no "暫存夾沒清掉"
 say "FRESH-OK 新裝、開起來、兩席、解除安裝都過,暫存夾清了"
