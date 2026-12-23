@@ -1166,7 +1166,7 @@ impl Go {
 
     /// 給另一席逐把看紅因用的單子。另外兩台要拿這一份的雜湊才開得了。
     fn f01_sheet(&self, b: &str, ks: &[String]) -> R<()> {
-        let mut t = String::from("編號\t刀檔\t改的檔\t應該紅的測試\t結果\t紅了哪些\n");
+        let mut t = String::from("編號\t刀檔\t改的檔\t應該紅的測試\t結果\t紅了哪些\t紅的那一句\n");
         // 每一把用最後一次有記進「算數、要人看」的那一趟;壞掉的帳本不擋
         let not = first(&self.p("not-counted.tsv"))?;
         let void: BTreeSet<Vec<String>> = table(&self.p("voided.tsv"))?.into_iter().collect();
@@ -1190,22 +1190,26 @@ impl Go {
         for k in ks {
             let v = self.plan.get("knives").get(k);
             let f = |n: &str| v.get(n).str().unwrap_or("?").to_owned();
-            let (st, why) = if let Some((w, p)) = parked.get(k) {
-                (w.clone(), format!("要人看,在 {p}"))
+            let (st, why, line) = if let Some((w, p)) = parked.get(k) {
+                (w.clone(), format!("要人看,在 {p}"), String::new())
             } else {
                 told.get(k)
                     .and_then(|p| {
                         subs(&self.p("passes").join(p))
                             .iter()
-                            .flat_map(|s| ledger(s).unwrap_or_default())
-                            .find(|r| r.knife == *k)
+                            .flat_map(|s| {
+                                let l = ledger(s).unwrap_or_default();
+                                l.into_iter().map(move |r| (r, s.clone()))
+                            })
+                            .find(|(r, _)| r.knife == *k)
                     })
-                    .map_or(("沒有列".to_owned(), String::new()), |r| {
-                        (r.status.clone(), r.failed.join(" "))
-                    })
+                    .map_or(
+                        ("沒有列".to_owned(), String::new(), String::new()),
+                        |(r, s)| (r.status.clone(), r.failed.join(" "), red_line(&s, k)),
+                    )
             };
             t += &format!(
-                "{k}\t{}\t{}\t{}\t{st}\t{why}\n",
+                "{k}\t{}\t{}\t{}\t{st}\t{why}\t{line}\n",
                 f("at"),
                 f("file"),
                 f("expect_fail"),
@@ -1241,6 +1245,40 @@ pub fn subs(d: &Path) -> Vec<PathBuf> {
         .collect();
     v.sort();
     v
+}
+
+/// 引擎寫在 `run.out` 的那幾句:`BIT` 那一行底下的 `PANIC`(哪一行)和 `REASON`(那句話),最多三個。
+/// 沒有就是空的,不猜。一行一把,不能有 tab。
+pub fn red_line(s: &Path, k: &str) -> String {
+    let mut fs: Vec<PathBuf> = fs::read_dir(s)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| tail(p).starts_with("run") && tail(p).ends_with(".out"))
+        .collect();
+    fs.sort();
+    let mut said: Vec<String> = Vec::new();
+    for f in fs {
+        let t = String::from_utf8_lossy(&fs::read(f).unwrap_or_default()).into_owned();
+        let mut on = false;
+        for l in t.lines() {
+            if let Some(r) = l.strip_prefix("BIT ") {
+                on = r.split_whitespace().next() == Some(k);
+                if on {
+                    said.clear(); // 後面又跑過的那次才算
+                }
+            } else if !l.starts_with("  ") {
+                on = false;
+            } else if on && said.len() < 6 {
+                let l = l.trim();
+                if let Some(x) = l.strip_prefix("PANIC ").or(l.strip_prefix("REASON ")) {
+                    said.push(x.replace('\t', " "));
+                }
+            }
+        }
+    }
+    said.join(" ; ")
 }
 
 /// 一批裡沒咬到、紅在別處的。帳本壞了也要撈得到:一行一行讀,再看引擎印的字。
@@ -1539,6 +1577,19 @@ pub fn status(a: &[String]) -> R<i32> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_red_line_is_the_knifes_own() {
+        let d = std::env::temp_dir().join(format!("kw-red-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let t = "BIT k1 secs=1\n  PANIC a.rs:1\n  REASON x\ty\nNOT-RUN k2 reason=baseline(Red)\n  | PANIC no\nBIT k11 secs=1\n  PANIC b.rs:2\n";
+        std::fs::write(d.join("run.out"), t).unwrap();
+        let got = |k: &str| super::red_line(&d, k);
+        assert_eq!(got("k1"), "a.rs:1 ; x y");
+        assert_eq!(got("k11"), "b.rs:2");
+        assert_eq!(got("k2"), "");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     use super::*;
 
     fn order() -> Order {
