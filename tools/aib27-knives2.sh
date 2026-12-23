@@ -282,6 +282,9 @@ unstop() {  # 停的原因看過了,收起來
   if grep -q '趟還有不算的' "$R/STOPPED"; then mv "$R/tries.tsv" "$R/tries.tsv.$(date +%m%d%H%M%S)"; fi
   mv "$R/STOPPED" "$R/STOPPED.$(date +%m%d%H%M%S)"
 }
+good() {  # 真的算數的有幾把:寫過、沒作廢、不重複
+  cat "$R/voided.tsv" 2>/dev/null | awk -F'\t' '!f{v[$1 FS $2]=1;next} !(($1 FS $4) in v)&&!s[$1]++{n++} END{print n+0}' - f=1 "$R/valid.tsv" 2>/dev/null
+}
 run() {
   ulimit -S -n 4096 2>/dev/null; L=$(ulimit -n); say "開檔上限 ${L}(要 4096;256 時整包測試會因為開檔不夠而紅)"
   [ "$L" = unlimited ] || [ "$L" -ge 4096 ] || { say "停:開檔上限調不上去"; exit 1; }
@@ -300,10 +303,10 @@ run() {
   while :; do
     iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
       --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
-    x=$(grep -c . "$R/valid.tsv" 2>/dev/null); [ "${x:-0}" = "$v" ] || { v=${x:-0}; c=0; }
+    x=$(good); [ "${x:-0}" -le "$v" ] || { v=$x; c=0; }
     # 那一趟忙過才停的(對照吵到、同一批四趟還有不算的):等五分鐘自己再接,連 12 次沒進展就停;別的原因照舊停給人看
     [ "$r" = 3 ] && [ -f "$W/noisy" ] && [ ! -f "$R/stop" ] && [ "$c" -lt 12 ] && tail -n 1 "$R/STOPPED" | grep -qE '趟還有不算的|(對照|先試).*跑後的檢查沒過' || break
-    c=$((c+1)); say "因為忙才停的,五分鐘後自己再接(第 ${c} 次):$(tail -n 1 "$R/STOPPED")"; sleep 300
+    c=$((c+1)); say "因為忙才停的,五分鐘後自己再接(第 ${c} 次,現在算數 ${x:-0} 把):$(tail -n 1 "$R/STOPPED")"; sleep 300
     [ ! -f "$R/stop" ] || break
     rm -f "$W/noisy"; unstop
   done
@@ -354,12 +357,11 @@ case "${1:-}" in
   renew) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑,先 stop"; exit 1; }   # 停著的時候換成這一份;帳本、工具包、刀單都不動
     case "$(cat "$W/lane")" in 2) ;; *) echo "這一份不是給第 $(cat "$W/lane") 台的"; exit 1;; esac
     if ! grep -q -- "--in-use" "$W/knives.sh"; then   # 從沒放寬的那一份換過來,也要明寫
-      [ "${2:-}" = --in-use ] || { echo "這一份放寬過一道檢查,要寫 renew --in-use 才換"; exit 1; }
-      echo 3 > "$W/jobs"; say ".ez2-aib 有人在用,比不出來(Andy 12-23 15:46 接受,只限這台,安全席還沒看過)"
-    fi
+      [ "${2:-}" = --in-use ] || { echo "這一份放寬過一道檢查,要寫 renew --in-use 才換"; exit 1; }; o=1
+    else o=""; fi
     a=$(sha "$W/knives.sh"); b=$(sha "$0"); [ "$a" != "$b" ] || { echo "本來就是這一份 $b"; exit 0; }
     cp "$W/knives.sh" "$W/knives.old-$(date +%m%d%H%M%S).sh" && cp "$0" "$W/knives.new" && mv "$W/knives.new" "$W/knives.sh" && [ "$(sha "$W/knives.sh")" = "$b" ] || { echo "沒換成"; exit 1; }
-    say "換程式:舊 $a 新 $b"; echo "換好了:舊 $a 新 ${b}。接著 go-on";;
+    say "換程式:舊 $a 新 $b"; [ -z "$o" ] || { echo 3 > "$W/jobs"; say ".ez2-aib 有人在用,比不出來(Andy 12-23 15:46 接受,只限這台,安全席還沒看過)"; }; echo "換好了:舊 $a 新 ${b}。接著 go-on";;
   jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
   cpu) mine || exit 1; ! alive || { echo "還在跑,先 stop 再改(跑到一半改會回頭改判)"; exit 1; }; case "${2:-}" in 100|150|200|300|400) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "別人用到 $2% 才算太忙";; *) echo "要 100、150、200、300 或 400"; exit 2;; esac;;
   take|give) edit "$@";;

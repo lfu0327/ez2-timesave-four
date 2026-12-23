@@ -275,6 +275,9 @@ unstop() {  # 停的原因看過了,收起來
   if grep -q '趟還有不算的' "$R/STOPPED"; then mv "$R/tries.tsv" "$R/tries.tsv.$(date +%m%d%H%M%S)"; fi
   mv "$R/STOPPED" "$R/STOPPED.$(date +%m%d%H%M%S)"
 }
+good() {  # 真的算數的有幾把:寫過、沒作廢、不重複
+  cat "$R/voided.tsv" 2>/dev/null | awk -F'\t' '!f{v[$1 FS $2]=1;next} !(($1 FS $4) in v)&&!s[$1]++{n++} END{print n+0}' - f=1 "$R/valid.tsv" 2>/dev/null
+}
 run() {
   ulimit -S -n 4096 2>/dev/null; L=$(ulimit -n); say "開檔上限 ${L}(要 4096;256 時整包測試會因為開檔不夠而紅)"
   [ "$L" = unlimited ] || [ "$L" -ge 4096 ] || { say "停:開檔上限調不上去"; exit 1; }
@@ -293,10 +296,10 @@ run() {
   while :; do
     iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
       --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
-    x=$(grep -c . "$R/valid.tsv" 2>/dev/null); [ "${x:-0}" = "$v" ] || { v=${x:-0}; c=0; }
+    x=$(good); [ "${x:-0}" -le "$v" ] || { v=$x; c=0; }
     # 那一趟忙過才停的(對照吵到、同一批四趟還有不算的):等五分鐘自己再接,連 12 次沒進展就停;別的原因照舊停給人看
     [ "$r" = 3 ] && [ -f "$W/noisy" ] && [ ! -f "$R/stop" ] && [ "$c" -lt 12 ] && tail -n 1 "$R/STOPPED" | grep -qE '趟還有不算的|(對照|先試).*跑後的檢查沒過' || break
-    c=$((c+1)); say "因為忙才停的,五分鐘後自己再接(第 ${c} 次):$(tail -n 1 "$R/STOPPED")"; sleep 300
+    c=$((c+1)); say "因為忙才停的,五分鐘後自己再接(第 ${c} 次,現在算數 ${x:-0} 把):$(tail -n 1 "$R/STOPPED")"; sleep 300
     [ ! -f "$R/stop" ] || break
     rm -f "$W/noisy"; unstop
   done
@@ -353,7 +356,7 @@ case "${1:-}" in
   cpu) mine || exit 1; ! alive || { echo "還在跑,先 stop 再改(跑到一半改會回頭改判)"; exit 1; }; case "${2:-}" in 100|150|200) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "那個使用者用到 $2% 才算太忙";; *) echo "要 100、150 或 200"; exit 2;; esac;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -f load.txt ] || set -- load.txt "$@"; [ ! -d run ] || set -- run "$@"
-    tar czf "$P" --exclude '*/full' --exclude plan.json --exclude before.json --exclude after.json "$@" && echo "$P sha256 $(sha "$P")";;
+    tar czf "$P" --exclude '*/full' --exclude plan.json --exclude before.json --exclude after.json --exclude changed.txt "$@" && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
     drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run 和 ${W}/try";;
   *) sed -n 2,18p "$0"; exit 2;;

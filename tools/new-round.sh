@@ -17,10 +17,10 @@ U=$(sed -n 's/^AIB=\([^;]*\);.*/\1/p' tools/aib27-knives.sh); p=$(mktemp -d); gi
 if git -C "$p" fetch -q --depth=1 --filter=blob:none "$U" "$C" 2>"$p/err"; then g=有; elif grep -qi 'not our ref' "$p/err"; then g=沒有; else cat "$p/err"; g=不知道; fi; rm -rf -- "${p:?}"
 case "$g${O2:+送}" in 有|沒有送) ;; 有送) echo "GitHub 就拿得到這個提交,不用送檔"; exit 2;; 沒有) echo "GitHub 拿不到這個提交:刀單也不能推,改用送檔(design/RUN-local-in-1223-r1.md)"; exit 2;; *) echo "查不到 GitHub 有沒有這個提交"; exit 2;; esac
 S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
-for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
+for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
 OK=0
 trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"
-  [ $OK = 1 ] || rm -f -- "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-rest.sh"; [ $OK = 1 ] || [ -z "$O2" ] || rm -f -- "$O2/src-$S.bundle"' EXIT   # 中途失敗不留半套
+  [ $OK = 1 ] || rm -f -- "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-knives2.sh" "tools/aib$V-knives3.sh" "tools/aib$V-rest.sh"; [ $OK = 1 ] || [ -z "$O2" ] || rm -f -- "$O2/src-$S.bundle"' EXIT   # 中途失敗不留半套
 git -C "$AIB" worktree add -q --detach "$T/w" "$C"
 ( cd "$T/w" && "$X" knife-spec > "$T/spec.json" 2> "$T/spec.err" && "$X" knife-fleet plan --commit "$C" --hosts mac1:macos --os macos --out "$T/plan.json" > "$T/plan.out" 2>&1 ) || { tail -5 "$T"/*.err "$T"/plan.out; exit 1; }
 # 自己跑的刀檔不在 knife-spec 裡:多了一支要有人先看,不能靜靜漏掉
@@ -28,7 +28,7 @@ git -C "$AIB" worktree add -q --detach "$T/w" "$C"
 # 清單是從刀檔文字讀的:少一個右大括號的刀檔照樣列得出來,直接跑卻一把都不會跑。先過 bash -n
 ( cd "$T/w" && git ls-files '*.sh' | while read -r f; do bash -n "$f" 2>/dev/null || echo "  $f"; done ) > "$T/bad"
 [ ! -s "$T/bad" ] || { echo "停:這些 .sh 語法壞了,整支不會跑,要先修:"; cat "$T/bad"; exit 1; }
-{ git -C "$T/w" ls-files '*.sh' '*.py' | grep -iE '(^|/)[^/]*kni(fe|ves)[^/]*$' | grep -vE '(^|/)(knife|knife-build|run-knives|knife-affected-(gate|shadow))\.(py|sh)$' | while read -r f; do grep -qF "$f" "$T/list" || echo "$f"; done
+{ git -C "$T/w" ls-files '*.sh' '*.py' | grep -iE '(^|/)[^/]*kni(fe|ves)[^/]*$' | grep -vE '(^|/)(knife|knife-build|knife-zone|run-knives|knife-affected-(gate|shadow))\.(py|sh)$' | while read -r f; do grep -qF "$f" "$T/list" || echo "$f"; done
   cat "$T/list" "$T/list.err" | sed -n 's/^# not converted[^:]*: //p' | tr ', ' '\n\n' | sed '/^$/d'; } | sort -u > "$T/own"
 NEW=$(comm -23 "$T/own" <(sort -u $L/own-scripts.txt)); [ -z "$NEW" ] || { echo "停:這些刀檔不在引擎的列表裡,也不在 $L/own-scripts.txt。先看要怎麼跑,寫進去再重來:"; echo "$NEW"; exit 1; }
 "$K" other --plan "$T/plan.json" --spec "$T/spec.json" --old $L/other-$O.tsv --out $L/other-$S.tsv
@@ -40,7 +40,7 @@ echo "先試的 20 把還在 $(wc -l < $L/try-$S.tsv) 把,少的要人補"
 cat > $L/words-$S.txt <<W
 這一輪(preview.$V,$S)的例外、公告和擋不到的事:還沒有人寫。開跑以前要寫好。
 W
-for j in knives rest; do
+for j in knives knives2 knives3 rest; do
   sed -e "s/68167a1f2823292ea7acaaa8d7278bca0df49e15/$C/g" -e "s#claude/relay-auto-continue-1222-final#$B#g" -e "s/$O/$S/g" \
     -e "s/aib27k/aib${V}k/g; s/aib27r/aib${V}r/g; s/aib27-knives/aib$V-knives/g; s/aib27-rest/aib$V-rest/g; s/--owner aib27/--owner aib$V/; s/preview\.27/preview.$V/g; s/^# 維護者這次的例外.*/# 這一輪的例外和條件看 lists\/after-swap\/words-$S.txt/" \
     -e "s#--hook \"\$W/knives.sh\"#--words \"\$W/ts/lists/after-swap/words-$S.txt\" &#" tools/aib27-$j.sh > tools/aib$V-$j.sh
@@ -49,7 +49,7 @@ done
 if [ -n "$O2" ]; then   # 送檔:產品打成檔,兩支改吃送檔
   git -C "$AIB" update-ref "refs/in/$S" "$C"; git -C "$AIB" bundle create -q "$O2/src-$S.bundle" "refs/in/$S" ^68167a1f2823292ea7acaaa8d7278bca0df49e15; git -C "$AIB" update-ref -d "refs/in/$S"
   sed -e "s/__V__/$V/g; s/__SB__/$(sha256sum "$O2/src-$S.bundle" | cut -c1-64)/" tools/local-in.sh > "$T/in"
-  for j in knives rest; do f=tools/aib$V-$j.sh
+  for j in knives knives2 knives3 rest; do f=tools/aib$V-$j.sh
     awk -v p="$T/in" '/^fetch\(\) \{/{while((getline l < p)>0)print l; cut=1; a++} !cut{print} cut&&/^}/{cut=0} END{exit a!=1}' "$f" > "$T/$j"
     sed -i -e 's/^  \[ ! -e "\$W" \] || no "已經有/  intake "$C"\n&/' -e 's/^  pack) /  pack) packup;; wipe) shift; wipe "$@";;\n&/' \
       -e 's/^  mkdir "\$W" "\$W\/bin" || no /  mkdir -m 700 "$W" \&\& mkdir "$W\/bin" || no /' -e 's/&& mv "\$KIT.tmp" /\&\& chmod 600 "$KIT.tmp" &/' "$T/$j"
