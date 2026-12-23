@@ -19,10 +19,10 @@ if [ "$cmd" = pack ]; then
   [ -z "$(git status --porcelain)" ] || no "還有沒提交的"
   T=$(git rev-parse HEAD); S=${F:0:8}; U=${T:0:8}
   [ -f "$O/src-$S.bundle" ] || no "送檔夾裡沒有 src-$S.bundle(new-round.sh 會做)"
-  for x in "tools/aib$V"-*.sh; do grep -q "SB=$(sha "$O/src-$S.bundle")\$" "$x" || no "$x 裡的 sha256 不是這一份原始碼"; done
+  for x in "tools/aib$V"-{knives,knives2,knives3,rest}.sh; do grep -q "SB=$(sha "$O/src-$S.bundle")\$" "$x" || no "$x 裡的 sha256 不是這一份原始碼"; done
   ! grep -q 還沒有人寫 "lists/after-swap/words-$S.txt" || no "words-$S.txt 還沒寫"
   git update-ref "refs/in/$U" "$T"; git bundle create -q "$O/ts-$U.bundle" "refs/in/$U" --not --remotes=origin; git update-ref -d "refs/in/$U"
-  cp tools/local-carry.sh "tools/aib$V"-*.sh "$O/"
+  cp tools/local-carry.sh "tools/aib$V"-{knives,knives2,knives3,rest}.sh "$O/"
   # 照測試機的做法走一次:只從 GitHub 拿底,再疊上送檔
   t=$(mktemp -d); trap 'rm -rf -- "${t:?}"' EXIT
   for x in "src $F" "ts $T"; do set -- $x; f="tools/aib$V-knives.sh"
