@@ -14,7 +14,7 @@
 # 這一份只給第 3 台:和 a0e29eab 那份比,只多了「那台有別人常駐的 aibd」。工具包、刀單、本倉提交三台都一樣。
 #   bash aib27-knives3.sh start 3 本倉提交 工具包的sha256 F-01單子的sha256 --aibd 使用者      (檔名不要改成 knives-…,會把自己當成有人在用)
 #   那個使用者的 aibd 和它底下的席不算有人在用,不停、不動它。別人在編譯、測試、跑刀、拿租約,照樣要等。
-#   那個使用者用掉一顆核心以上就先等;跑到一半才忙起來,那一趟咬到的全部作廢(voided.tsv),會自己重跑。沒給 --aibd 就和原本一樣。
+#   那個使用者用掉一顆核心以上就先等;跑到一半才忙起來,忙的那幾十秒裡判的刀作廢(voided.tsv),會自己重跑。沒給 --aibd 就和原本一樣。
 #   常常因為太忙不算:先看 load.txt,問過再 cpu 150 或 cpu 200(改界線)
 set -u
 F=68167a1f2823292ea7acaaa8d7278bca0df49e15; FB=claude/relay-auto-continue-1222-final
@@ -70,8 +70,40 @@ look_once() { echo "$(date +%s) $(cpu "$1" | tr '\n' ' ' | sed 's/ *$//') $(busy
 watch_them() {  # 每 15 秒記一行:時間、那個使用者的 CPU、別人在編譯或跑刀的有幾個
   while kill -0 "$1" 2>/dev/null; do look_once "$2"; sleep 15; done
 }
-quiet() {  # 這一趟從 $1 到現在安不安靜,第一個字是「安靜」才算。連兩次太忙、最後一次太忙、十次裡超過一次太忙、別人在編譯、中間超過 60 秒沒量到(卡住、睡著、時鐘跳)、量壞了,都不算
-  awk -v t="$1" -v now="$(date +%s)" -v M="$(cmax)" '!on&&$1>=t-20{on=1;if($1-t>60)gap=1} on{if(n++&&($1<last||$1-last>60))gap=1;if(NF!=3||$0!~/^[0-9]+ [0-9]+ [0-9]+$/)gap=1;if($1>=t){if($2+0>m)m=$2+0;if($2+0>=M){h++;if(++k>=2)bad=1}else k=0;if($3+0>0)bad=1};last=$1} END{s=sprintf("量了 %d 次,那個使用者最高 %d%%,太忙 %d 次(界線 %d%%)",n,m,h,M);if(t!~/^[0-9]+$/||!n||gap||now<last||now-last>60)print "不安靜:中間有沒量到的。" s;else if(bad||k||h*10>n)print "不安靜:太忙,或有別人在編譯、跑刀。" s;else print "安靜:" s}' "$W/load.txt" 2>/dev/null || echo "不安靜:沒有量到"
+noisy() {  # 這一趟哪幾把是在忙的時候判的:只作廢那幾把。$1 開始時間 $2 這一趟的夾 $3 作廢寫到哪。最後一行第一個字是「安靜」或「不安靜」
+  python3 -I - "$W/load.txt" "$1" "$(date +%s)" "$(cmax)" "$2" "$3" <<'P'
+import glob,json,os,re,sys
+load,t0,now,M,d,out=sys.argv[1:]; now=int(now); M=int(M); S=[]; why=''; n=h=top=0
+try: t0=int(t0)
+except ValueError: t0=0; why='不知道哪時候開始'
+try: lines=open(load,errors='replace').read().splitlines()
+except OSError: lines=[]
+for l in lines:
+    w=l.split()
+    if not w or not w[0].isdigit() or int(w[0])<t0: continue
+    good=len(w)==3 and w[1].isdigit() and w[2].isdigit()
+    S.append((int(w[0]),not good or int(w[1])>=M or int(w[2])>0))
+    if good: n+=1; top=max(top,int(w[1])); h+=S[-1][1]
+if not S: why=why or '沒有量到'
+elif any(b[0]<a[0] for a,b in zip(S,S[1:])) or now<S[-1][0]: why=why or '時鐘往回跳'
+# 壞的時段:兩頭有一頭太忙或沒量好,或中間超過 60 秒沒量
+P=[(t0,False)]+S+[(now,False)]; bad=[(0,1<<62)] if why else [(a[0],b[0]) for a,b in zip(P,P[1:]) if a[1] or b[1] or b[0]-a[0]>60]
+gone=set(); all_=0
+for f in glob.glob(os.path.join(glob.escape(d),'*','ledger.jsonl')):
+    for l in open(f,errors='replace'):
+        if not l.strip(): continue
+        all_+=1
+        try:
+            r=json.loads(l); k=r['knife']; e=float(r['finished_at']); s=e-float(r.get('mutate_secs') or 0)
+            if any(s-2<b and e+2>a for a,b in bad) or s<t0-5 or e>now+5: gone.add(k)
+        except Exception:   # 看不懂的一列:認得出編號就作廢
+            gone.update(re.findall(r'"knife": *"([^"]*)"',l))
+if gone:
+    with open(out,'a') as f: f.write(''.join('%s\t%s\n'%(k,os.path.basename(d)) for k in sorted(gone))); f.flush(); os.fsync(f.fileno())
+s='量了 %d 次,別人最高 %d%%,太忙 %d 次(界線 %d%%)'%(n,top,h,M)
+if bad: print('不安靜:%s。%s。%d 列裡作廢 %d 把,會自己重跑'%(why or '有 %d 段太忙、有人在編譯或沒量到'%len(bad),s,all_,len(gone)))
+else: print('安靜:'+s)
+P
 }
 iso() {  # 乾淨環境:只留下面這些
   env -i PATH="$RP" HOME="$T" USERPROFILE="$T" USER="$(id -un)" LOGNAME="$(id -un)" SHELL=/bin/zsh LANG=en_US.UTF-8 \
@@ -141,19 +173,18 @@ hook() {
         set -- $(differ "$d/before.json" "$d/after.json" "$d/changed.txt" "$x"); echo "每小時的開機項目 entry-probe:跑前 ${h0:-看不到}、跑後 ${h1:-看不到}(次數 編號),它寫的 ${5:-?} 個檔照列、不算"; echo "跑前跑後(真的家目錄):aib 的夾和開機項目 $1 處不同,登入的夾 $2 處不同,讀不到 $3 個;舊 aib 自動更新寫的 $4 個檔(不算)"
         [ "$1" = 0 ] || r=1
       else echo "跑前跑後沒比成"; r=1; fi
-      if [ -e "$W/aibd-uid" ]; then   # 忙的時候測試會自己紅:這一趟的刀全部作廢,knife-watch 會再排一次
-        look_once "$(aibd_uid)"; q=$(quiet "$(cat "$d/t0" 2>/dev/null)"); echo "那個使用者忙不忙:${q:-不安靜:沒有量到}"
-        case "$q" in 安靜*) ;; *)
-          k=$(cat "$d"/*/ledger.jsonl 2>/dev/null | LC_ALL=C sed -n 's/.*"knife": *"\([^"]*\)".*/\1/p' | sort -u)
-          if [ -n "$k" ]; then echo "$k" | LC_ALL=C sed "s/\$/	$n/" >> "${d%/passes/*}/voided.tsv" || r=1; sync; fi
-          case "$n" in *-control-*|*-probe-*) r=1; m="這是對照或先試,要重跑:等安靜了 go-on";; *) m="這一趟 $(echo "$k" | grep -c .) 把都不算,咬到的會自己重跑";; esac
-          echo "$m"; say "$n ${q:-不安靜:沒有量到}。$m";;
-        esac
+      z=0; rm -f "$W/noisy"
+      if [ -e "$W/aibd-uid" ]; then   # 忙的時候測試會自己紅:那幾把作廢,knife-watch 會再排一次
+        look_once "$(aibd_uid)"; q=$(noisy "$(cat "$d/t0" 2>/dev/null)" "$d" "${d%/passes/*}/voided.tsv") || { q="不安靜:算不出來"; r=1; }
+        q=$(echo "$q" | tail -n 1); echo "別人忙不忙:$q"
+        case "$q" in 安靜*) ;; *) say "$n $q"; case "$n" in *-control-*|*-probe-*) z=1; echo "這是對照或先試:忙的時候不能算,要重跑";; *"作廢 0 把"*) ;; *) z=2;; esac;; esac
       fi
       p=$(probe); echo "launchctl 小工作 $p(要 0)"; [ "$p" = 0 ] || r=1
       [ -z "$(git -C "$W/src" status --porcelain)" ] || { echo "跑完原始碼有變:"; git -C "$W/src" status --porcelain | head -20; r=1; }
       ( cd "$W/src" && lease python3 aib/cli.py lease release --run-id "$RID" ) || echo "租約沒還成,這支結束後會自動失效"
-      rm -f -- "${d:?}/before.json" "${d:?}/after.json"; exit $r;;
+      rm -f -- "${d:?}/before.json" "${d:?}/after.json"
+      if [ "$r" = 0 ] && [ "$z" != 0 ]; then echo "$n" > "$W/noisy"; [ "$z" = 2 ] || r=1; fi   # 只有「忙」這一個原因,run 才會自己再接
+      exit $r;;
   esac
 }
 
@@ -238,6 +269,10 @@ kit() {
   ( cd "$W/bin" && tar czf "$KIT.tmp" aib-xtask aib-knife aib-lease knife-watch SHA256SUMS ) && mv "$KIT.tmp" "$KIT" || return 1
   say "工具包:${KIT} sha256 $(sha "$KIT")"
 }
+unstop() {  # 停的原因看過了,收起來
+  if grep -q '趟還有不算的' "$R/STOPPED"; then mv "$R/tries.tsv" "$R/tries.tsv.$(date +%m%d%H%M%S)"; fi
+  mv "$R/STOPPED" "$R/STOPPED.$(date +%m%d%H%M%S)"
+}
 run() {
   ulimit -S -n 4096 2>/dev/null; L=$(ulimit -n); say "開檔上限 ${L}(要 4096;256 時整包測試會因為開檔不夠而紅)"
   [ "$L" = unlimited ] || [ "$L" -ge 4096 ] || { say "停:開檔上限調不上去"; exit 1; }
@@ -252,8 +287,16 @@ run() {
   [ "$(phase)" = full ] || { l=1; o=$TRY; }   # 試的那 20 把每台都一樣,不分台
   ( while sleep 60 && kill -0 $$ 2>/dev/null; do g=$(gb); [ "$g" -ge "$LOW_GB" ] || echo "空間剩不到 ${LOW_GB} GB" > "$R/stop"; done ) & G1=$!
   A=$(aibd_uid); if [ -n "$A" ]; then watch_them $$ "$A" & G2=$!; fi
-  iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
-    --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
+  c=0
+  while :; do
+    iso "$W/bin/knife-watch" go --xtask "$W/bin/aib-xtask" --knife "$W/bin/aib-knife" --repo "$W/src" --commit "$F" --host "Mac-$n" --lane "$l" \
+      --order "$W/ts/$o" --controls "$W/ts/lists/after-swap/controls" --out "$R" --hook "$W/knives.sh" ${F1:+--f01 "$F1"}; r=$?
+    # 只因為忙才停的(對照吵到、同一批四趟還有不算的):等五分鐘自己再接,最多 12 次;別的原因照舊停給人看
+    [ "$r" = 3 ] && [ -f "$W/noisy" ] && [ ! -f "$R/stop" ] && [ "$c" -lt 12 ] && tail -n 1 "$R/STOPPED" | grep -qE '趟還有不算的|(對照|先試).*跑後的檢查沒過' || break
+    c=$((c+1)); say "因為忙才停的,五分鐘後自己再接(第 ${c} 次):$(tail -n 1 "$R/STOPPED")"; sleep 300
+    [ ! -f "$R/stop" ] || break
+    rm -f "$W/noisy"; unstop
+  done
   if [ "$r" = 0 ] && [ "$(phase)" = try ]; then touch "$W/try-ok"; say "20 把全部咬到。人看過單子,就可以 full"; return; fi
   [ "$(phase)" = full ] || say "20 把沒有全對。先看原因,不要全跑"
   case $r in 0) say "這台全部算數";; 1) say "這台跑完,有要人看的";; 3) say "停著,原因在下面";; *) say "停:代碼 $r,看 run.out 最後幾行";; esac
@@ -285,8 +328,7 @@ case "${1:-}" in
   go-on) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }; R=$(at)
     [ ! -f "$R/STOPPED" ] || { echo "上次停的原因:$(cat "$R/STOPPED")"; 
       # 同一批跑太多趟才停的:看過了、要再試,就重新數
-      if grep -q '趟還有不算的' "$R/STOPPED"; then mv "$R/tries.tsv" "$R/tries.tsv.$(date +%m%d%H%M%S)"; fi
-      mv "$R/STOPPED" "$R/STOPPED.$(date +%m%d%H%M%S)"; }
+      unstop; }
     rm -f -- "${R:?}/stop"; spin;;
   again) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑"; exit 1; }
     [ "$(phase)" = try ] && [ ! -f "$W/try-ok" ] && [ -d "$W/try" ] || { echo "只有 20 把沒全對時才用這個"; exit 1; }
