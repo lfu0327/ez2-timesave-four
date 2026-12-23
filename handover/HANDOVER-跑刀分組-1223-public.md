@@ -1,14 +1,14 @@
-# 交接：GitHub 跑刀自動分組（12-23 04:53）
+# 交接：GitHub 跑刀自動分組（12-23 14:55）
 
 下一個 AI 只看這份就能接手。這條線原來是「草稿 PR」，舊事見 HANDOVER-草稿PR-1222.md。
 
 ## 先看這裡：下一個 AI 怎麼接手
 **一句話總結：** 工具寫好、本機測過、程式已備份到 git；只差在 GitHub 上真的跑第一次，現在在等名額。
 
-1. 拿程式：`git fetch origin claude/wip-knife-groups-1223`，提交要是 `da82594492b96646a787d475af21c89c1026e102`。
+1. 拿程式：`git fetch origin claude/wip-knife-groups-1223`，提交要是 `12ab0401e6b2ee11596dd6950444a1dcd920f5b5`。
 2. 看名額（只讀）。03:53 是 26 格在跑、0 格排隊、空 14 格。剩下的刀格每格最多 300 分鐘：uiux 那 13 格約 05:15–05:30 到時間，那時空 27 格；#1038 的 13 格約 05:45 開始陸續到時間，所以約 05:45 才夠 28 格：
    `for s in in_progress queued; do gh api "repos/ez2app/ez2-aib/actions/runs?status=$s&per_page=50" --jq '.workflow_runs[].id'; done | sort -u | while read i; do gh api "repos/ez2app/ez2-aib/actions/runs/$i/jobs?per_page=100" --jq '.jobs[]|select(.status!="completed")|.status'; done | sort | uniq -c`
-> 04:01：同時跑的組數先設 14，給別的 PR 的收尾格留位子，全空了再改回 28。開草稿 PR 要先等維護者親口同意。
+> **12-23 13:35：草稿 PR #1041 開好了**，提交 `12ab0401e6b2ee11596dd6950444a1dcd920f5b5`，同時 28 組，執行編號 51257538491，該跑 15,072 把。上面第 1、2 步和下面第 3、4 步已做完，從第 5 步接。第一輪跑完前不要推這條分支，一推就整輪重來。
 
 3. **沒有人排隊，而且在跑的不超過 12 格（28 格以上空著；不超過 10 格更好）**，才開草稿 PR。開之前核 #1038 的 head 還是 `68167a1f2823292ea7acaaa8d7278bca0df49e15`；不是就先停，問協調席。估約 05:45。
 4. 開的標題、底、說明都在 PR-knife-groups-draft-body-1223.md（公開倉 handover/ 裡也有一份）。
@@ -21,7 +21,7 @@
 
 | 分支 | 提交 | 是什麼 |
 |---|---|---|
-| `claude/wip-knife-groups-1223` | `da82594492b96646a787d475af21c89c1026e102` | 跑刀分組，沒開 PR |
+| `claude/wip-knife-groups-1223` | `12ab0401e6b2ee11596dd6950444a1dcd920f5b5` | 跑刀分組，草稿 PR #1041 |
 | `claude/wip-env-disk-fix-1223` | `3ad8c4b5fa53bde4416c8a96d4bc19281300840c` | #1036 審查後的 4 處修正，沒開 PR，審過才合到 #1036 |
 | `claude/project-thread-6dphrc` | `a3a081a7e9ada8fa4663320057b930bd46522abd` | 環境檢查，草稿 #1036，等席審和真 Mac |
 | `claude/project-thread-6dphrc-lease` | `54e869af70d8685e717f878fdc0fa0177ca3ca14` | 舊測試一行，27 已收，備用 |
@@ -33,7 +33,7 @@ Andy 12-23 00:32：「目前aib 在mac 自已在 git跑刀時，會一直撞最�
 原因：原本 Linux 固定 14 格、每格上限 300 分鐘，整輪要約 116～144 小時，一定跑不完。#1038 在 05f4a215 那輪，15,072 把裡有 5,297 把根本沒跑到。
 
 ## 現在在哪
-- 倉 `ez2app/ez2-aib`，分支 `claude/wip-knife-groups-1223`，提交 `da82594492b96646a787d475af21c89c1026e102`，底是 27 最後提交 `68167a1f2823292ea7acaaa8d7278bca0df49e15`。
+- 倉 `ez2app/ez2-aib`，分支 `claude/wip-knife-groups-1223`，提交 `12ab0401e6b2ee11596dd6950444a1dcd920f5b5`，底是 27 最後提交 `68167a1f2823292ea7acaaa8d7278bca0df49e15`。
 - 這是備份分支，**沒有開 PR**。推完查過：0 個工作被啟動。
 - **還沒在 GitHub 上真的跑過。** 等名額空出來才開草稿 PR，條件在最上面。永不合併。
 
@@ -60,7 +60,7 @@ Andy 12-23 00:32：「目前aib 在mac 自已在 git跑刀時，會一直撞最�
 
 ## 怎麼編、怎麼測
 ```
-git fetch origin claude/wip-knife-groups-1223 && git checkout da82594492b96646a787d475af21c89c1026e102
+git fetch origin claude/wip-knife-groups-1223 && git checkout 12ab0401e6b2ee11596dd6950444a1dcd920f5b5
 export RUSTFLAGS="-D warnings"
 cargo test -p aib-xtask --locked
 cargo clippy -p aib-xtask --all-targets --locked --target x86_64-pc-windows-msvc -- -D warnings

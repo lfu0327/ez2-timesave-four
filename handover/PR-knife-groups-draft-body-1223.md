@@ -1,4 +1,4 @@
-# 草稿 PR 說明（還沒開；等名額空出來）
+# 草稿 PR 說明（12-23 13:35 已開，#1041）
 
 - 倉：ez2app/ez2-aib，**草稿**，永不合併
 - 底：`claude/relay-auto-continue-1222`（27 那條，#1038 的 head，要還是 `68167a1f2823292ea7acaaa8d7278bca0df49e15`）
@@ -23,7 +23,7 @@ gh api repos/ez2app/ez2-aib/pulls -f title='ci: the Linux knives in as many grou
 --- body.md 從下一行開始 ---
 Before: the Linux knives ran in fourteen cells set by hand. The whole round needs about 144 hours of computer time, so most cells were cut at their 300-minute limit. In one round 5,297 of 15,072 knives were never reached, and that looked much the same as a knife that did not bite.
 
-After: the number of groups is worked out from measured times, 55 today, 14 at once in this first round and 28 later (one number in the workflow), the longest planned at under 2 h 40 min. Every group and the last job say how many knives should run, ran, bit, did not bite, could not be judged and were not reached, with their names. "No time" is another red than "a hole", and a group still waiting for a computer is said to wait. Only the red groups need to be run again.
+After: the number of groups is worked out from measured times, 55 today, 28 at once (one number in the workflow), the longest planned at under 2 h 40 min. Every group and the last job say how many knives should run, ran, bit, did not bite, could not be judged and were not reached, with their names. "No time" is another red than "a hole", and a group still waiting for a computer is said to wait. Only the red groups need to be run again.
 
 `aib-xtask knife-groups` weighs each knife script, cuts long ones into parts and gives every job the same plan.
 
