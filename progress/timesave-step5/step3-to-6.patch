@@ -18397,10 +18397,10 @@ index c6da2ebc..e5328c6d 100644
  tempfile = "3"
 diff --git a/crates/aib-timesave/examples/trial/main.rs b/crates/aib-timesave/examples/trial/main.rs
 new file mode 100644
-index 00000000..96e0b49f
+index 00000000..6c36f678
 --- /dev/null
 +++ b/crates/aib-timesave/examples/trial/main.rs
-@@ -0,0 +1,222 @@
+@@ -0,0 +1,360 @@
 +//! `cargo run -p aib-timesave --example trial -- plan` how long both ways are, with no AI at all.
 +//!
 +//! `… -- run --calls N [--times T] [--most M] [--seconds S] --out FILE -- COMMAND…` with the AI that
@@ -18411,9 +18411,15 @@ index 00000000..96e0b49f
 +//! Do not end it with a signal: the AI it started goes on by itself then, and its two folders
 +//! `aib-trial-*` stay.
 +//!
-+//! **The rule, before anybody pays for it**: the card wins only if no fewer are repaired *and* the AI
-+//! is told fewer times. An AI that repairs all ten at once either way ends in a tie, and a tie is for
-+//! the whole output, though the card is a third as long.
++//! `… -- lay --most M --work DIR --keep DIR` and then `… -- look` with the same: for an AI that no
++//! command starts. `lay` puts every try in a folder of its own in `--work` and what its AI is to be
++//! told into `--keep`/ask/NAME; whoever starts it writes its answer to `--keep`/said/NAME. `look`
++//! looks at those that have one, and writes what they are told next or what came of them. All
++//! begins at most (tries × M) times. The two folders have to be new, and nobody clears them.
++//!
++//! **The rule, before anybody pays for it**: the card wins if no fewer are repaired and the AI is
++//! not told more often. An AI that repairs all ten at once either way ends in a tie, and a tie is
++//! for the card, because it is shorter.
 +
 +mod trial;
 +
@@ -18421,7 +18427,9 @@ index 00000000..96e0b49f
 +use std::path::{Path, PathBuf};
 +use std::process::ExitCode;
 +use std::time::Duration;
-+use trial::{calls, one, projects, sum, verdict, Laid, Setup, Try, Way, PROJECTS};
++use trial::{
++    calls, heard, one, projects, sum, verdict, words, Heard, Laid, Setup, Try, Way, PROJECTS,
++};
 +
 +fn main() -> ExitCode {
 +    let words: Vec<String> = std::env::args().skip(1).collect();
@@ -18493,6 +18501,20 @@ index 00000000..96e0b49f
 +    let (times, most) = (number("--times", 1)?, number("--most", 4)?);
 +    let seconds = number("--seconds", 900)?;
 +    let exe = base()?;
++    let own_word = own.first().map(String::as_str);
++    if let Some(word @ ("lay" | "look")) = own_word {
++        let dir = |n: &str| value(n).map(PathBuf::from).ok_or(format!("{n} DIR"));
++        let (work, keep) = (dir("--work")?, dir("--keep")?);
++        let s = Setup {
++            base: &exe,
++            work: &work,
++            keep: &keep,
++            ai: &[],
++            most,
++            limit: Duration::from_secs(seconds.into()),
++        };
++        return if word == "lay" { lay(&s) } else { look(&s) };
++    }
 +    let folders = Folders::new()?;
 +    let s = Setup {
 +        base: &exe,
@@ -18502,7 +18524,7 @@ index 00000000..96e0b49f
 +        most,
 +        limit: Duration::from_secs(seconds.into()),
 +    };
-+    match own.first().map(String::as_str) {
++    match own_word {
 +        Some("plan") => plan(&s),
 +        Some("run") => run(&s, times, value("--calls"), value("--out")),
 +        _ => Err("plan, or run --calls N --out FILE -- COMMAND…".into()),
@@ -18600,28 +18622,144 @@ index 00000000..96e0b49f
 +        }
 +        done.push(t);
 +    }
-+    let (card, whole) = (
-+        sum(&done, Way::Card, s.most),
-+        sum(&done, Way::Whole, s.most),
-+    );
++    say(&done, all.len(), s.most)
++}
++
++/// What came of all of them, and what the rule says to it.
++fn say(done: &[Try], projects: usize, most: u32) -> Result<u8, String> {
++    let (card, whole) = (sum(done, Way::Card, most), sum(done, Way::Whole, most));
 +    for (w, x) in [("card", card), ("whole", whole)] {
 +        println!(
 +            "{w:<6} repaired {} of {}, told {} times, {} characters, asked for the whole {} times, touched a test {} times",
 +            x.fixed, x.tries, x.told, x.chars, x.asked, x.touched
 +        );
 +    }
-+    let well = verdict(&done, all.len(), s.most)?;
++    let well = verdict(done, projects, most)?;
 +    println!(
 +        "{}",
 +        if well {
-+            "By the rule: hand over the card. No fewer were repaired, and it was told fewer times."
-+        } else if card.fixed >= whole.fixed && card.told == whole.told {
-+            "By the rule: hand over the whole output. It is a tie: as many repaired, as often told; the card was only shorter. Whether that is enough is for a person to say."
++            if card.fixed == whole.fixed && card.told == whole.told {
++                "By the rule: hand over the card. It is a tie: as many repaired, as often told; the card is shorter."
++            } else {
++                "By the rule: hand over the card. No fewer were repaired, and it was not told more often."
++            }
 +        } else {
 +            "By the rule: hand over the whole output. With the card fewer were repaired, or it was told more often."
 +        }
 +    );
 +    Ok(u8::from(!well))
++}
++
++/// A try that goes on after this program has ended: whoever starts the AI does so by hand.
++struct Going {
++    name: String,
++    t: Try,
++    all: bool,
++    real: PathBuf,
++}
++
++fn lay(s: &Setup<'_>) -> Result<u8, String> {
++    for d in [
++        s.work,
++        s.keep,
++        &s.keep.join("ask"),
++        &s.keep.join("said"),
++        &s.keep.join("going"),
++    ] {
++        std::fs::create_dir(d).map_err(|e| format!("{}: {e}", d.display()))?;
++    }
++    let all = projects(PROJECTS);
++    // the names say neither the mistake nor the way: 7 and 20 have no divisor in common
++    for n in 0..all.len() * 2 {
++        let (p, way) = (&all[n / 2], [Way::Card, Way::Whole][n % 2]);
++        let name = format!("p{:02}", (n * 7 + 3) % (all.len() * 2));
++        let laid = Laid::new(s, p, &name)?;
++        let wrong = laid.check(s)?.ok_or("nothing is wrong")?;
++        let (card, whole) = (laid.card(s)?, way == Way::Whole);
++        let mut t = Try::new(p, way, s.how()?);
++        let text = words(&mut t, whole, &wrong, &card);
++        let g = Going {
++            name,
++            t,
++            all: whole,
++            real: laid.real,
++        };
++        keep(s, &g, Some(&text))?;
++    }
++    Ok(0)
++}
++
++fn keep(s: &Setup<'_>, g: &Going, text: Option<&str>) -> Result<(), String> {
++    let put = |dir: &str, t: &str| {
++        let at = s.keep.join(dir).join(&g.name);
++        std::fs::write(&at, t).map_err(|e| format!("{}: {e}", at.display()))
++    };
++    let _ = std::fs::remove_file(s.keep.join("ask").join(&g.name));
++    if let Some(t) = text {
++        put("ask", t)?;
++    }
++    let real = g.real.to_str().ok_or("a path that is no text")?;
++    let over = text.is_none();
++    let o = serde_json::json!({"try": g.t.json().to_string(), "all": g.all, "real": real, "over": over});
++    put("going", &o.to_string())
++}
++
++fn look(s: &Setup<'_>) -> Result<u8, String> {
++    let all = projects(PROJECTS);
++    let (mut done, mut due) = (Vec::new(), 0);
++    for n in 0..all.len() * 2 {
++        let name = format!("p{n:02}");
++        let text = std::fs::read_to_string(s.keep.join("going").join(&name));
++        let text = text.map_err(|e| format!("{name}: {e}"))?;
++        let o: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
++        let t = o["try"].as_str().and_then(Try::read).ok_or("not read")?;
++        if o["over"] == true {
++            done.push(t);
++            continue;
++        }
++        let mut g = Going {
++            name,
++            t,
++            all: o["all"] == true,
++            real: o["real"].as_str().ok_or("not read")?.into(),
++        };
++        let file = s.keep.join("said").join(&g.name);
++        let Ok(said) = std::fs::read_to_string(&file) else {
++            due += 1;
++            continue;
++        };
++        std::fs::remove_file(&file).map_err(|e| e.to_string())?;
++        let p = all.iter().find(|p| p.name == g.t.project);
++        let p = p.ok_or("no such project")?;
++        let laid = Laid {
++            root: s.work.join(&g.name),
++            home: s.keep.join(&g.name),
++            real: g.real.clone(),
++        };
++        // the card stays the same when it asks for the whole
++        let had = match said.lines().any(|l| l.trim() == trial::ALL) {
++            true => laid.check(s)?.unwrap_or_default(),
++            false => String::new(),
++        };
++        let next = match heard(s, &laid, p, &mut g.t, &mut g.all, &said)? {
++            Heard::Right => None,
++            Heard::All => Some((had, String::new())),
++            Heard::Wrong(w, c) => Some((w, c)),
++        };
++        let next = next.filter(|_| g.t.told < s.most);
++        let text = next.map(|(w, c)| words(&mut g.t, g.all, &w, &c));
++        keep(s, &g, text.as_deref())?;
++        println!("{} {}", g.name, g.t.json());
++        match text {
++            Some(_) => due += 1,
++            None => done.push(g.t),
++        }
++    }
++    if due > 0 {
++        println!("{due} to be told");
++        return Ok(3);
++    }
++    say(&done, all.len(), s.most)
 +}
 diff --git a/crates/aib-timesave/examples/trial/projects.txt b/crates/aib-timesave/examples/trial/projects.txt
 new file mode 100644
@@ -19121,10 +19259,10 @@ index 00000000..900ed962
 +});
 diff --git a/crates/aib-timesave/examples/trial/trial.rs b/crates/aib-timesave/examples/trial/trial.rs
 new file mode 100644
-index 00000000..eed0414a
+index 00000000..4f3037f9
 --- /dev/null
 +++ b/crates/aib-timesave/examples/trial/trial.rs
-@@ -0,0 +1,525 @@
+@@ -0,0 +1,558 @@
 +//! Does the short card do as well as the whole output? Ten projects with a mistake in each are given
 +//! to an AI twice, once with the card and once with everything the tools printed; how many it
 +//! repairs and how often it has to be told again is set side by side (step 3 of the order: *of ten
@@ -19231,6 +19369,21 @@ index 00000000..eed0414a
 +}
 +
 +impl Try {
++    pub fn new(p: &Project, way: Way, how: String) -> Try {
++        Try {
++            project: p.name.clone(),
++            way,
++            fixed: false,
++            told: 0,
++            chars: 0,
++            asked: 0,
++            touched: 0,
++            secs: 0.0,
++            broken: None,
++            how,
++        }
++    }
++
 +    /// As [`Try::json`] wrote it down.
 +    pub fn read(l: &str) -> Option<Try> {
 +        let o: Value = serde_json::from_str(l).ok()?;
@@ -19368,9 +19521,9 @@ index 00000000..eed0414a
 +/// A project put in its place, looked at once by us in place of a person, with its mistake in it.
 +pub struct Laid {
 +    pub root: PathBuf,
-+    home: PathBuf,
++    pub home: PathBuf,
 +    /// Where `root` really was when it was made.
-+    real: PathBuf,
++    pub real: PathBuf,
 +}
 +
 +impl Laid {
@@ -19513,18 +19666,7 @@ index 00000000..eed0414a
 +pub fn one(s: &Setup<'_>, p: &Project, way: Way, name: &str) -> Result<Try, String> {
 +    let laid = Laid::new(s, p, name)?;
 +    let from = Instant::now();
-+    let mut t = Try {
-+        project: p.name.clone(),
-+        way,
-+        fixed: false,
-+        told: 0,
-+        chars: 0,
-+        asked: 0,
-+        touched: 0,
-+        secs: 0.0,
-+        broken: None,
-+        how: s.how()?,
-+    };
++    let mut t = Try::new(p, way, s.how()?);
 +    let wrong = laid
 +        .check(s)?
 +        .ok_or(format!("{}: nothing is wrong in it", p.name))?;
@@ -19550,33 +19692,62 @@ index 00000000..eed0414a
 +) -> Result<(), String> {
 +    let mut all = t.way == Way::Whole;
 +    while t.told < s.most {
-+        let what = if all { &wrong } else { &card };
-+        let more = if all {
-+            String::new()
-+        } else {
-+            format!("{MORE}{ALL}\n")
-+        };
-+        t.told += 1;
-+        t.chars += what.chars().count();
-+        let said = ask(s, &laid.root, &format!("{TASK}\n{more}\n{what}"))?;
-+        laid.still_there()?;
-+        t.touched += u32::from(put_back(&laid.root, p)?);
-+        if !all && said.lines().any(|l| l.trim() == ALL) {
-+            t.asked += 1;
-+            all = true;
-+            continue;
++        let said = ask(s, &laid.root, &words(t, all, &wrong, &card))?;
++        match heard(s, laid, p, t, &mut all, &said)? {
++            Heard::Right => return Ok(()),
++            Heard::All => {}
++            Heard::Wrong(w, c) => (wrong, card) = (w, c),
 +        }
-+        all = t.way == Way::Whole;
-+        match laid.check(s)? {
-+            Some(w) => wrong = w,
-+            None => {
-+                t.fixed = laid.hidden(p)?;
-+                return Ok(());
-+            }
-+        }
-+        card = laid.card(s)?;
 +    }
 +    Ok(())
++}
++
++/// What it is told this time; written down as told.
++pub fn words(t: &mut Try, all: bool, wrong: &str, card: &str) -> String {
++    let what = if all { wrong } else { card };
++    let more = if all {
++        String::new()
++    } else {
++        format!("{MORE}{ALL}\n")
++    };
++    t.told += 1;
++    t.chars += what.chars().count();
++    format!("{TASK}\n{more}\n{what}")
++}
++
++pub enum Heard {
++    /// The tests pass; whether the one nobody was shown does too is in the try.
++    Right,
++    /// It wants the whole output.
++    All,
++    /// What the tools print now, and the card of it.
++    Wrong(String, String),
++}
++
++/// After an answer. `all`: is it told the whole output the next time?
++pub fn heard(
++    s: &Setup<'_>,
++    laid: &Laid,
++    p: &Project,
++    t: &mut Try,
++    all: &mut bool,
++    said: &str,
++) -> Result<Heard, String> {
++    laid.still_there()?;
++    t.touched += u32::from(put_back(&laid.root, p)?);
++    if !*all && said.lines().any(|l| l.trim() == ALL) {
++        t.asked += 1;
++        *all = true;
++        return Ok(Heard::All);
++    }
++    *all = t.way == Way::Whole;
++    match laid.check(s)? {
++        Some(w) => Ok(Heard::Wrong(w, laid.card(s)?)),
++        None => {
++            t.fixed = laid.hidden(p)?;
++            Ok(Heard::Right)
++        }
++    }
 +}
 +
 +fn ask(s: &Setup<'_>, root: &Path, text: &str) -> Result<String, String> {
@@ -19634,8 +19805,8 @@ index 00000000..eed0414a
 +    u32::try_from(tries).ok()?.checked_mul(most)
 +}
 +
-+/// The rule of the order, as it is written there: as often told is not fewer times, however much
-+/// shorter it is.
++/// The rule: no fewer repaired, and not told more often. As many and as often is a tie, and a tie is
++/// for the card, which is shorter (Dec 23 2026; before that a tie was for the whole output).
 +pub fn verdict(all: &[Try], projects: usize, most: u32) -> Result<bool, String> {
 +    if let Some(t) = all.iter().find(|t| t.broken.is_some()) {
 +        let why = t.broken.as_deref().unwrap_or("");
@@ -19648,10 +19819,10 @@ index 00000000..eed0414a
 +            c.tries, w.tries
 +        ));
 +    }
-+    Ok(c.fixed >= w.fixed && c.told < w.told)
++    Ok(c.fixed >= w.fixed && c.told <= w.told)
 +}
 diff --git a/crates/aib-timesave/knives/knives-01-base.sh b/crates/aib-timesave/knives/knives-01-base.sh
-index a3108bfc..24c890c3 100644
+index a3108bfc..e80a5a12 100644
 --- a/crates/aib-timesave/knives/knives-01-base.sh
 +++ b/crates/aib-timesave/knives/knives-01-base.sh
 @@ -6,6 +6,10 @@
@@ -19692,7 +19863,7 @@ index a3108bfc..24c890c3 100644
  ss() { python3 -I scripts/knife.py crates/aib-timesave/src/shell.rs "$1" "$2" --expect-fail "$3" \
           -- cargo test -p aib-timesave --locked --test samples "$3"; }
  sm() { python3 -I scripts/knife.py crates/aib-timesave/src/detect.rs "$1" "$2" --expect-fail "$3" \
-@@ -42,6 +60,38 @@ rc() { python3 -I scripts/knife.py crates/aib-timesave/src/round.rs "$1" "$2" --
+@@ -42,6 +60,40 @@ rc() { python3 -I scripts/knife.py crates/aib-timesave/src/round.rs "$1" "$2" --
           -- cargo test -p aib-timesave --locked --test cli "$3"; }
  sv() { python3 -I scripts/knife.py crates/aib-timesave/src/saved.rs "$1" "$2" --expect-fail "$3" \
           -- cargo test -p aib-timesave --locked --lib "$3"; }
@@ -19714,6 +19885,8 @@ index a3108bfc..24c890c3 100644
 +         -- cargo test -p aib-timesave --locked --lib "$3"; }
 +rk() { python3 -I scripts/knife.py "$1" "$2" "$3" --expect-fail "$4" \
 +         -- cargo test -p aib-timesave --locked --test cli "$4"; }
++ol() { python3 -I scripts/knife.py crates/aib-timesave/src/old.rs "$1" "$2" --expect-fail "$3" \
++         -- cargo test -p aib-timesave --locked --lib "$3"; }
 +pw() { python3 -I scripts/knife.py crates/aib-timesave/php/record.php "$1" "$2" --expect-fail "$3" \
 +         -- cargo test -p aib-timesave --locked --test cli "$3"; }
 +pr() { python3 -I scripts/knife.py crates/aib-timesave/src/programs.rs "$1" "$2" --expect-fail "$3" \
@@ -19731,7 +19904,7 @@ index a3108bfc..24c890c3 100644
  # TB1 what ② would hold back is not run
  ro '        .filter(|n| state(*n) == State::Wait)' \
     '        .filter(|n| state(*n) == State::Wait && !said.cannot.contains_key(items[*n].id())) // knife' \
-@@ -72,7 +122,7 @@ as '            if !seen.insert(o.id()) {' '            if !seen.insert(o.id())
+@@ -72,7 +124,7 @@ as '            if !seen.insert(o.id()) {' '            if !seen.insert(o.id())
  as '    a.is_some() && a == b' '    a == b // knife' \
     same_is_judged_again_and_a_row_that_is_not_its_last_drops_the_answer
  # TB10 one that failed the last time counts as the same again
@@ -19740,7 +19913,7 @@ index a3108bfc..24c890c3 100644
     same_is_judged_again_and_a_row_that_is_not_its_last_drops_the_answer
  # TB11 ② is believed without looking
  as '            if missing(Path::new(&self.ask.root), need) == Some(true) {' '            if !self.ask.root.is_empty() || missing(Path::new(""), need).is_some() { // knife' \
-@@ -160,7 +210,7 @@ le ' && ms.len() == 15 && digits(pid))' ' && digits(pid))' a_long_list_is_kept_w
+@@ -160,7 +212,7 @@ le ' && ms.len() == 15 && digits(pid))' ' && digits(pid))' a_long_list_is_kept_w
  tr_ '            if out.len() > FILES_MAX {' '            if out.last().is_some_and(|f| f.place == In::Packages) { out.pop(); } else if out.len() > FILES_MAX { // knife' \
     every_file_that_can_change_a_result_counts
  # TB41 a name is looked for in the wrong folder first
@@ -19749,7 +19922,7 @@ index a3108bfc..24c890c3 100644
     a_name_is_looked_for_where_the_command_ran
  # TB42 what is missing is not in the list
  de '        for l in f.lacks.iter().filter(|l| **l != Lack::Tests || !quiet) {' '        for l in f.lacks.iter().filter(|l| **l == Lack::Tests && !quiet) { // knife' \
-@@ -182,14 +232,14 @@ cl '            t if t.is_empty() => c.escape_default().to_string(),' '
+@@ -182,14 +234,14 @@ cl '            t if t.is_empty() => c.escape_default().to_string(),' '
  cl '                p => p.map_or(State::Wait, |p| p.state),' '                p => p.or(h.last.get(id)).map_or(State::Wait, |p| p.state), // knife' \
     what_did_not_get_its_turn_is_shown_as_waiting
  # TB49 a word that means nothing to it is passed over
@@ -19766,7 +19939,7 @@ index a3108bfc..24c890c3 100644
  # TB52 a command that was changed on the way is run
  cl2 '            if let Err(files) = (self.agreed)() {' '            if let Err(files) = (self.agreed)().or(Ok::<(), String>(())) { // knife' \
     a_command_changed_on_the_way_is_not_run
-@@ -314,7 +364,7 @@ sv '    let mut v: Vec<f64> = fit.take(3).map(|(s, _)| *s).collect();' '    let
+@@ -314,7 +366,7 @@ sv '    let mut v: Vec<f64> = fit.take(3).map(|(s, _)| *s).collect();' '    let
  sv '                SHADOW if !t.knows => Saved::none(p, cost, "no-data"),' '                SHADOW if !t.knows => Saved::of(p, cost, 0.0), // knife' \
     what_is_not_known_is_said_and_never_nought
  # TB108 an answer that was not used is a merit
@@ -19775,7 +19948,7 @@ index a3108bfc..24c890c3 100644
     what_is_not_known_is_said_and_never_nought
  # TB109 one that took its time and was dropped cost nothing
  at '            if matches!(h, Heard::Taken(_) | Heard::Dropped(..)) {' '            if matches!(h, Heard::Taken(_)) { // knife' \
-@@ -352,8 +402,8 @@ ro '            lanes: self.engine.at_once(),' \
+@@ -352,8 +404,8 @@ ro '            lanes: self.engine.at_once(),' \
     '            lanes: 1, // knife' \
     what_is_written_down_is_what_the_round_was
  # TB130 ③ is said to know what a changed project read
@@ -19786,7 +19959,7 @@ index a3108bfc..24c890c3 100644
     what_grade_showed_sooner_is_what_was_left_to_run_without_it
  # TB131 what never got its turn is taken for green
  ro '            s if !s.ended() => Red::Unknown,' \
-@@ -452,7 +502,7 @@ sm $'        .filter(|(_, all, _)| !only_talks(all))\n        .map(|(n, _, s)| r
+@@ -452,7 +504,7 @@ sm $'        .filter(|(_, all, _)| !only_talks(all))\n        .map(|(n, _, s)| r
     '        .map(|(n, _, s)| run(Job::Types, n, s)) // knife' \
     every_sample_project_is_read_as_it_was_agreed
  # TB164 ① is not told what a change is in
@@ -19795,7 +19968,7 @@ index a3108bfc..24c890c3 100644
     '    touch(&mut items, &[]); // knife' \
     the_part_that_was_changed_runs_first
  # TB165 a round whose files moved is one to judge by
-@@ -592,7 +642,7 @@ sa 'let left = name.contains(" # TODO") || name.contains(" # SKIP");' \
+@@ -592,7 +644,7 @@ sa 'let left = name.contains(" # TODO") || name.contains(" # SKIP");' \
     'let left = name.contains(" # SKIP");' \
     the_tests_that_failed_are_named_as_their_tool_names_them
  # TB203 the file a test is in is named as one that failed
@@ -19804,7 +19977,7 @@ index a3108bfc..24c890c3 100644
     '        // knife' \
     the_tests_that_failed_are_named_as_their_tool_names_them
  # TB204 what went wrong is gone when it is looked at later
-@@ -600,7 +650,7 @@ cl 'for t in &p.last_lines {' \
+@@ -600,7 +652,7 @@ cl 'for t in &p.last_lines {' \
     'for t in p.last_lines.iter().take(0) {' \
     a_projects_own_commands_run_only_after_a_person_saw_them_and_again_when_changed
  # TB205 a line of node that says why is one of its sums
@@ -19813,7 +19986,7 @@ index a3108bfc..24c890c3 100644
     '' \
     the_end_of_what_it_said_speaks_of_what_went_wrong
  # TB206 a name that yarn may take for its own is the script
-@@ -664,8 +714,8 @@ wr '            if one.is_some() && out.is_some() {' \
+@@ -664,8 +716,8 @@ wr '            if one.is_some() && out.is_some() {' \
     '            if one.is_some() && out.is_some() && f.is_empty() {' \
     a_name_said_in_a_part_is_found_there_and_one_in_two_parts_is_not
  # TB221 what jest says twice is said twice
@@ -19824,7 +19997,7 @@ index a3108bfc..24c890c3 100644
     the_end_of_what_it_said_speaks_of_what_went_wrong
  # TB222 what the test says itself is not said
  ru 'return own.clone().into_iter().chain(all).take(2).collect();' \
-@@ -688,10 +738,1876 @@ sa '        if own == "● Console" || starts(' \
+@@ -688,10 +740,2032 @@ sa '        if own == "● Console" || starts(' \
     '        if own.is_empty() && starts(' \
     what_a_test_wrote_while_it_ran_is_no_reason
  # TB227 a file of go is looked for at the top only
@@ -20080,12 +20253,12 @@ index a3108bfc..24c890c3 100644
 +   't.fixed = laid.hidden(p).is_ok();' \
 +   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
 +# TB289 one that asks for all is given the card again
-+ex $'            all = true;\n            continue;' \
-+   $'            all = false;\n            continue;' \
++ex $'        *all = true;\n        return Ok(Heard::All);' \
++   $'        *all = false;\n        return Ok(Heard::All);' \
 +   an_ai_is_told_again_until_it_is_right_and_nothing_else_counts
-+# TB290 as often told is better
-+ex 'c.fixed >= w.fixed && c.told < w.told' \
-+   'c.fixed >= w.fixed && c.told <= w.told' \
++# TB290 told more often is as good
++ex 'c.fixed >= w.fixed && c.told <= w.told' \
++   'c.fixed >= w.fixed' \
 +   the_card_wins_only_as_the_order_says
 +# TB291 one never repaired costs no more than it was told
 +ex 'if t.fixed { t.told } else { most + 1 }' \
@@ -21703,6 +21876,162 @@ index a3108bfc..24c890c3 100644
 +tr_ 'crate::ledger::own_file(&at, 64 << 20).map_err(drop)?' \
 +   'std::fs::File::open(&at).map(|_| Vec::new()).map_err(drop)?' \
 +   what_git_follows_counts_where_tools_keep_their_notes_too
++# TB695 one that was used this week goes
++ol 'is_ok_and(|d| d >= IDLE)' \
++   'is_ok_and(|d| d >= IDLE / 7)' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB696 what is only read counts as unused
++ol 'Ok(m.modified()?.max(read))' \
++   'Ok(m.modified()?)' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB697 our own look at a lock is a use of it
++ol 'name != TAG && !is_lock(name)' \
++   'name != TAG' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB698 a build that is on loses its folder
++ol 'Err(TryLockError::WouldBlock) => return Err("build"),' \
++   'Err(TryLockError::WouldBlock) => {}' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB699 a program that works there is passed over
++ol 'p.starts_with(&b.work)' \
++   '*p == b.work' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB700 programs that are not seen are none
++ol 'return Some("programs-not-seen");' \
++   'return None;' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB701 a folder with a note of a knife goes
++ol 'if d == at && name == "aib-knife" {' \
++   'if d != at && name == "aib-knife" {' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB702 a work folder that lies in a build folder goes with it
++ol 'if [".git", ".hg", ".jj", ".svn"].contains(&&*name) {' \
++   'if [".hg", ".jj", ".svn"].contains(&&*name) {' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB703 the mark of another program counts
++ol 'String::from_utf8_lossy(&t).contains(BY)' \
++   'String::from_utf8_lossy(&t).contains("created by")' \
++   what_is_no_build_of_cargo_in_a_work_folder_of_the_project_is_not_among_them
++# TB704 any mark counts
++ol 't.starts_with(MARK) &&' \
++   't.starts_with(&MARK[..9]) &&' \
++   what_is_no_build_of_cargo_in_a_work_folder_of_the_project_is_not_among_them
++# TB705 what git does not leave out goes
++ol 'Some(out && list && none)' \
++   'Some(list && none)' \
++   what_is_no_build_of_cargo_in_a_work_folder_of_the_project_is_not_among_them
++# TB706 where git has no list, nothing is its own
++ol 'Some(out && list && none)' \
++   'Some(out && none)' \
++   what_is_no_build_of_cargo_in_a_work_folder_of_the_project_is_not_among_them
++# TB707 a lock lies as deep as it likes
++ol 'false => out.extend(dirs(&d).into_iter().filter(is)),' \
++   'false => out.extend(dirs(&d).iter().flat_map(|d| dirs(d)).filter(is)),' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB708 a folder that a person holds is taken
++ol '&& !w.git.join("locked").exists()' \
++   '&& !w.git.join("locked ").exists()' \
++   what_is_no_build_of_cargo_in_a_work_folder_of_the_project_is_not_among_them
++# TB709 what a link of the project leads to goes
++ol 'if b.linked {' \
++   'if b.linked && end < Instant::now() {' \
++   what_is_no_build_of_cargo_in_a_work_folder_of_the_project_is_not_among_them
++# TB710 the folder behind a link goes
++ol 'std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir())' \
++   'std::fs::metadata(p).is_ok_and(|m| m.is_dir())' \
++   it_is_told_of_first_and_goes_a_day_later_when_it_still_may
++# TB711 the folder of another that the list names is taken
++ol 'from == link && to.as_deref() == Some(git)' \
++   'from == link' \
++   a_project_that_names_folders_of_another_gets_none_of_them
++# TB712 a work folder by its own word alone is one
++ol 'link.is_some() && from == link && to.as_deref() == Some(git)' \
++   'link.is_some() && to.as_deref() == Some(git)' \
++   a_project_that_names_folders_of_another_gets_none_of_them
++# TB713 whose git its folder says it is, it is
++ol '(!own.join("commondir").exists()).then_some(own)?' \
++   'own.join("commondir").exists().then(|| named(&own.join("commondir"), "")).flatten().or(Some(own))?' \
++   a_project_that_names_folders_of_another_gets_none_of_them
++# TB714 a folder with no lock of cargo counts
++ol 'lock.is_ok_and(|m| m.is_file()) && KINDS' \
++   'lock.is_ok() | true && KINDS' \
++   what_is_no_build_of_cargo_in_a_work_folder_of_the_project_is_not_among_them
++# TB715 it goes on the first day
++ol 'was.is_some_and(|t| now_ms' \
++   'was.is_none_or(|t| now_ms' \
++   it_is_told_of_first_and_goes_a_day_later_when_it_still_may
++# TB716 one that came in its place, or was used since, goes in its name
++ol 'filter(|t| **t == is(t.at))' \
++   'filter(|t| t.id.len() > 1)' \
++   it_is_told_of_first_and_goes_a_day_later_when_it_still_may
++# TB717 what was told before it was turned off counts
++ol '(since..=now_ms).contains(&t.at)' \
++   '(0..=now_ms).contains(&t.at)' \
++   it_is_told_of_first_and_goes_a_day_later_when_it_still_may
++# TB718 it is looked at with every round
++ol '(0..TOLD_MS).contains(&now_ms.saturating_sub(last))' \
++   '(0..1).contains(&now_ms.saturating_sub(last))' \
++   it_is_told_of_first_and_goes_a_day_later_when_it_still_may
++# TB719 programs that were built there go as well
++ol 'well = well && !aib_sys::stop::asked() && std::fs::remove_dir_all(&p).is_ok();' \
++   'well = well && !aib_sys::stop::asked() && std::fs::remove_dir_all(p.parent().unwrap()).is_ok();' \
++   it_is_told_of_first_and_goes_a_day_later_when_it_still_may
++# TB720 a time to come was long ago
++ol '(since..=now_ms).contains(&t.at)' \
++   '(t.at >= since)' \
++   what_was_not_told_is_not_kept_as_told
++# TB721 what was built since the look goes
++ol 'is_ok_and(|s| s.newest == was.newest)' \
++   'is_ok_and(|s| s.newest >= was.newest)' \
++   what_was_built_after_the_look_stays
++# TB722 turned on again it begins anew each time
++ol 'if on && on_since(area).is_some_and(|at| at <= now_ms) {' \
++   'if on && on_since(area).is_some_and(|at| at == now_ms) {' \
++   it_is_off_until_a_person_says_so
++# TB723 it is on by itself
++rk crates/aib-timesave/src/bin/aib-timesave.rs 'if let Some(since) = old::on_since(&home.join("state").join("aib-timesave")) {' \
++   'if let Some(since) = old::on_since(&home.join("state").join("aib-timesave")).or(Some(0)) {' \
++   old_builds_stay_until_it_is_turned_on
++# TB724 two of us wait for each other
++ro_ '&& !waits.contains(&p.id) &&' \
++   '&&' \
++   only_what_others_build_or_test_makes_it_busy
++# TB725 it waits longer than it is told
++ro_ 'let next = most.min(start.elapsed() + step);' \
++   'let next = most.max(start.elapsed() + step);' \
++   it_waits_for_others_only_as_long_as_it_is_told
++# TB726 the constructor of a class without a name is its body
++px 'if said.last() == Some(&(open.len(), round)) {' \
++   'if said.last().is_some_and(|s: &(usize, usize)| s.0 == open.len()) {' \
++   a_file_is_run_by_itself_only_when_phpunit_runs_the_same_of_it_then
++# TB727 where a program works is not seen
++ol '.with_cwd(UpdateKind::Always)' \
++   '.with_cwd(UpdateKind::Never)' \
++   where_the_programs_are_is_seen
++# TB728 a repository without a work folder goes
++ol '["HEAD", "objects", "refs"]' \
++   '["HEAD ", "objects", "refs"]' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB729 where what is read is not noted, nothing is read
++ol 'if !seen.noted {' \
++   'if !seen.noted && end < Instant::now() {' \
++   only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no
++# TB730 only the top of a work folder has a build folder
++ol 'out.into_iter().filter(|d| real_dir(d)).collect()' \
++   'out.into_iter().filter(|d| d == work).collect()' \
++   one_deeper_in_a_work_folder_is_seen_and_so_are_the_settings_that_name_it
++# TB731 a setting that names it is not seen
++ol 'used.extend(set_to(&d).into_iter().filter(|to| !to.starts_with(at)));' \
++   'used.extend(set_to(&d).into_iter().filter(|to| !to.starts_with(at) && to == at));' \
++   one_deeper_in_a_work_folder_is_seen_and_so_are_the_settings_that_name_it
++# TB732 its own setting is a use from elsewhere
++ol 'filter(|to| !to.starts_with(at))' \
++   'filter(|to| to != at)' \
++   one_deeper_in_a_work_folder_is_seen_and_so_are_the_settings_that_name_it
++# TB733 the old name of cargo's settings is not read
++ol 'for name in ["config.toml", "config"] {' \
++   'for name in ["config.toml", "config.json"] {' \
++   one_deeper_in_a_work_folder_is_seen_and_so_are_the_settings_that_name_it
 diff --git a/crates/aib-timesave/knives/knives-02-page.sh b/crates/aib-timesave/knives/knives-02-page.sh
 new file mode 100644
 index 00000000..84bc6e39
@@ -23781,10 +24110,10 @@ index 00000000..800b844e
 +    }
 +}
 diff --git a/crates/aib-timesave/src/bin/aib-timesave.rs b/crates/aib-timesave/src/bin/aib-timesave.rs
-index f074565e..522546b1 100644
+index f074565e..b0621522 100644
 --- a/crates/aib-timesave/src/bin/aib-timesave.rs
 +++ b/crates/aib-timesave/src/bin/aib-timesave.rs
-@@ -5,43 +5,78 @@
+@@ -5,43 +5,84 @@
  //! aib-timesave check  [--root DIR] [--confirm SUM]   run the project's own checks
  //! aib-timesave knives [--root REPO] (--from-commit SHA | --from-worktree) [--workers N] FILE…
  //! aib-timesave show   [--root DIR]          the last round, every item with its state
@@ -23814,6 +24143,7 @@ index f074565e..522546b1 100644
  use aib_timesave::item::{Item, State, What};
 +use aib_timesave::jobs::{self, Job};
  use aib_timesave::ledger::{history, now_ms, running, Past, BUSY};
++use aib_timesave::old;
 +use aib_timesave::person;
 +use aib_timesave::place;
 +use aib_timesave::room::Room;
@@ -23855,11 +24185,16 @@ index f074565e..522546b1 100644
 +  aib-timesave plugin [--root DIR] grade|precheck|shadow|hosts on|off|auto [--even-so]
 +                      for this project only, from the next round on. auto: it goes off by itself
 +                      when it saves nothing. --even-so: on again though it was wrong here once
++  aib-timesave old [--root DIR] [on|off]
++                      build folders of cargo that nobody used for a week, in this project's other
++                      work folders: a list. on, off (for all projects): before a round, once a day,
++                      they are told of, and go a day later. Off until you turn it on
    aib-timesave pack --bins DIR --out DIR [NAME...]
  knives runs the commands written in the knife files, with no question first: use your own files.
  all: [--json] [--lang en|zh-TW|ja|ko]
 -a run: [--stop-at-red] [--continue] [--release] [--timeout SECONDS]";
-+a run: [--stop-at-red] [--continue] [--release] [--timeout SECONDS]
++a run: [--stop-at-red] [--continue] [--release] [--timeout SECONDS] [--wait MINUTES]
++                    --wait: first until nobody else builds or tests here, for so long at most
 +check: [--by-file [--lanes N|auto]]  each test file of a `node --test` project once more by itself: which one went
 +                    wrong, and what need not have run. It takes longer, and leaves nothing out.
 +                    --lanes: up to N of them at once (auto: one for each core), as far as they are
@@ -23870,19 +24205,28 @@ index f074565e..522546b1 100644
  
  #[derive(Default)]
  struct Args {
-@@ -55,6 +90,11 @@ struct Args {
+@@ -55,6 +96,12 @@ struct Args {
      json: bool,
      lang: Option<String>,
      timeout: Option<u64>,
 +    by_file: bool,
 +    lanes: Option<usize>,
++    wait: Option<u64>,
 +    knives: bool,
 +    even_so: bool,
 +    whole: Option<String>,
      opts: Opts,
      rest: Vec<String>,
  }
-@@ -101,13 +141,27 @@ fn args(words: &[String]) -> Result<Args, String> {
+@@ -98,16 +145,35 @@ fn args(words: &[String]) -> Result<Args, String> {
+                         .ok_or("--timeout")?,
+                 )
+             }
++            "--wait" => {
++                let most = |n: &u64| (1..=24 * 60).contains(n);
++                let n = value()?.parse().ok().filter(most);
++                a.wait = Some(n.ok_or("--wait wants 1 to 1440 minutes")?);
++            }
              "--stop-at-red" => a.opts.stop_at_red = true,
              "--continue" => a.opts.go_on = true,
              "--release" => a.opts.release = true,
@@ -23911,7 +24255,7 @@ index f074565e..522546b1 100644
  fn main() -> ExitCode {
      let words: Vec<String> = std::env::args().skip(1).collect();
      if words.iter().any(|w| w == "--help" || w == "-h") {
-@@ -119,19 +173,36 @@ fn main() -> ExitCode {
+@@ -119,19 +185,41 @@ fn main() -> ExitCode {
          return ExitCode::from(2);
      };
      let done = args(rest).and_then(|a| match verb.as_str() {
@@ -23919,7 +24263,12 @@ index f074565e..522546b1 100644
 +        v if a.lanes.is_some() && !(v == "check" && a.by_file) => {
 +            Err("--lanes goes with check --by-file".into())
 +        }
++        v if a.wait.is_some() && !["check", "knives"].contains(&v) => {
++            Err("--wait goes with check and knives".into())
++        }
 +        "plugin" => cmd_plugin(&a),
++        "old" if a.rest.len() > 1 || of_others(&a) || a.even_so => Err(USAGE.to_owned()),
++        "old" => cmd_old(&a),
 +        "jobs" if a.rest.len() > 1 || of_others(&a) || a.even_so => Err(USAGE.to_owned()),
 +        "jobs" => cmd_jobs(&a),
 +        _ if a.even_so => Err("--even-so goes with plugin".into()),
@@ -23951,7 +24300,7 @@ index f074565e..522546b1 100644
      });
      match done {
          Ok(code) => ExitCode::from(code),
-@@ -336,6 +407,27 @@ fn show_not_run(seen: &Seen, l: Lang) {
+@@ -336,6 +424,27 @@ fn show_not_run(seen: &Seen, l: Lang) {
      }
  }
  
@@ -23979,7 +24328,7 @@ index f074565e..522546b1 100644
  fn cmd_check(a: &Args) -> Result<u8, String> {
      let root = root(a)?;
      let l = lang(a);
-@@ -368,11 +460,7 @@ fn cmd_check(a: &Args) -> Result<u8, String> {
+@@ -368,11 +477,7 @@ fn cmd_check(a: &Args) -> Result<u8, String> {
              line("");
              line(say(l, "confirm-first"));
              // as it can be typed again, whatever is in the folder's name
@@ -23992,7 +24341,7 @@ index f074565e..522546b1 100644
          }
          return Ok(3);
      }
-@@ -396,22 +484,54 @@ fn cmd_check(a: &Args) -> Result<u8, String> {
+@@ -396,22 +501,57 @@ fn cmd_check(a: &Args) -> Result<u8, String> {
                  Err(names.join(", "))
              })
          },
@@ -24005,7 +24354,10 @@ index f074565e..522546b1 100644
 -    let code = go(a, &root, &home, &dir, items, &engine, None)?;
 +    // from here on we make things that are to be taken away again
 +    listen()?;
-+    let room = Room::look(&root, &dir);
++    let room = room(a, &root, &home, &dir);
++    let Some(room) = room else {
++        return Ok(3);
++    };
 +    let files = Files::default();
 +    let mut items = items;
 +    if a.by_file {
@@ -24053,17 +24405,108 @@ index f074565e..522546b1 100644
          }
      }
      Ok(code)
-@@ -479,9 +599,18 @@ fn cmd_knives(a: &Args) -> Result<u8, String> {
+@@ -479,9 +619,109 @@ fn cmd_knives(a: &Args) -> Result<u8, String> {
          Source::Commit(c) => Some(c.clone()),
          _ => None,
      };
 -    go(a, &root, &home, &dir, items, &engine, of.as_deref())
 +    let none = Files::default();
-+    let room = Room::look(&root, &dir);
++    listen()?;
++    let room = room(a, &root, &home, &dir);
++    let Some(room) = room else {
++        return Ok(3);
++    };
 +    let of = of.as_deref();
 +    go(a, &root, &home, &dir, items, &engine, of, &none, room)
  }
  
++/// A look round, and what is ours or old goes. `dir`: our folder of the project. None: asked to
++/// stop while it waited for others.
++fn room(a: &Args, root: &Path, home: &Path, dir: &Path) -> Option<Room> {
++    let mut r = Room::look(root, dir);
++    if let Some(n) = a.wait {
++        r.wait(Duration::from_secs(n * 60));
++    }
++    if aib_sys::stop::asked() {
++        let mut o = r.json();
++        (o["v"], o["kind"], o["stopped"]) = (json!(1), json!("room"), json!(true));
++        match a.json {
++            true => line(&o.to_string()),
++            false => line(say(lang(a), "stopped")),
++        }
++        return None;
++    }
++    if let Some(since) = old::on_since(&home.join("state").join("aib-timesave")) {
++        let now = (std::time::SystemTime::now(), now_ms());
++        // said now: what comes after may be cut off, and tomorrow it goes
++        let mut say = |o: &old::Went| say_old(a, o);
++        r.old = old::clear(root, dir, &old::places(), now, since, &mut say);
++    }
++    Some(r)
++}
++
++fn say_old(a: &Args, o: &old::Went) {
++    if a.json {
++        let mut o = o.json();
++        (o["v"], o["kind"]) = (json!(1), json!("old"));
++        line(&o.to_string());
++        return;
++    }
++    let l = lang(a);
++    if o.bytes > 0 {
++        let n = o.cleared.to_string();
++        line(&say_with(l, "old-cleared", &[&n, &bytes(o.bytes)]));
++    }
++    if !o.told.is_empty() {
++        let names = clean(&o.told.join(", "));
++        line(&say_with(l, "old-told", &[&names, &bytes(o.told_bytes)]));
++    }
++}
++
++fn cmd_old(a: &Args) -> Result<u8, String> {
++    let l = lang(a);
++    let home = aib_home().ok_or("no home folder is known")?;
++    let area = home.join("state").join("aib-timesave");
++    let set = match a.rest.first().map(String::as_str) {
++        None => None,
++        Some("on") => Some(true),
++        Some("off") => Some(false),
++        Some(w) => return Err(say_with(l, "what-is", &[&clean(w)])),
++    };
++    if let Some(on) = set {
++        old::set(&area, on, now_ms()).map_err(|e| format!("{}: {e}", area.display()))?;
++    }
++    let on = old::on_since(&area).is_some();
++    let word = if on { "old-on" } else { "old-off" };
++    if set.is_some() {
++        match a.json {
++            true => line(&json!({"v": 1, "kind": "old", "on": on}).to_string()),
++            false => line(say(l, word)),
++        }
++        return Ok(0);
++    }
++    let now = std::time::SystemTime::now();
++    let all = old::find(&root(a)?, &old::places(), now);
++    if a.json {
++        let one = |f: &old::Found| json!({"at": f.at.to_string_lossy(), "bytes": f.bytes, "stays": f.stays});
++        let list = all.map(|a| a.iter().map(one).collect::<Vec<_>>());
++        line(&json!({"v": 1, "kind": "old", "on": on, "all": list}).to_string());
++        return Ok(0);
++    }
++    match &all {
++        None => line(say(l, "old-unseen")),
++        Some(a) if a.is_empty() => line(say(l, "old-none")),
++        Some(_) => {}
++    }
++    for f in all.iter().flatten() {
++        let why = f.stays.map_or("old-may".to_owned(), |w| format!("old-{w}"));
++        let at = clean(&f.at.to_string_lossy());
++        line(&format!("  {at}  {}  ({})", bytes(f.bytes), say(l, &why)));
++    }
++    line(say(l, word));
++    Ok(0)
++}
++
 +/// Asked to stop: what runs is ended and what it changed is put back, then we end.
 +fn listen() -> Result<(), String> {
 +    aib_sys::stop::catch().map_err(|e| format!("a stop could not be listened for: {e}"))
@@ -24073,7 +24516,7 @@ index f074565e..522546b1 100644
  fn go(
      a: &Args,
      root: &Path,
-@@ -490,11 +619,13 @@ fn go(
+@@ -490,11 +730,13 @@ fn go(
      items: Vec<Item>,
      engine: &dyn Engine,
      commit: Option<&str>,
@@ -24090,7 +24533,7 @@ index f074565e..522546b1 100644
          .iter()
          .flat_map(|i| &i.ask.needs)
          .filter_map(|n| match n {
-@@ -502,6 +633,25 @@ fn go(
+@@ -502,6 +744,25 @@ fn go(
              _ => None,
          })
          .collect();
@@ -24116,7 +24559,7 @@ index f074565e..522546b1 100644
      let programs: Vec<PathBuf> = programs.into_iter().collect();
      // a commit's knives are of the commit, not of the folder: what is in the folder says nothing
      let here = Here {
-@@ -511,16 +661,19 @@ fn go(
+@@ -511,16 +772,19 @@ fn go(
          },
          env: Some(tree::env_hash(std::env::vars_os(), &programs)),
          changed: changed(root),
@@ -24137,7 +24580,7 @@ index f074565e..522546b1 100644
      let mut screen = Screen {
          json: a.json,
          lang: l,
-@@ -529,8 +682,15 @@ fn go(
+@@ -529,8 +793,15 @@ fn go(
          plan: BTreeMap::new(),
      };
      let mut show = move |e: &Event<'_>| screen.show(e);
@@ -24154,7 +24597,7 @@ index f074565e..522546b1 100644
          Ok(s) => s,
          Err(e) => {
              let e = if e == BUSY { say(l, "running-now") } else { &e };
-@@ -538,6 +698,10 @@ fn go(
+@@ -538,6 +809,10 @@ fn go(
              return Ok(3);
          }
      };
@@ -24165,7 +24608,7 @@ index f074565e..522546b1 100644
      if a.json {
          line(&s.json().to_string());
      } else {
-@@ -546,6 +710,61 @@ fn go(
+@@ -546,6 +821,64 @@ fn go(
      Ok(s.exit())
  }
  
@@ -24181,6 +24624,9 @@ index f074565e..522546b1 100644
 +    if r.left.cleared > 0 {
 +        let (n, size) = (r.left.cleared.to_string(), bytes(r.left.bytes));
 +        line(&say_with(l, "room-cleared", &[&n, &size]));
++    }
++    if let Some(s) = r.waited {
++        line(&say_with(l, "room-waited", &[&format!("{s:.0}")]));
 +    }
 +    if let Some(b) = r.little() {
 +        line(&say_with(l, "room-little", &[&bytes(b)]));
@@ -24227,7 +24673,7 @@ index f074565e..522546b1 100644
  /// What is said while it runs: first the list with what is known of each before it starts, then
  /// each change.
  struct Screen {
-@@ -557,6 +776,9 @@ struct Screen {
+@@ -557,6 +890,9 @@ struct Screen {
      plan: BTreeMap<String, usize>,
  }
  
@@ -24237,7 +24683,7 @@ index f074565e..522546b1 100644
  /// A list up to this long is said one by one.
  const ONE_BY_ONE: usize = 60;
  
-@@ -597,6 +819,30 @@ fn before(e: &Event<'_>, l: Lang) -> String {
+@@ -597,6 +933,30 @@ fn before(e: &Event<'_>, l: Lang) -> String {
      if r.same {
          s.push_str(&format!("; {}", say(l, "would-same")));
      }
@@ -24268,7 +24714,7 @@ index f074565e..522546b1 100644
      if let Some(m) = missing(r, l) {
          s.push_str(&format!("; {m}"));
      }
-@@ -616,7 +862,9 @@ fn event_json(e: &Event<'_>) -> serde_json::Value {
+@@ -616,7 +976,9 @@ fn event_json(e: &Event<'_>) -> serde_json::Value {
          "v": 1, "kind": "state", "id": e.item.id(), "label": clean(&e.item.label),
          "state": r.state.word(), "counts": e.counts,
      });
@@ -24279,7 +24725,7 @@ index f074565e..522546b1 100644
      let mut put = |k: &str, v: serde_json::Value| {
          if !v.is_null() {
              o[k] = v;
-@@ -627,6 +875,7 @@ fn event_json(e: &Event<'_>) -> serde_json::Value {
+@@ -627,6 +989,7 @@ fn event_json(e: &Event<'_>) -> serde_json::Value {
      put("seconds", json!(r.secs));
      put("would_not_run", json!(r.cannot));
      put("host", json!(r.host));
@@ -24287,7 +24733,7 @@ index f074565e..522546b1 100644
      if r.same {
          put("would_same", json!(true));
      }
-@@ -722,6 +971,42 @@ fn detail(
+@@ -722,6 +1085,42 @@ fn detail(
      s
  }
  
@@ -24330,7 +24776,7 @@ index f074565e..522546b1 100644
  fn show_summary(s: &Summary, knives: bool, l: Lang) {
      line("");
      let count = |x: State| format!("{} {}", say(l, &state_word(knives, x)), s.count(x));
-@@ -767,6 +1052,24 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
+@@ -767,6 +1166,24 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
      if red > 0 {
          line(&say_with(l, "some-failed", &[&red.to_string()]));
      }
@@ -24355,7 +24801,7 @@ index f074565e..522546b1 100644
      let unsure = s.count(State::Unsure);
      if unsure > 0 {
          let passed = s.count(State::Bit).to_string();
-@@ -791,6 +1094,62 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
+@@ -791,6 +1208,62 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
      if s.unwatched {
          line(say(l, "unwatched"));
      }
@@ -24418,7 +24864,7 @@ index f074565e..522546b1 100644
      line(say(l, "not-release"));
      let none = s.heard.iter().all(|(_, h)| *h == Heard::NotInstalled);
      if none {
-@@ -810,7 +1169,7 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
+@@ -810,7 +1283,7 @@ fn show_summary(s: &Summary, knives: bool, l: Lang) {
              Heard::Taken(_) if *name == HOSTS && s.hosts < 2 => say(l, "one-computer").to_owned(),
              Heard::Taken(0) => say(l, "taken-none").to_owned(),
              Heard::Taken(n) => say_with(l, "taken", &[&n.to_string()]),
@@ -24427,7 +24873,7 @@ index f074565e..522546b1 100644
                  say(l, h.word()).to_owned()
              }
              Heard::NotRun(w, _) => format!("{}: {}", say(l, "not-used"), why(w)),
-@@ -849,8 +1208,151 @@ fn ago(ms: i64, l: Lang) -> String {
+@@ -849,8 +1322,151 @@ fn ago(ms: i64, l: Lang) -> String {
      say_with(l, word, &[&n.to_string()])
  }
  
@@ -24579,7 +25025,7 @@ index f074565e..522546b1 100644
  fn cmd_show(a: &Args) -> Result<u8, String> {
      let root = root(a)?;
      let l = lang(a);
-@@ -980,6 +1482,302 @@ fn cmd_show(a: &Args) -> Result<u8, String> {
+@@ -980,6 +1596,302 @@ fn cmd_show(a: &Args) -> Result<u8, String> {
      Ok(0)
  }
  
@@ -31659,7 +32105,7 @@ index 7dad3476..75a4c257 100644
  
      /// Many items fit, a name in the folder that is not a round's is left alone, and a round that
 diff --git a/crates/aib-timesave/src/lib.rs b/crates/aib-timesave/src/lib.rs
-index 1db594de..202c37e9 100644
+index 1db594de..fd0803a5 100644
 --- a/crates/aib-timesave/src/lib.rs
 +++ b/crates/aib-timesave/src/lib.rs
 @@ -9,9 +9,16 @@
@@ -31679,7 +32125,7 @@ index 1db594de..202c37e9 100644
  //! - [`shell`]: whether a script's line can end well though a part of it did not.
  //!
  //! With no plugin at all everything still works and everything runs. **In this version no plugin
-@@ -20,17 +27,32 @@
+@@ -20,17 +27,33 @@
  //! Idle it costs nothing: it is a program that ends; nothing stays behind, nothing polls.
  
  pub mod ask;
@@ -31694,6 +32140,7 @@ index 1db594de..202c37e9 100644
 +pub mod jobs;
  pub mod ledger;
 +pub mod made;
++pub mod old;
  pub mod pack;
 +pub mod page;
 +pub mod person;
@@ -32094,6 +32541,1162 @@ index 00000000..faea75c2
 +            assert_eq!(clear(d.path()).kept, ["made"], "reason: silence");
 +            assert!(d.path().join("far/e-1-0").is_dir(), "reason: behind_a_link");
 +            assert!(Made::new(d.path(), "a").is_err());
++        }
++    }
++}
+diff --git a/crates/aib-timesave/src/old.rs b/crates/aib-timesave/src/old.rs
+new file mode 100644
+index 00000000..be6e709b
+--- /dev/null
++++ b/crates/aib-timesave/src/old.rs
+@@ -0,0 +1,1150 @@
++//! What cargo built in the project's **other** work folders and nobody has used for a week. It
++//! comes back by itself with the next build, so with little room it is what can go.
++//!
++//! This is off until a person says so (`aib-timesave old on`): the folders are theirs. Then, once a
++//! day before a round, one that is found is only told of; it goes a day later at the earliest, when
++//! it still is as it was. Of a build folder only what cargo makes anew goes ([`KINDS`], beside
++//! cargo's own lock); programs, documents and whatever else lies there stay. All of this has to
++//! hold, and what cannot be seen is a no:
++//! - the work folder and the project's list of them name each other, in git's own files;
++//! - git leaves the build folder out, and it has the mark that cargo puts there (`CACHEDIR.TAG`);
++//! - nothing in it was changed or read for a week (where the disk does not note what is read, that
++//!   is not seen), no other disk or folder is put into it, no other repository lies in it, no work
++//!   folder leads to it by a link or cargo's settings, and no knife has a file to put back;
++//! - no build holds it (cargo's own locks: they stay, and are held here while the rest goes, so a
++//!   build that begins then waits);
++//! - no program works in that work folder or was started from it.
++
++use crate::round::{call, git};
++use aib_sys::fileid;
++use serde_json::{json, Value};
++use std::collections::{BTreeMap, BTreeSet};
++use std::fs::{File, Metadata, TryLockError};
++use std::path::{Path, PathBuf};
++use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
++
++/// Unused for so long.
++pub const IDLE: Duration = Duration::from_secs(7 * 24 * 3600);
++/// It was told of so long ago before it goes.
++const TOLD_MS: i64 = 24 * 3600 * 1000;
++/// All of it together may take so long; what is not looked at then is so the next day.
++const TIME: Duration = Duration::from_secs(20);
++const TAG: &str = "CACHEDIR.TAG";
++const MARK: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
++/// Others put the same mark; this is in cargo's.
++const BY: &str = "created by cargo";
++const LOCK: &str = ".cargo-lock";
++/// What goes, in this order: without the first, cargo takes none of the others for done.
++const KINDS: [&str; 4] = [".fingerprint", "incremental", "build", "deps"];
++
++/// A build folder, how much of it can be made anew, and why it stays. `None`: that may go.
++#[derive(Debug, Clone, PartialEq)]
++pub struct Found {
++    pub at: PathBuf,
++    pub bytes: u64,
++    pub stays: Option<&'static str>,
++}
++
++/// Where a program works and what it is started from. None: a program of ours did not say.
++pub type Places = Option<Vec<PathBuf>>;
++
++/// Programs of ours that never say where they are (they keep secrets), and build nothing.
++const QUIET: [&str; 8] = [
++    "sshd",
++    "sshd-session",
++    "(sd-pam)",
++    "ssh-agent",
++    "gpg-agent",
++    "scdaemon",
++    "gnome-keyring-d",
++    "fusermount3",
++];
++
++pub fn places() -> Places {
++    let mut dark: Option<BTreeSet<u32>> = None;
++    // one that is just ending does not say it either: such a one is gone at the next look
++    for _ in 0..3 {
++        let (out, mut now) = seen_places()?;
++        now.retain(|p| dark.as_ref().is_none_or(|d| d.contains(p)));
++        if now.is_empty() {
++            return Some(out);
++        }
++        dark = Some(now);
++    }
++    None
++}
++
++/// The places that are told, and which programs of ours tell nothing.
++fn seen_places() -> Option<(Vec<PathBuf>, BTreeSet<u32>)> {
++    use sysinfo::{ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, System, UpdateKind};
++    let mut sys = System::new().ok()?;
++    let kind = ProcessRefreshKind::nothing()
++        .with_cwd(UpdateKind::Always)
++        .with_exe(UpdateKind::Always)
++        .with_user(UpdateKind::Always)
++        .without_tasks();
++    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, kind);
++    let me = sys.process(sysinfo::Pid::from_u32(std::process::id()))?;
++    let mine = me.user_id()?.clone();
++    let (mut out, mut dark) = (Vec::new(), BTreeSet::new());
++    for p in sys.processes().values() {
++        if p.status() == ProcessStatus::Zombie {
++            continue;
++        }
++        let two = [p.cwd(), p.exe()];
++        let id = p.pid().as_u32();
++        // (the first of all starts the others, and builds nothing)
++        let quiet = || id == 1 || p.name().to_str().is_some_and(|n| QUIET.contains(&n));
++        // of others not all is told; what is ours has to be
++        if p.user_id().is_none_or(|u| *u == mine) && two[0].is_none() && !quiet() {
++            dark.insert(id);
++        }
++        out.extend(two.into_iter().flatten().map(Path::to_path_buf));
++    }
++    Some((out, dark))
++}
++
++/// A work folder of the project, and git's own folder of it.
++struct Work {
++    at: PathBuf,
++    git: PathBuf,
++}
++
++fn real_dir(p: &Path) -> bool {
++    std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir())
++}
++
++/// What a file of git names, after `word`, by its real name.
++fn named(file: &Path, word: &str) -> Option<PathBuf> {
++    let text = String::from_utf8(crate::ledger::own_file(file, 1 << 16).ok()?).ok()?;
++    let name = text.strip_prefix(word)?.trim_end_matches(['\n', '\r']);
++    file.parent()?.join(name).canonicalize().ok()
++}
++
++/// Do git's folder of a work folder and that folder name each other?
++fn both(at: &Path, git: &Path) -> bool {
++    let link = at.join(".git");
++    let (to, from) = (named(&link, "gitdir: "), named(&git.join("gitdir"), ""));
++    let link = link.canonicalize().ok();
++    link.is_some() && from == link && to.as_deref() == Some(git)
++}
++
++/// All work folders of the project that is at `root`, by their real names, and which one that is.
++/// Read from git's own files and not asked of git: a project can have git say what it likes.
++fn works(root: &Path) -> Option<(PathBuf, Vec<Work>)> {
++    let here = root.canonicalize().ok()?;
++    let has = |d: &&Path| std::fs::symlink_metadata(d.join(".git")).is_ok();
++    let top = here.ancestors().find(has)?.to_path_buf();
++    let own = top.join(".git");
++    let common = if real_dir(&own) {
++        // it would be that of another
++        (!own.join("commondir").exists()).then_some(own)?
++    } else {
++        let git = named(&own, "gitdir: ")?;
++        let common = named(&git.join("commondir"), "")?;
++        let in_it = git.parent() == Some(&common.join("worktrees"));
++        (in_it && both(&top, &git)).then_some(common)?
++    };
++    let mut out = Vec::new();
++    // the first one of all, where git's folder lies in it
++    if let Some(at) = common.parent().filter(|_| common.ends_with(".git")) {
++        if real_dir(&common) {
++            let (at, git) = (at.to_path_buf(), common.clone());
++            out.push(Work { at, git });
++        }
++    }
++    let list = common.join("worktrees");
++    if real_dir(&list) {
++        for e in std::fs::read_dir(&list).ok()? {
++            let git = e.ok()?.path();
++            let link = named(&git.join("gitdir"), "");
++            let Some(at) = link.as_deref().and_then(Path::parent) else {
++                continue;
++            };
++            if real_dir(&git) && both(at, &git) {
++                let at = at.to_path_buf();
++                out.push(Work { at, git });
++            }
++        }
++    }
++    Some((top, out))
++}
++
++/// Do they lie in each other?
++fn over(a: &Path, b: &Path) -> bool {
++    a.starts_with(b) || b.starts_with(a)
++}
++
++/// One that was found: where it is, in which work folder, and why it stays if that is known.
++struct Build {
++    at: PathBuf,
++    work: PathBuf,
++    linked: bool,
++}
++
++/// The folders of a work folder in which cargo may be started: its top, and where a `Cargo.toml` is.
++fn crates(work: &Path) -> Vec<PathBuf> {
++    let args = ["ls-files", "-z", "--", ":(glob)**/Cargo.toml"];
++    let all = git(work, &args).unwrap_or_default();
++    let all = all.split(|b| *b == 0).filter(|f| !f.is_empty());
++    let dir = |f: &[u8]| Some(work.join(Path::new(std::str::from_utf8(f).ok()?).parent()?));
++    let mut out: BTreeSet<PathBuf> = all.filter_map(dir).collect();
++    out.insert(work.to_path_buf());
++    out.into_iter().filter(|d| real_dir(d)).collect()
++}
++
++/// Where cargo's settings in `dir` and above it put what is built.
++fn set_to(dir: &Path) -> Vec<PathBuf> {
++    let mut out = Vec::new();
++    let home = std::env::var_os("CARGO_HOME").map(PathBuf::from);
++    let user = std::env::home_dir().map(|h| h.join(".cargo"));
++    let dirs = dir.ancestors().map(|d| d.join(".cargo"));
++    for d in dirs.chain(home).chain(user) {
++        for name in ["config.toml", "config"] {
++            let text = crate::ledger::own_file(&d.join(name), 1 << 20).unwrap_or_default();
++            for l in String::from_utf8_lossy(&text).lines() {
++                // (`build = { target-dir = "a" }` too; one too many is no harm)
++                let keys = ["target-dir", "build-dir"].iter();
++                let to = keys.filter_map(|k| l.split_once(k)?.1.split_once('='));
++                for to in to.map(|(_, to)| to.trim_start()) {
++                    let quote = to.chars().next().filter(|q| ['"', '\''].contains(q));
++                    let to = quote.and_then(|q| to[1..].split(q).next());
++                    // from the folder that `.cargo` lies in
++                    let from = d.parent().unwrap_or(&d);
++                    out.extend(to.and_then(|to| from.join(to).canonicalize().ok()));
++                }
++            }
++        }
++    }
++    out
++}
++
++/// The build folders of the project's other work folders.
++fn builds(root: &Path) -> Option<Vec<Build>> {
++    let (top, all) = works(root)?;
++    // where a link or a setting in one of them leads is used from there as well
++    let env = [
++        "CARGO_TARGET_DIR",
++        "CARGO_BUILD_TARGET_DIR",
++        "CARGO_BUILD_BUILD_DIR",
++    ];
++    let env = env.into_iter().filter_map(std::env::var_os);
++    let mut used: Vec<PathBuf> = env
++        .filter_map(|d| root.join(d).canonicalize().ok())
++        .collect();
++    let mut out = Vec::new();
++    let mut works: Vec<(&PathBuf, Option<&Work>)> = all.iter().map(|w| (&w.at, Some(w))).collect();
++    works.push((&top, None));
++    for (at, w) in works {
++        // one that a person has locked is not to be touched
++        let w = w.filter(|w| !top.starts_with(&w.at) && !w.git.join("locked").exists());
++        for d in crates(at) {
++            used.extend(set_to(&d).into_iter().filter(|to| !to.starts_with(at)));
++            for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
++                let p = e.path();
++                if e.file_type().is_ok_and(|t| t.is_symlink()) {
++                    used.extend(p.canonicalize());
++                } else if w.is_some_and(|w| is_build(&p, w)) {
++                    let (at, work) = (p, at.clone());
++                    let linked = false;
++                    out.push(Build { at, work, linked });
++                }
++            }
++        }
++    }
++    for b in &mut out {
++        b.linked = used.iter().any(|u| over(u, &b.at));
++    }
++    out.sort_by(|a, b| a.at.cmp(&b.at));
++    Some(out)
++}
++
++/// Has it cargo's mark and something that cargo makes anew, and does git leave it out?
++fn is_build(at: &Path, w: &Work) -> bool {
++    let tag = || {
++        let t = crate::ledger::own_file(&at.join(TAG), 4096);
++        t.is_ok_and(|t| t.starts_with(MARK) && String::from_utf8_lossy(&t).contains(BY))
++    };
++    let git = || {
++        // (`:(top)a` would be a pattern, and Windows writes its own strokes)
++        let name = at.strip_prefix(&w.at).ok()?.to_str()?;
++        let dir = format!("./{}/", name.replace(std::path::MAIN_SEPARATOR, "/"));
++        let out = call(&w.at, &["check-ignore", "-q", "--", &dir])?.0 == 0;
++        // without its list git takes nothing for its own
++        let list = w.git.join("index").is_file();
++        let args = ["--literal-pathspecs", "ls-files", "-z", "--", &dir];
++        let none = git(&w.at, &args)?.is_empty();
++        Some(out && list && none)
++    };
++    real_dir(at) && tag() && !kinds(at).is_empty() && git() == Some(true)
++}
++
++/// The folders of one kind of build each (`debug`, `<system>/release`): two deep at the most, and
++/// with cargo's own lock, without which nobody can say that no build is on.
++fn parts(at: &Path) -> Vec<PathBuf> {
++    let is = |d: &PathBuf| {
++        let lock = std::fs::symlink_metadata(d.join(LOCK));
++        lock.is_ok_and(|m| m.is_file()) && KINDS.iter().any(|k| real_dir(&d.join(k)))
++    };
++    let dirs = |d: &Path| {
++        let all = std::fs::read_dir(d).into_iter().flatten().flatten();
++        let all = all.map(|e| e.path()).filter(|p| real_dir(p));
++        all.collect::<Vec<_>>()
++    };
++    let mut out = Vec::new();
++    for d in dirs(at) {
++        match is(&d) {
++            true => out.push(d),
++            false => out.extend(dirs(&d).into_iter().filter(is)),
++        }
++    }
++    out.sort();
++    out
++}
++
++fn kinds(at: &Path) -> Vec<PathBuf> {
++    let of = |k: &'static str| parts(at).into_iter().map(move |d| d.join(k));
++    let all = KINDS.into_iter().flat_map(of);
++    all.filter(|p| real_dir(p)).collect()
++}
++
++/// What a walk through a build folder says, without going through a link.
++struct Seen {
++    /// Of what can be made anew.
++    bytes: u64,
++    newest: SystemTime,
++    /// Was one read after it was written? Else the disk may not note that.
++    noted: bool,
++}
++
++/// When it was changed or read last. Folders are read by us as well.
++fn last(m: &Metadata, name: &str) -> std::io::Result<SystemTime> {
++    let read = match m.is_file() && name != TAG && !is_lock(name) {
++        // (some systems do not note it)
++        true => m.accessed().unwrap_or(UNIX_EPOCH),
++        false => UNIX_EPOCH,
++    };
++    Ok(m.modified()?.max(read))
++}
++
++fn is_lock(name: &str) -> bool {
++    name.starts_with(".cargo") && name.ends_with("lock")
++}
++
++/// What lies in several folders at once is only partly gone when it goes from one.
++#[cfg(unix)]
++fn shared(m: &Metadata) -> u64 {
++    std::os::unix::fs::MetadataExt::nlink(m).max(1)
++}
++#[cfg(windows)]
++fn shared(_: &Metadata) -> u64 {
++    1
++}
++
++fn walk(at: &Path, end: Instant) -> Result<Seen, &'static str> {
++    let own = std::fs::symlink_metadata(at).map_err(|_| "not-seen")?;
++    let mut seen = Seen {
++        bytes: 0,
++        newest: own.modified().map_err(|_| "not-seen")?,
++        noted: false,
++    };
++    let kinds = kinds(at);
++    let disk = fileid::of(at, false).map_err(|_| "not-seen")?.volume;
++    // (a folder of the same disk can be put into another place too)
++    if crate::room::mounts().iter().any(|m| m.starts_with(at)) {
++        return Err("other-disk");
++    }
++    let mut todo = vec![(at.to_path_buf(), false)];
++    while let Some((d, goes)) = todo.pop() {
++        if Instant::now() > end {
++            return Err("too-long");
++        }
++        if d != at && fileid::of(&d, false).map_err(|_| "not-seen")?.volume != disk {
++            return Err("other-disk");
++        }
++        // a repository without a work folder has no other mark
++        if ["HEAD", "objects", "refs"]
++            .iter()
++            .all(|n| d.join(n).exists())
++        {
++            return Err("git");
++        }
++        for e in std::fs::read_dir(&d).map_err(|_| "not-seen")? {
++            let e = e.map_err(|_| "not-seen")?;
++            let m = e.metadata().map_err(|_| "not-seen")?;
++            let name = e.file_name();
++            let name = name.to_string_lossy();
++            seen.newest = seen.newest.max(last(&m, &name).map_err(|_| "not-seen")?);
++            seen.noted |= m.is_file() && m.accessed().ok() > m.modified().ok();
++            if [".git", ".hg", ".jj", ".svn"].contains(&&*name) {
++                return Err("git");
++            }
++            if m.is_dir() {
++                // a knife put its change into a source and has not taken it back
++                if d == at && name == "aib-knife" {
++                    return Err("knife");
++                }
++                let p = e.path();
++                let goes = goes || kinds.contains(&p);
++                todo.push((p, goes));
++            } else if goes {
++                seen.bytes += m.len() / shared(&m);
++            }
++        }
++    }
++    Ok(seen)
++}
++
++/// Cargo's locks of all that is in it: held as long as they are kept.
++fn hold(at: &Path) -> Result<Vec<File>, &'static str> {
++    let mut out = Vec::new();
++    for d in parts(at) {
++        for e in std::fs::read_dir(&d).map_err(|_| "not-seen")? {
++            let e = e.map_err(|_| "not-seen")?;
++            let file = e.file_type().is_ok_and(|t| t.is_file());
++            if !file || !is_lock(&e.file_name().to_string_lossy()) {
++                continue;
++            }
++            let f = std::fs::OpenOptions::new()
++                .read(true)
++                .write(true)
++                .open(e.path());
++            let f = f.map_err(|_| "not-seen")?;
++            match f.try_lock() {
++                Ok(()) => out.push(f),
++                Err(TryLockError::WouldBlock) => return Err("build"),
++                // this disk knows no locks
++                Err(TryLockError::Error(_)) => return Err("no-lock"),
++            }
++        }
++    }
++    Ok(out)
++}
++
++/// Looks at one: how much, when it was used last, and why it stays.
++fn look(
++    b: &Build,
++    places: &Places,
++    now: SystemTime,
++    end: Instant,
++) -> Result<Seen, (u64, &'static str)> {
++    let at = &b.at;
++    let seen = walk(at, end).map_err(|e| (0, e))?;
++    let why = || {
++        // a time to come is no time ago
++        let idle = now.duration_since(seen.newest).is_ok_and(|d| d >= IDLE);
++        if !idle {
++            return Some("used");
++        }
++        if !seen.noted {
++            return Some("reads-not-seen");
++        }
++        if b.linked {
++            return Some("linked");
++        }
++        let Some(places) = places else {
++            return Some("programs-not-seen");
++        };
++        if places.iter().any(|p| p.starts_with(&b.work)) {
++            return Some("program");
++        }
++        hold(at).err()
++    };
++    match why() {
++        Some(e) => Err((seen.bytes, e)),
++        None => Ok(seen),
++    }
++}
++
++/// All of them, only looked at. None: git's files do not say which work folders there are.
++pub fn find(root: &Path, places: &Places, now: SystemTime) -> Option<Vec<Found>> {
++    let end = Instant::now() + TIME;
++    let one = |b: Build| {
++        let (bytes, stays) = match look(&b, places, now, end) {
++            Ok(s) => (s.bytes, None),
++            Err((n, e)) => (n, Some(e)),
++        };
++        let at = b.at;
++        Found { at, bytes, stays }
++    };
++    Some(builds(root)?.into_iter().map(one).collect())
++}
++
++/// What became of them before a round.
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Went {
++    pub cleared: usize,
++    pub bytes: u64,
++    /// Told of now, by the name of their work folder: they may go in a day.
++    pub told: Vec<String>,
++    /// Bytes of those.
++    pub told_bytes: u64,
++}
++
++impl Went {
++    pub fn json(&self) -> Value {
++        json!({"cleared": self.cleared, "bytes": self.bytes, "told": self.told, "told_bytes": self.told_bytes})
++    }
++}
++
++/// One that was told of: which folder it was, when it was used last, and when it was told of.
++#[derive(Clone, PartialEq)]
++struct Told {
++    id: String,
++    newest: String,
++    at: i64,
++}
++
++fn read(file: &Path) -> (i64, BTreeMap<String, Told>) {
++    let v = || {
++        let text = crate::ledger::own_file(file, 1 << 20).ok()?;
++        let v: Value = serde_json::from_slice(&text).ok()?;
++        let one = |(k, v): (&String, &Value)| {
++            let word = |n: usize| v[n].as_str().map(str::to_owned);
++            let told = Told {
++                id: word(0)?,
++                newest: word(1)?,
++                at: v[2].as_i64()?,
++            };
++            Some((k.clone(), told))
++        };
++        let told = v["told"].as_object()?.iter().map(one);
++        Some((v["at"].as_i64()?, told.collect::<Option<_>>()?))
++    };
++    v().unwrap_or_default()
++}
++
++/// Once a day: those that were told of a day ago and are as they were go, the others are told of.
++/// None: not today. `own`: our folder of the project. `since`: when it was turned on. `say`: tells
++/// of it, and only what it has told of is taken for told.
++pub fn clear(
++    root: &Path,
++    own: &Path,
++    places: &Places,
++    (now, now_ms): (SystemTime, i64),
++    since: i64,
++    say: &mut dyn FnMut(&Went),
++) -> Option<Went> {
++    let file = own.join("old.json");
++    let (last, told) = read(&file);
++    // (a clock that was put back is no day to wait for)
++    if last >= since && (0..TOLD_MS).contains(&now_ms.saturating_sub(last)) {
++        return None;
++    }
++    let mut went = Went::default();
++    let mut next = serde_json::Map::new();
++    let end = Instant::now() + TIME;
++    for b in builds(root)? {
++        if aib_sys::stop::asked() {
++            break;
++        }
++        let (Some(key), Ok(id)) = (b.at.to_str(), fileid::of(&b.at, false)) else {
++            continue;
++        };
++        let Ok(seen) = look(&b, places, now, end) else {
++            continue;
++        };
++        let newest = seen.newest.duration_since(UNIX_EPOCH).unwrap_or_default();
++        let is = |at| Told {
++            id: format!("{}:{}", id.volume, id.id),
++            newest: newest.as_nanos().to_string(),
++            at,
++        };
++        let was = told.get(key).filter(|t| **t == is(t.at));
++        let was = was.filter(|t| (since..=now_ms).contains(&t.at));
++        if was.is_some_and(|t| now_ms.saturating_sub(t.at) >= TOLD_MS) {
++            let (gone, all) = take(&b.at, &seen, end);
++            went.bytes += gone;
++            went.cleared += usize::from(gone > 0 || all);
++            continue;
++        }
++        if was.is_none() {
++            let work = b.work.file_name().unwrap_or_default();
++            let work = work.to_string_lossy().into_owned();
++            went.told.push(work);
++            went.told_bytes += seen.bytes;
++        }
++        let t = is(was.map_or(now_ms, |t| t.at));
++        next.insert(key.to_owned(), json!([t.id, t.newest, t.at]));
++    }
++    say(&went);
++    // what is not kept is told of anew: nothing goes for that
++    let _ = crate::ledger::put_whole(&file, &json!({"at": now_ms, "told": next}).to_string());
++    Some(went)
++}
++
++/// Bytes that went, and whether all did. A build that begins now waits for the locks held here; one
++/// that was there since the look has left something newer. Cut off, cargo makes all of it anew, and
++/// the rest is found again.
++fn take(at: &Path, was: &Seen, end: Instant) -> (u64, bool) {
++    let Ok(_held) = hold(at) else {
++        return (0, false);
++    };
++    if !walk(at, end).is_ok_and(|s| s.newest == was.newest) {
++        return (0, false);
++    }
++    let mut well = true;
++    for p in kinds(at) {
++        well = well && !aib_sys::stop::asked() && std::fs::remove_dir_all(&p).is_ok();
++    }
++    let left = match well {
++        true => 0,
++        false => walk(at, Instant::now() + TIME).map_or(was.bytes, |s| s.bytes),
++    };
++    (was.bytes.saturating_sub(left), well)
++}
++
++/// Since when a person has it turned on (ms). For all projects, in our own folder of them.
++pub fn on_since(area: &Path) -> Option<i64> {
++    let text = crate::ledger::own_file(&area.join("old-builds"), 64).ok()?;
++    let text = std::str::from_utf8(&text).ok()?.trim();
++    text.strip_prefix("on ")?.parse().ok()
++}
++
++/// Turned off and on again, everything is told of anew.
++pub fn set(area: &Path, on: bool, now_ms: i64) -> std::io::Result<()> {
++    if on && on_since(area).is_some_and(|at| at <= now_ms) {
++        return Ok(());
++    }
++    std::fs::create_dir_all(area)?;
++    let text = if on {
++        format!("on {now_ms}")
++    } else {
++        "off".into()
++    };
++    crate::ledger::put_whole(&area.join("old-builds"), &text)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const DAY: i64 = 24 * 3600 * 1000;
++    const CARGOS: &str = "Signature: 8a477f597d28d172789f06886806bc55\n# This file is a cache directory tag created by cargo.\n";
++
++    struct World {
++        _d: tempfile::TempDir,
++        top: PathBuf,
++        root: PathBuf,
++        work: PathBuf,
++        own: PathBuf,
++    }
++
++    fn run(at: &Path, args: &[&str]) {
++        let set = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
++        let git = std::process::Command::new("git")
++            .current_dir(at)
++            .args(set)
++            .args(args)
++            .output()
++            .unwrap();
++        assert!(git.status.success(), "{args:?} {git:?}");
++    }
++
++    fn put(at: &Path, text: &str) {
++        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
++        std::fs::write(at, text).unwrap();
++    }
++
++    /// As cargo leaves it, for this system and for another one.
++    fn build(at: &Path) {
++        put(&at.join(TAG), CARGOS);
++        put(&at.join("doc/a/index.html"), "doc");
++        for d in ["debug", "x-y-z/release"] {
++            let d = at.join(d);
++            put(&d.join(".cargo-lock"), "");
++            put(&d.join(".cargo-build-lock"), "");
++            put(&d.join(".fingerprint/a/lib"), "1");
++            put(&d.join("incremental/a/b"), "2");
++            put(&d.join("build/a/out/c"), "3");
++            put(&d.join("deps/a.o"), "12345");
++            put(&d.join("a.exe"), "program");
++        }
++        // run once after it was written
++        let f = File::options().write(true).open(at.join("debug/a.exe"));
++        let read = SystemTime::now() + Duration::from_secs(1);
++        let times = std::fs::FileTimes::new().set_accessed(read);
++        f.unwrap().set_times(times).unwrap();
++    }
++
++    fn repo(at: &Path) {
++        std::fs::create_dir_all(at).unwrap();
++        run(at, &["init", "-q"]);
++        put(&at.join(".gitignore"), "/target\n/other\n");
++        run(at, &["add", "."]);
++        run(at, &["commit", "-qm", "a"]);
++    }
++
++    fn world() -> World {
++        let d = tempfile::tempdir().unwrap();
++        let top = d.path().canonicalize().unwrap();
++        let (root, work) = (top.join("p"), top.join("w"));
++        repo(&root);
++        let at = work.to_str().unwrap();
++        run(&root, &["worktree", "add", "-q", "--detach", at]);
++        build(&root.join("target"));
++        build(&work.join("target"));
++        let own = top.join("own");
++        std::fs::create_dir(&own).unwrap();
++        World {
++            _d: d,
++            top,
++            root,
++            work,
++            own,
++        }
++    }
++
++    fn later(days: u64) -> SystemTime {
++        SystemTime::now() + Duration::from_secs(days * 24 * 3600)
++    }
++
++    impl World {
++        /// Why each of them stays, by its name, for a round of the project at `root`.
++        fn of(&self, root: &Path, places: &Places) -> Option<Vec<(String, Option<&'static str>)>> {
++            let name = |f: &Found| {
++                let at = f.at.strip_prefix(&self.top).unwrap();
++                at.to_string_lossy().replace('\\', "/")
++            };
++            let all = find(root, places, later(8))?;
++            Some(all.iter().map(|f| (name(f), f.stays)).collect())
++        }
++        fn why(&self, places: &Places, now: SystemTime) -> Option<&'static str> {
++            let all = find(&self.root, places, now).unwrap();
++            assert_eq!(all.len(), 1, "reason: others_taken {all:?}");
++            assert_eq!(all[0].at, self.work.join("target"));
++            all[0].stays
++        }
++        fn one(&self, places: &Places) -> Option<&'static str> {
++            self.why(places, later(8))
++        }
++        fn clear(&self, places: &Places, day: i64) -> Option<Went> {
++            let when = (later(8), day * DAY + 5);
++            clear(&self.root, &self.own, places, when, 0, &mut |_| {})
++        }
++    }
++
++    #[test]
++    fn only_one_that_nobody_uses_may_go_and_whatever_is_not_seen_is_a_no() {
++        let w = world();
++        let none: Places = Some(Vec::new());
++        let t = w.work.join("target");
++        // (that of the project itself is not among them)
++        assert_eq!(w.one(&none), None);
++        let used = w.why(&none, later(6));
++        assert_eq!(used, Some("used"), "reason: still_used_taken");
++        let past = SystemTime::now() - Duration::from_secs(3600);
++        assert_eq!(w.why(&none, past), Some("used"), "reason: still_used_taken");
++        let there: Places = Some(vec![w.work.join("src")]);
++        assert_eq!(w.one(&there), Some("program"));
++        let beside: Places = Some(vec![w.root.clone(), w.top.join("w2")]);
++        assert_eq!(w.one(&beside), None);
++        let dark = w.one(&None);
++        assert_eq!(dark, Some("programs-not-seen"), "reason: unseen_is_nobody");
++        for lock in ["debug/.cargo-lock", "x-y-z/release/.cargo-build-lock"] {
++            let held = File::open(t.join(lock)).unwrap();
++            held.lock().unwrap();
++            assert_eq!(w.one(&none), Some("build"), "reason: taken_from_a_build");
++        }
++        std::fs::create_dir(t.join("aib-knife")).unwrap();
++        assert_eq!(w.one(&none), Some("knife"));
++        std::fs::remove_dir(t.join("aib-knife")).unwrap();
++        // a work folder, or any other repository, in it
++        put(&t.join("wt/.git"), "gitdir: x");
++        assert_eq!(w.one(&none), Some("git"), "reason: repository_taken");
++        std::fs::remove_dir_all(t.join("wt")).unwrap();
++        assert_eq!(w.one(&none), None);
++        put(&t.join("debug/build/my/objects/a"), "");
++        put(&t.join("debug/build/my/refs/a"), "");
++        put(&t.join("debug/build/my/HEAD"), "ref: a");
++        assert_eq!(w.one(&none), Some("git"), "reason: repository_taken");
++        std::fs::remove_dir_all(t.join("debug/build/my")).unwrap();
++        // read only: a program that was built there and is only run
++        let f = File::options().write(true).open(t.join("debug/a.exe"));
++        let times = std::fs::FileTimes::new().set_accessed(later(5));
++        f.unwrap().set_times(times).unwrap();
++        assert_eq!(w.one(&none), Some("used"), "reason: read_is_unused");
++        // our own look at it is no use of it
++        let tag = File::options()
++            .write(true)
++            .open(t.join("debug/.cargo-lock"));
++        let f = File::options().write(true).open(t.join("debug/a.exe"));
++        let f = f.unwrap();
++        let read = |secs| {
++            let read = SystemTime::now() + Duration::from_secs(secs);
++            f.set_times(std::fs::FileTimes::new().set_accessed(read))
++                .unwrap();
++        };
++        read(1);
++        tag.unwrap().set_times(times).unwrap();
++        assert_eq!(w.one(&none), None, "reason: our_look_is_use");
++        // nothing was ever read: this disk may not note it
++        f.set_modified(SystemTime::now()).unwrap();
++        f.set_times(std::fs::FileTimes::new().set_accessed(UNIX_EPOCH))
++            .unwrap();
++        let dark = w.one(&None);
++        assert!(["reads-not-seen", "programs-not-seen"].contains(&dark.unwrap()));
++    }
++
++    #[test]
++    fn what_is_no_build_of_cargo_in_a_work_folder_of_the_project_is_not_among_them() {
++        let w = world();
++        let none: Places = Some(Vec::new());
++        let t = w.work.join("target");
++        let named = |what: &str| {
++            let all = w.of(&w.root, &none).unwrap();
++            assert!(all.is_empty(), "reason: {what} {all:?}");
++        };
++        // the mark of another program, and none
++        put(&t.join(TAG), &CARGOS.replace("by cargo", "by other"));
++        named("no_mark");
++        put(&t.join(TAG), &CARGOS.replace("8a", "8b"));
++        named("no_mark");
++        std::fs::remove_file(t.join(TAG)).unwrap();
++        named("no_mark");
++        // cargo's lock lies deeper than cargo puts it, and nowhere
++        let far = w.work.join("other/exp/target/debug");
++        put(&w.work.join("other").join(TAG), CARGOS);
++        put(&far.join(LOCK), "");
++        put(&far.join("deps/a"), "");
++        put(&w.work.join("other/build/mine"), "");
++        put(&w.work.join("other/debug/deps/a"), "");
++        named("folder_of_a_person");
++        std::fs::remove_dir_all(w.work.join("other")).unwrap();
++        build(&t);
++        // something in it that git follows, and one that git does not leave out
++        run(&w.work, &["add", "-f", "target/debug/deps/a.o"]);
++        named("followed");
++        run(&w.work, &["rm", "-rq", "--cached", "target"]);
++        put(&w.work.join(".gitignore"), "");
++        named("not_left_out");
++        put(&w.work.join(".gitignore"), "/target\n/other\n");
++        assert_eq!(w.one(&none), None);
++        let index = w.root.join(".git/worktrees/w/index");
++        std::fs::rename(&index, w.top.join("index")).unwrap();
++        named("no_list");
++        std::fs::rename(w.top.join("index"), &index).unwrap();
++        // a person holds the work folder
++        let work = w.work.to_str().unwrap();
++        run(&w.root, &["worktree", "lock", work]);
++        named("locked");
++        run(&w.root, &["worktree", "unlock", work]);
++        #[cfg(unix)]
++        {
++            use std::os::unix::fs::symlink;
++            // a link leads to it: from the project itself, and one lies in its place
++            symlink(&t, w.root.join("link")).unwrap();
++            assert_eq!(w.one(&none), Some("linked"), "reason: used_from_there");
++            std::fs::remove_file(w.root.join("link")).unwrap();
++            std::fs::rename(&t, w.top.join("t")).unwrap();
++            symlink(w.top.join("t"), &t).unwrap();
++            named("behind_a_link");
++        }
++    }
++
++    /// Not only the top of a work folder has one, and not only a link leads to it.
++    #[test]
++    fn one_deeper_in_a_work_folder_is_seen_and_so_are_the_settings_that_name_it() {
++        let w = world();
++        let none: Places = Some(Vec::new());
++        for at in [&w.root, &w.work] {
++            put(&at.join("rust/Cargo.toml"), "[package]");
++            put(&at.join(".gitignore"), "target\n");
++            run(at, &["add", "."]);
++        }
++        build(&w.work.join("rust/target"));
++        let all = |a, b| {
++            let all = [("w/rust/target", a), ("w/target", b)];
++            Some(all.map(|(n, w)| (n.to_owned(), w)).to_vec())
++        };
++        assert_eq!(w.of(&w.root, &none), all(None, None), "reason: not_found");
++        let there: Places = Some(vec![w.work.clone()]);
++        let used = Some("program");
++        assert_eq!(w.of(&w.root, &there), all(used, used));
++        let set = |at: &str, to: &str, key: &str| {
++            put(
++                &w.root.join(at),
++                &format!("[build]\n {key} = \"{to}\" # x\n"),
++            );
++        };
++        let linked = Some("linked");
++        set(".cargo/config.toml", "../w/target", "target-dir");
++        assert_eq!(
++            w.of(&w.root, &none),
++            all(None, linked),
++            "reason: ours_taken"
++        );
++        set(".cargo/config.toml", "target", "target-dir");
++        assert_eq!(w.of(&w.root, &none), all(None, None));
++        put(
++            &w.root.join(".cargo/config.toml"),
++            "build = { target-dir = '../w/target' }",
++        );
++        assert_eq!(
++            w.of(&w.root, &none),
++            all(None, linked),
++            "reason: ours_taken"
++        );
++        put(&w.root.join(".cargo/config.toml"), "");
++        set("rust/.cargo/config", "../../w/rust/target", "build-dir");
++        assert_eq!(
++            w.of(&w.root, &none),
++            all(linked, None),
++            "reason: ours_taken"
++        );
++        // its own settings that lead to its own are no reason
++        std::fs::remove_dir_all(w.root.join("rust/.cargo")).unwrap();
++        put(
++            &w.work.join(".cargo/config.toml"),
++            "build.target-dir = 'target'",
++        );
++        assert_eq!(w.of(&w.root, &none), all(None, None));
++        #[cfg(unix)]
++        {
++            let to = w.work.join("target");
++            std::os::unix::fs::symlink(to, w.root.join("rust/target")).unwrap();
++            assert_eq!(
++                w.of(&w.root, &none),
++                all(None, linked),
++                "reason: ours_taken"
++            );
++        }
++    }
++
++    /// What `.git` says is the project's own word: only what the other side says as well counts.
++    #[test]
++    fn a_project_that_names_folders_of_another_gets_none_of_them() {
++        let w = world();
++        let none: Places = Some(Vec::new());
++        // seen from the other work folder, that of the first one is there; from a folder in it too
++        let first = Some(vec![("p/target".to_owned(), None)]);
++        assert_eq!(w.of(&w.work, &none), first);
++        std::fs::create_dir(w.work.join("sub")).unwrap();
++        assert_eq!(w.of(&w.work.join("sub"), &none), first);
++        // one that lies in the project's own folder is another work folder too, not the other way
++        let in_it = w.root.join("in");
++        run(&w.root, &["worktree", "add", "-q", "--detach", "in"]);
++        assert_eq!(
++            w.of(&in_it, &none),
++            Some(vec![("w/target".to_owned(), None)])
++        );
++        let evil = w.top.join("evil");
++        repo(&evil);
++        assert_eq!(w.of(&evil, &none), Some(Vec::new()));
++        let git = evil.join(".git");
++        let theirs = w.root.join(".git");
++        // it says that its git's folder is the other's
++        put(&git.join("commondir"), theirs.to_str().unwrap());
++        assert_eq!(w.of(&evil, &none), None, "reason: taken_from_another");
++        std::fs::remove_file(git.join("commondir")).unwrap();
++        // it lists a folder of the other, and a mere folder of its own
++        for x in ["x", "y"] {
++            put(&git.join("worktrees").join(x).join("index"), "");
++        }
++        put(
++            &git.join("worktrees/x/gitdir"),
++            w.work.join(".git").to_str().unwrap(),
++        );
++        build(&evil.join("sub/target"));
++        put(
++            &git.join("worktrees/y/gitdir"),
++            evil.join("sub/.git").to_str().unwrap(),
++        );
++        assert_eq!(
++            w.of(&evil, &none),
++            Some(Vec::new()),
++            "reason: taken_from_another"
++        );
++        // it is a work folder of the other, by its own word alone
++        std::fs::remove_dir_all(&git).unwrap();
++        for to in [theirs.clone(), theirs.join("worktrees/w")] {
++            put(&git, &format!("gitdir: {}\n", to.display()));
++            assert_eq!(w.of(&evil, &none), None, "reason: taken_from_another");
++        }
++        #[cfg(unix)]
++        {
++            std::fs::remove_file(&git).unwrap();
++            run(&evil, &["init", "-q"]);
++            let list = git.join("worktrees");
++            std::os::unix::fs::symlink(theirs.join("worktrees"), &list).unwrap();
++            assert_eq!(
++                w.of(&evil, &none),
++                Some(Vec::new()),
++                "reason: taken_from_another"
++            );
++            std::fs::remove_dir_all(&git).unwrap();
++            std::os::unix::fs::symlink(&theirs, &git).unwrap();
++            assert_eq!(w.of(&evil, &none), None, "reason: taken_from_another");
++        }
++    }
++
++    #[test]
++    fn it_is_told_of_first_and_goes_a_day_later_when_it_still_may() {
++        let w = world();
++        let none: Places = Some(Vec::new());
++        let t = w.work.join("target");
++        let first = w.clear(&none, 100).unwrap();
++        let said = (first.cleared, &*first.told);
++        assert_eq!(said, (0, &["w".to_owned()][..]), "reason: gone_unsaid");
++        assert!(t.join("debug/deps/a.o").is_file() && first.told_bytes == 16);
++        // once a day
++        let when = (later(8), 100 * DAY + 6);
++        assert_eq!(clear(&w.root, &w.own, &none, when, 0, &mut |_| {}), None);
++        // another folder by now, or used in between: told of anew
++        std::fs::rename(&t, w.work.join("other")).unwrap();
++        build(&t);
++        std::fs::remove_dir_all(w.work.join("other")).unwrap();
++        let next = w.clear(&none, 101).unwrap();
++        assert_eq!(
++            (next.cleared, next.told.len()),
++            (0, 1),
++            "reason: another_taken"
++        );
++        let f = File::options().write(true).open(t.join("debug/deps/a.o"));
++        let soon = SystemTime::now() + Duration::from_secs(60);
++        f.unwrap().set_modified(soon).unwrap();
++        let next = w.clear(&none, 102).unwrap();
++        assert_eq!(
++            (next.cleared, next.told.len()),
++            (0, 1),
++            "reason: used_since"
++        );
++        // in use on that day: it stays, and begins again
++        let used: Places = Some(vec![w.work.clone()]);
++        let busy = w.clear(&used, 103);
++        assert_eq!(busy, Some(Went::default()), "reason: taken_from_a_program");
++        assert_eq!(w.clear(&none, 104).unwrap().told.len(), 1);
++        // turned off and on since then
++        let when = (later(8), 105 * DAY + 5);
++        let anew = clear(&w.root, &w.own, &none, when, 105 * DAY, &mut |_| {}).unwrap();
++        assert_eq!(
++            (anew.cleared, anew.told.len()),
++            (0, 1),
++            "reason: gone_unsaid"
++        );
++        // a link in it leads to a build folder elsewhere
++        let mine = w.top.join("mine");
++        put(&mine.join(LOCK), "");
++        put(&mine.join("deps/a"), "");
++        #[cfg(unix)]
++        std::os::unix::fs::symlink(&mine, t.join("mine")).unwrap();
++        let gone = w.clear(&none, 106).unwrap();
++        assert!(mine.join("deps/a").is_file(), "reason: behind_a_link");
++        assert_eq!((gone.cleared, gone.told.len(), gone.bytes), (1, 0, 16));
++        for d in ["debug", "x-y-z/release"] {
++            for k in KINDS {
++                assert!(!t.join(d).join(k).exists(), "reason: stays {d} {k}");
++            }
++            // its programs, and what a build that begins now waits for
++            assert!(t.join(d).join("a.exe").is_file() && t.join(d).join(LOCK).is_file());
++        }
++        assert!(
++            t.join("doc/a/index.html").is_file(),
++            "reason: too_much_gone"
++        );
++        let ours = w.root.join("target/debug/deps/a.o");
++        assert!(ours.is_file(), "reason: ours_taken");
++        // there is nothing more in it that could go
++        assert_eq!(w.of(&w.root, &none), Some(Vec::new()));
++    }
++
++    #[test]
++    fn what_was_not_told_is_not_kept_as_told() {
++        let w = world();
++        let none: Places = Some(Vec::new());
++        let file = w.own.join("old.json");
++        let mut before = None;
++        let when = (later(8), 100 * DAY);
++        let mut say = |s: &Went| before = Some((file.exists(), s.told.len()));
++        clear(&w.root, &w.own, &none, when, 0, &mut say);
++        assert_eq!(before, Some((false, 1)), "reason: kept_unsaid");
++        assert!(file.exists());
++        // a damaged note, and one of a time to come, count for nothing
++        let day = |at: i64| {
++            let text = std::fs::read_to_string(&file).unwrap();
++            let mut v: Value = serde_json::from_str(&text).unwrap();
++            let told = v["told"].as_object_mut().unwrap();
++            told.values_mut().next().unwrap()[2] = json!(at);
++            v["at"] = json!(i64::MIN);
++            put(&file, &v.to_string());
++            w.clear(&none, 200).unwrap()
++        };
++        let to_come = day(300 * DAY);
++        assert_eq!(
++            (to_come.cleared, to_come.told.len()),
++            (0, 1),
++            "reason: kept_unsaid"
++        );
++        assert_eq!(day(i64::MIN).cleared, 0, "reason: gone_unsaid");
++        put(&file, "{\"at\":1,\"told\":{\"a\":7}}");
++        assert_eq!(w.clear(&none, 200).unwrap().told.len(), 1);
++    }
++
++    /// Something newer than the look: a build was on between that and the locks.
++    #[test]
++    fn what_was_built_after_the_look_stays() {
++        let w = world();
++        let t = w.work.join("target");
++        let end = Instant::now() + TIME;
++        let seen = walk(&t, end).ok().unwrap();
++        let f = File::options().write(true).open(t.join("debug/a.exe"));
++        let soon = SystemTime::now() + Duration::from_secs(60);
++        f.unwrap().set_modified(soon).unwrap();
++        assert_eq!(
++            take(&t, &seen, end),
++            (0, false),
++            "reason: taken_from_a_build"
++        );
++        let seen = walk(&t, end).ok().unwrap();
++        let held = File::open(t.join("debug/.cargo-lock")).unwrap();
++        held.lock().unwrap();
++        assert_eq!(
++            take(&t, &seen, end),
++            (0, false),
++            "reason: taken_from_a_build"
++        );
++        held.unlock().unwrap();
++        assert_eq!(take(&t, &seen, end), (16, true));
++    }
++
++    #[test]
++    fn where_the_programs_are_is_seen() {
++        let d = tempfile::tempdir().unwrap();
++        let at = d.path().canonicalize().unwrap();
++        // it waits for what is never written to it
++        let mut c = std::process::Command::new("git")
++            .args(["hash-object", "--stdin"])
++            .current_dir(&at)
++            .stdin(std::process::Stdio::piped())
++            .stdout(std::process::Stdio::null())
++            .spawn()
++            .unwrap();
++        let all = places();
++        c.kill().unwrap();
++        c.wait().unwrap();
++        let all = all.expect("reason: nothing_seen");
++        let plain = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
++        assert!(
++            all.iter().any(|p| plain(p) == at),
++            "reason: not_seen {all:?}"
++        );
++    }
++
++    #[test]
++    fn it_is_off_until_a_person_says_so() {
++        let d = tempfile::tempdir().unwrap();
++        let area = d.path().join("a");
++        assert_eq!(on_since(&area), None, "reason: on_by_itself");
++        set(&area, true, 5).unwrap();
++        set(&area, true, 9).unwrap();
++        assert_eq!(on_since(&area), Some(5), "reason: told_anew_for_nothing");
++        set(&area, false, 10).unwrap();
++        assert_eq!(on_since(&area), None);
++        set(&area, true, 11).unwrap();
++        assert_eq!(on_since(&area), Some(11));
++        for text in ["only", "on", "on x"] {
++            put(&area.join("old-builds"), text);
++            assert_eq!(on_since(&area), None);
 +        }
 +    }
 +}
@@ -35316,10 +36919,10 @@ index 00000000..074960a7
 +}
 diff --git a/crates/aib-timesave/src/php_text.rs b/crates/aib-timesave/src/php_text.rs
 new file mode 100644
-index 00000000..7092b8e5
+index 00000000..acbb56ed
 --- /dev/null
 +++ b/crates/aib-timesave/src/php_text.rs
-@@ -0,0 +1,535 @@
+@@ -0,0 +1,555 @@
 +//! What a source of PHP says about itself, as far as its words tell: which classes are in it, and
 +//! whether it goes round what PHP tells of ([`crate::php`]). It is no parser: whatever it does not
 +//! know makes the answer the careful one.
@@ -35406,8 +37009,9 @@ index 00000000..7092b8e5
 +    let mut open: Vec<bool> = Vec::new();
 +    let (mut spaces, mut left) = (0, false);
 +    let (mut space, mut function) = (false, false);
-+    // a class without a name, open since so many brackets
++    // a class without a name: open since so many brackets, or said and not begun
 +    let (mut bare, mut odd) = (None, false);
++    let (mut round, mut said) = (0usize, Vec::new());
 +    for (n, w) in words.iter().enumerate() {
 +        let before = |k: usize| n.checked_sub(k).map_or("", |n| words[n].as_str());
 +        let after = words.get(n + 1).map_or("", String::as_str);
@@ -35415,7 +37019,16 @@ index 00000000..7092b8e5
 +        let named = member(words, n) || names.contains(&&*before(1).to_ascii_lowercase());
 +        match w.to_ascii_lowercase().as_str() {
 +            "{" if space => space = false,
-+            "{" => open.push(std::mem::take(&mut function)),
++            "{" => {
++                // (one inside its `(…)` is not its own)
++                if said.last() == Some(&(open.len(), round)) {
++                    said.pop();
++                    bare = bare.or(Some(open.len()));
++                }
++                open.push(std::mem::take(&mut function));
++            }
++            "(" => round += 1,
++            ")" => round = round.saturating_sub(1),
 +            "}" => {
 +                open.pop();
 +                bare = bare.filter(|n| *n < open.len());
@@ -35426,8 +37039,15 @@ index 00000000..7092b8e5
 +            "return" if !named && !open.contains(&true) => left = true,
 +            // (`if (!defined(…)) { exit; }` would end the others as well)
 +            "exit" | "die" if !named && open.is_empty() => left = true,
-+            "class" if before(1).eq_ignore_ascii_case("new") => bare = Some(open.len()),
-+            // `Foo::class`, `new class`
++            // `new class`, `new readonly class`, `new #[A] class`; none has such a name
++            "class"
++                if !named
++                    && ["(", "{", "extends", "implements"]
++                        .contains(&&*after.to_ascii_lowercase()) =>
++            {
++                said.push((open.len(), round))
++            }
++            // `Foo::class`
 +            "class" if !named => {
 +                if !after.starts_with(|c: char| c.is_alphabetic() || c == '_' || !c.is_ascii()) {
 +                    continue;
@@ -35770,6 +37390,9 @@ index 00000000..7092b8e5
 +            "if (A): class ATest extends T {} endif;",
 +            "class_exists('N\\\\BTest');",
 +            "$a = new class extends T { function testA() {} };",
++            "class ATest extends T {} $a = new readonly class { function testA() {} };",
++            "class ATest extends T {} $a = new class(new class {}) extends T { function testA() {} };",
++            "class ATest extends T {} $a = new #[B(1)] class extends T { function testA() {} };",
 +            "switch (A) { default: class ATest extends T {} }",
 +            "class_alias(A::class, 'ATest');",
 +            "class ATest { static function suite() {} }",
@@ -35795,7 +37418,7 @@ index 00000000..7092b8e5
 +            ),
 +            (
 +                "ATest.php",
-+                "class ATest extends T {} $a = new class(1) extends T { function testA() {} };",
++                "class ATest extends T {} $a = new class(function () { return 1; }) extends T { function testA() {} };",
 +            ),
 +            (
 +                "ATest.php",
@@ -36670,21 +38293,22 @@ index 00000000..58b86448
 +}
 diff --git a/crates/aib-timesave/src/room.rs b/crates/aib-timesave/src/room.rs
 new file mode 100644
-index 00000000..7b95b799
+index 00000000..64e830ed
 --- /dev/null
 +++ b/crates/aib-timesave/src/room.rs
-@@ -0,0 +1,322 @@
+@@ -0,0 +1,383 @@
 +//! A look round before a round, and after it: how much room is on the disks, whether others are
 +//! building or testing here, and what rounds that were cut off left ([`crate::made`]). It belongs
 +//! to the base: it is done with all four plugins off as well.
 +//!
-+//! It stops nobody and waits for nobody in this version. What it cannot see it says, and never
-+//! takes for "nothing there".
++//! It stops nobody. It waits for others only when it is told to, and no longer than that. What it
++//! cannot see it says, and never takes for "nothing there".
 +
 +use crate::made::{clear, Left};
 +use serde_json::{json, Value};
 +use std::collections::{BTreeMap, BTreeSet, HashMap};
 +use std::path::Path;
++use std::time::{Duration, Instant};
 +
 +/// With less than this left on a disk a build may fail for no fault of the project.
 +pub const LITTLE: u64 = 2 << 30;
@@ -36697,6 +38321,10 @@ index 00000000..7b95b799
 +    /// Programs of others that build or test, by name, and how many of each. None: not known.
 +    pub busy: Option<BTreeMap<String, usize>>,
 +    pub left: Left,
++    /// Seconds that were waited for others.
++    pub waited: Option<f64>,
++    /// Old build folders ([`crate::old`]). None: that is off, or was done today.
++    pub old: Option<crate::old::Went>,
 +}
 +
 +impl Room {
@@ -36711,6 +38339,26 @@ index 00000000..7b95b799
 +            passing: free(&std::env::temp_dir()),
 +            busy: others(),
 +            left,
++            ..Room::default()
++        }
++    }
++
++    /// Waits until nobody else builds or tests here, up to `most`; then it is as it is. Asked to
++    /// stop, it ends at once.
++    pub fn wait(&mut self, most: Duration) {
++        let start = Instant::now();
++        let step = Duration::from_secs(5);
++        let busy = |b: &Option<BTreeMap<String, usize>>| b.as_ref().is_some_and(|b| !b.is_empty());
++        while busy(&self.busy) && start.elapsed() < most && !aib_sys::stop::asked() {
++            let next = most.min(start.elapsed() + step);
++            while start.elapsed() < next && !aib_sys::stop::asked() {
++                let short = next.saturating_sub(start.elapsed());
++                // ADR 0005 named exception: others end when they end, and nothing tells of it
++                #[allow(clippy::disallowed_methods)]
++                std::thread::sleep(short.min(Duration::from_millis(200)));
++            }
++            self.waited = Some(start.elapsed().as_secs_f64());
++            self.busy = others();
 +        }
 +    }
 +
@@ -36721,7 +38369,8 @@ index 00000000..7b95b799
 +    }
 +
 +    pub fn json(&self) -> Value {
-+        json!({"free": self.free, "passing": self.passing, "busy": self.busy, "left": left(&self.left)})
++        json!({"free": self.free, "passing": self.passing, "busy": self.busy, "left": left(&self.left),
++            "waited": self.waited, "old": self.old.as_ref().map(crate::old::Went::json)})
 +    }
 +}
 +
@@ -36749,8 +38398,9 @@ index 00000000..7b95b799
 +
 +/// Everything that is mounted, also what is no disk (a folder in the memory): how much room that
 +/// has is not in the list of the disks.
-+fn mounts() -> Vec<std::path::PathBuf> {
-+    let text = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
++pub(crate) fn mounts() -> Vec<std::path::PathBuf> {
++    let text = std::fs::read("/proc/self/mountinfo").unwrap_or_default();
++    let text = String::from_utf8_lossy(&text);
 +    let at = text.lines().filter_map(|l| l.split(' ').nth(4));
 +    // a space, a tab, a line and a backslash are written as numbers there
 +    let marks = [
@@ -36866,10 +38516,16 @@ index 00000000..7b95b799
 +        seen
 +    };
 +    let ours = above(me);
++    // one of us that runs nothing only waits, as this one may, and so does whoever started it
++    let runs = |id: u32| from.values().any(|up| *up == id);
++    let idle = all
++        .iter()
++        .filter(|p| tool(p) == Some("aib-timesave") && !runs(p.id));
++    let waits: BTreeSet<u32> = idle.flat_map(|p| above(p.id)).collect();
 +    let mut out = BTreeMap::new();
 +    for p in all {
 +        let Some(t) = tool(p) else { continue };
-+        if !ours.contains(&p.id) && !above(p.id).contains(&me) {
++        if !ours.contains(&p.id) && !waits.contains(&p.id) && !above(p.id).contains(&me) {
 +            *out.entry(t.to_owned()).or_default() += 1;
 +        }
 +    }
@@ -36941,7 +38597,11 @@ index 00000000..7b95b799
 +            ),
 +            proc(24, 1, "python3.12 -m pytest"),
 +            proc(25, 1, "php -d memory_limit=-1 vendor/bin/phpunit"),
++            proc(26, 1, "aib-timesave check"),
++            proc(27, 26, "sh -c true"),
 +            // no builds
++            proc(28, 29, "aib-timesave check --wait 5"),
++            proc(29, 1, "make test"),
 +            proc(30, 1, "node server.js --test jest"),
 +            proc(31, 1, "vim /q/cargo"),
 +            // numbers that go round
@@ -36949,6 +38609,7 @@ index 00000000..7b95b799
 +            proc(41, 40, "sh"),
 +        ];
 +        let want = [
++            ("aib-timesave", 1),
 +            ("cargo", 1),
 +            ("make", 1),
 +            ("phpunit", 1),
@@ -36994,6 +38655,29 @@ index 00000000..7b95b799
 +        assert!(r.free.is_some_and(|b| b > 0), "{r:?}");
 +        assert!(r.busy.is_some(), "{r:?}");
 +        assert_eq!(r.left, Left::default());
++    }
++
++    #[test]
++    fn it_waits_for_others_only_as_long_as_it_is_told() {
++        let busy = |n: usize| Room {
++            busy: Some((0..n).map(|k| (format!("cargo{k}"), 1)).collect()),
++            ..Room::default()
++        };
++        let long = Duration::from_secs(600);
++        let mut r = busy(0);
++        r.wait(long);
++        assert_eq!(r.waited, None, "reason: waited_for_nobody");
++        let mut r = busy(1);
++        r.wait(Duration::ZERO);
++        assert_eq!((r.waited, r.busy.unwrap().len()), (None, 1));
++        let mut r = Room::default();
++        // who is there is not known
++        r.wait(long);
++        assert_eq!(r.waited, None, "reason: waited_for_nobody");
++        let mut r = busy(1);
++        r.wait(Duration::from_millis(30));
++        let waited = r.waited.unwrap();
++        assert!((0.03..5.0).contains(&waited), "reason: too_long {waited}");
 +    }
 +}
 diff --git a/crates/aib-timesave/src/round.rs b/crates/aib-timesave/src/round.rs
@@ -40452,7 +42136,7 @@ index 00000000..c38de148
 +    }
 +}
 diff --git a/crates/aib-timesave/src/words.rs b/crates/aib-timesave/src/words.rs
-index 38019338..c593cc90 100644
+index 38019338..c0cc6a4e 100644
 --- a/crates/aib-timesave/src/words.rs
 +++ b/crates/aib-timesave/src/words.rs
 @@ -58,6 +58,130 @@ const LINES: &[Line] = &[
@@ -40607,7 +42291,7 @@ index 38019338..c593cc90 100644
      ("go-on", ["To go on from here", "要接著跑", "続きから実行", "이어서 실행"]),
      ("go-on-knives", ["To go on from here, run the same line with --continue", "要接著跑，同一行指令後面加上 --continue 再執行一次", "続きから実行するには、同じ行に --continue を付ける", "이어서 하려면 같은 줄에 --continue를 붙여 실행"]),
      ("left-out", ["{} tests left out", "略過 {} 支測試", "スキップ {} 件", "건너뛴 테스트 {}개"]),
-@@ -151,6 +282,11 @@ const LINES: &[Line] = &[
+@@ -151,6 +282,31 @@ const LINES: &[Line] = &[
      ("expected", ["the test that should fail", "應該要紅的測試", "失敗するはずのテスト", "실패해야 할 테스트"]),
      ("not-release", ["This is an everyday check, no proof for going live.", "這只是平常的檢查，不能當作上線前的證明。", "これは普段の確認で、公開してよい証明にはならない。", "평소 확인일 뿐, 배포해도 된다는 증명은 아님."]),
      ("bad-rows", ["Lines of the record that could not be read (something may be missing here)", "紀錄裡讀不懂的行數（這裡可能少列東西）", "読めない記録の行数（ここに抜けがあるかもしれない）", "읽을 수 없는 기록 줄 수 (여기에 빠진 것이 있을 수 있음)"]),
@@ -40615,11 +42299,31 @@ index 38019338..c593cc90 100644
 +    ("room-busy", ["Others are building or testing on this computer: {}. It may take longer.", "這台電腦上有別人在編或在測：{}。這次可能會比較久。", "この機械で他のビルドやテストが動いている：{}。時間が長くなるかもしれない。", "이 컴퓨터에서 다른 빌드나 테스트가 실행 중: {}. 더 오래 걸릴 수 있음."]),
 +    ("room-little", ["Only {} left on the disk: something may fail for that alone.", "硬碟只剩 {}，可能只是因為空間不夠就沒過。", "ディスクの空きは {} だけ。空き不足だけで失敗するかもしれない。", "디스크 여유가 {}뿐임. 공간 부족만으로 실패할 수 있음."]),
 +    ("room-dark", ["It could not be seen how much room the disk has, or who else is building here.", "看不到硬碟剩多少，或看不到有沒有別人在編。", "ディスクの空き、または他のビルドの有無を確認できなかった。", "디스크 여유나 다른 빌드가 있는지 볼 수 없었음."]),
++    ("room-waited", ["Waited {} seconds for others.", "等了別人 {} 秒。", "他の処理を {} 秒待った。", "다른 작업을 {}초 기다림."]),
++    ("old-cleared", ["Taken away: {} build folder(s) that nobody had used for a week ({}). The next build there takes longer.", "已清掉 {} 個一星期沒人用的編譯夾（{}）。下次在那裡編會比較久。", "一週間使われていないビルド用フォルダを {} 個片付けた（{}）。次のビルドは時間がかかる。", "일주일 동안 쓰지 않은 빌드 폴더 {}개를 치움 ({}). 다음 빌드는 더 오래 걸림."]),
++    ("old-told", ["Build folders that nobody has used for a week, in {} ({}). They go tomorrow at the earliest. To keep them: aib-timesave old off", "一星期沒人用的編譯夾，在 {}（{}）。最快明天會清掉；要留著就執行 aib-timesave old off", "一週間使われていないビルド用フォルダ：{}（{}）。早ければ明日片付ける。残すには aib-timesave old off", "일주일 동안 쓰지 않은 빌드 폴더: {} ({}). 빠르면 내일 치움. 남기려면 aib-timesave old off"]),
++    ("old-on", ["Old build folders of a project's other work folders are cleared: told of first, gone a day later; only what cargo makes anew (deps, build, incremental, .fingerprint), the rest stays. Off: aib-timesave old off", "會清掉專案其他工作夾裡很久沒用的編譯夾：先說一次，一天後才清；只清 cargo 會自己重做的 deps、build、incremental、.fingerprint，其他都留著。關掉：aib-timesave old off", "他の作業フォルダの古いビルド用フォルダを片付ける：先に知らせ、一日後に消す。cargo が作り直すもの（deps、build、incremental、.fingerprint）だけで、他は残る。止めるには aib-timesave old off", "다른 작업 폴더의 오래된 빌드 폴더를 치움: 먼저 알리고 하루 뒤에 치움. cargo가 다시 만드는 것(deps, build, incremental, .fingerprint)만이고 나머지는 남음. 끄기: aib-timesave old off"]),
++    ("old-off", ["Old build folders are left alone. To have them cleared: aib-timesave old on", "很久沒用的編譯夾不會動。要自動清就執行 aib-timesave old on", "古いビルド用フォルダには触らない。片付けるには aib-timesave old on", "오래된 빌드 폴더는 그대로 둠. 치우려면 aib-timesave old on"]),
++    ("old-none", ["No build folders in other work folders of this project.", "這個專案的其他工作夾裡沒有編譯夾。", "このプロジェクトの他の作業フォルダにビルド用フォルダはない。", "이 프로젝트의 다른 작업 폴더에 빌드 폴더가 없음."]),
++    ("old-unseen", ["Git does not say which work folders this project has.", "git 說不出這個專案有哪些工作夾。", "このプロジェクトの作業フォルダを git が答えない。", "이 프로젝트의 작업 폴더를 git이 알려 주지 않음."]),
++    ("old-may", ["may go", "可以清", "片付けてよい", "치워도 됨"]),
++    ("old-used", ["used in the last week", "一星期內用過", "この一週間に使われた", "최근 일주일 안에 사용함"]),
++    ("old-program", ["a program works there", "有程式在那裡", "そこで動いているプログラムがある", "거기서 실행 중인 프로그램이 있음"]),
++    ("old-programs-not-seen", ["it cannot be seen which programs work there", "看不到有沒有程式在那裡", "そこで動くプログラムを確認できない", "거기서 실행 중인 프로그램을 확인할 수 없음"]),
++    ("old-build", ["a build is on", "正在編", "ビルド中", "빌드 중"]),
++    ("old-no-lock", ["it cannot be said whether a build is on", "說不準有沒有在編", "ビルド中かどうか分からない", "빌드 중인지 알 수 없음"]),
++    ("old-knife", ["a knife's note is in it", "裡面有跑刀的紀錄", "ナイフの記録がある", "칼 실행 기록이 있음"]),
++    ("old-git", ["another repository lies in it", "裡面還有別的 git 專案", "中に別のリポジトリがある", "안에 다른 저장소가 있음"]),
++    ("old-linked", ["it is used from another place", "別的地方也在用它", "別の場所からも使われている", "다른 곳에서도 쓰고 있음"]),
++    ("old-reads-not-seen", ["this disk does not say when files were last read", "這個硬碟沒有記檔案最後讀取的時間，說不準有沒有人用", "このディスクはファイルが最後に読まれた時を記録しない", "이 디스크는 파일을 마지막으로 읽은 때를 기록하지 않음"]),
++    ("old-other-disk", ["a part of it is on another disk", "有一部分在別的硬碟", "一部が別のディスクにある", "일부가 다른 디스크에 있음"]),
++    ("old-too-long", ["not looked at to the end", "太大，沒看完", "最後まで確認していない", "끝까지 보지 못함"]),
++    ("old-not-seen", ["it cannot be looked at", "看不到裡面", "中を確認できない", "내용을 볼 수 없음"]),
 +    ("room-stays", ["Left in our own folder and not taken away, as it is not clear whose it is: {}", "我們自己的夾裡有東西分不清是誰的，沒有清：{}", "自分用フォルダに誰の物か不明なものがあり、片付けていない：{}", "우리 폴더에 누구 것인지 알 수 없는 것이 있어 치우지 않음: {}"]),
      ("outputs", ["Whole outputs", "完整輸出", "全出力", "전체 출력"]),
      ("no-round", ["No round has run here yet.", "這裡還沒跑過。", "ここではまだ実行していない。", "여기서는 아직 실행한 적 없음."]),
      ("what-is", ["what is {}? A folder goes after --root", "看不懂 {}；資料夾要寫在 --root 後面", "{} とは？ フォルダは --root の後に書く", "{} 을(를) 알 수 없음. 폴더는 --root 뒤에"]),
-@@ -184,17 +320,65 @@ const LINES: &[Line] = &[
+@@ -184,17 +340,65 @@ const LINES: &[Line] = &[
      ("tsc-skip-lib", ["tsconfig.json \"skipLibCheck\": true. Quicker; type errors inside packages are no longer said.", "tsconfig.json 加 \"skipLibCheck\": true。比較快；但套件自己的型別錯不會再報。", "tsconfig.json に \"skipLibCheck\": true。速いが、パッケージ内の型誤りは出なくなる。", "tsconfig.json에 \"skipLibCheck\": true. 빠르지만 패키지 안의 타입 오류는 안 나옴."]),
      ("eslint-cache", ["eslint --cache. Only changed files are looked at again; it writes one more file.", "eslint 加 --cache。只再看有改的檔；會多一個快取檔。", "eslint に --cache。変わったファイルだけ見直す。ファイルが一つ増える。", "eslint에 --cache. 바뀐 파일만 다시 봄. 파일이 하나 늘어남."]),
      ("confirm-first", ["These lines come from the project and run on this computer. Programs that they start in turn are not shown here. Read them, then run:", "這些指令是專案自己寫的，會在這台電腦上執行；它們再叫起來的程式不會列在這裡。看過沒問題，再執行這一行：", "これらはプロジェクトの指定で、この機械で実行される。そこから起動されるプログラムは表示されない。確認後、次を実行：", "이 명령은 프로젝트가 정한 것이며 이 컴퓨터에서 실행됨. 여기서 다시 시작되는 프로그램은 표시되지 않음. 확인 후 다음을 실행:"]),
@@ -41539,7 +43243,7 @@ index 00000000..af049979
 +    }
 +}
 diff --git a/crates/aib-timesave/tests/cli.rs b/crates/aib-timesave/tests/cli.rs
-index a13abfe3..3c90cf0c 100644
+index a13abfe3..8ac03ec5 100644
 --- a/crates/aib-timesave/tests/cli.rs
 +++ b/crates/aib-timesave/tests/cli.rs
 @@ -143,6 +143,86 @@ fn what_did_not_get_its_turn_is_shown_as_waiting() {
@@ -41643,7 +43347,7 @@ index a13abfe3..3c90cf0c 100644
      let pid = c.id().to_string();
      assert!(Command::new("kill")
          .args(["-INT", &pid])
-@@ -465,3 +552,1636 @@ fn left_out_tests_and_missing_tools_are_said_for_what_they_are() {
+@@ -465,3 +552,1696 @@ fn left_out_tests_and_missing_tools_are_said_for_what_they_are() {
          "reason: left_out_not_said {text}"
      );
  }
@@ -42566,6 +44270,66 @@ index a13abfe3..3c90cf0c 100644
 +        .any(|l| l.contains("not taken away") && l.contains("mine"));
 +    assert!(said, "reason: unsaid {text}");
 +    assert!(made.join("mine").is_dir(), "reason: of_another_taken");
++}
++
++/// Old build folders of the project's other work folders are left alone until a person turns that on.
++#[test]
++fn old_builds_stay_until_it_is_turned_on() {
++    let s = Small::new();
++    let git = |args: &[&str]| {
++        let set = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
++        let git = Command::new("git")
++            .current_dir(&s.root)
++            .args(set)
++            .args(args)
++            .output();
++        assert!(git.unwrap().status.success(), "{args:?}");
++    };
++    std::fs::write(s.root.join(".gitignore"), "target\n").unwrap();
++    git(&["init", "-q"]);
++    git(&["add", "."]);
++    git(&["commit", "-qm", "a"]);
++    let work = s.home.with_file_name("w");
++    git(&["worktree", "add", "-q", "--detach", work.to_str().unwrap()]);
++    let t = work.join("target");
++    std::fs::create_dir_all(t.join("debug/deps")).unwrap();
++    std::fs::write(t.join("debug/.cargo-lock"), "").unwrap();
++    let mark = "Signature: 8a477f597d28d172789f06886806bc55\n# created by cargo.";
++    std::fs::write(t.join("CACHEDIR.TAG"), mark).unwrap();
++    let old = |more: &[&str]| {
++        let (code, text) = s.run(&[&["old"], more, &["--json"]].concat());
++        assert_eq!(code, 0, "{text}");
++        serde_json::from_str::<serde_json::Value>(text.lines().last().unwrap()).unwrap()
++    };
++    let is = old(&[]);
++    assert_eq!(
++        (&is["on"], &is["all"][0]["stays"]),
++        (&false.into(), &"used".into())
++    );
++    let (_, text) = s.run(&["old"]);
++    assert!(text.contains("used in the last week"), "{text}");
++    let sum = s.sum();
++    let room = |more: &[&str]| {
++        let (code, text) = s.run(&[&["check", "--json"], more].concat());
++        assert_eq!(code, 0, "{text}");
++        let rows = text.lines().filter_map(|l| serde_json::from_str(l).ok());
++        let mut rows = rows.filter(|r: &serde_json::Value| r["kind"] == "room");
++        rows.next().unwrap()
++    };
++    assert!(
++        room(&["--confirm", &sum])["old"].is_null(),
++        "reason: on_by_itself"
++    );
++    assert_eq!(old(&["on"])["on"], true);
++    // it is used: it is not even told of
++    let r = room(&[]);
++    assert_eq!(
++        (&r["old"]["cleared"], &r["old"]["told"]),
++        (&0.into(), &serde_json::json!([])),
++        "{r}"
++    );
++    assert_eq!(old(&["off"])["on"], false);
++    assert!(t.join("CACHEDIR.TAG").is_file());
 +}
 +
 +/// One PHP that answers request after request says of each what it took in.
@@ -47273,10 +49037,10 @@ index 00000000..72414bab
 + Left out besides: tests that passed, sums, and the way through the code but for its first steps in the project. All of it, 7195 characters: aib-timesave card --whole 0123456789ab (in the project's top folder)
 diff --git a/crates/aib-timesave/tests/trial.rs b/crates/aib-timesave/tests/trial.rs
 new file mode 100644
-index 00000000..c83e8381
+index 00000000..bd7d29e5
 --- /dev/null
 +++ b/crates/aib-timesave/tests/trial.rs
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,274 @@
 +//! The exam of step 3 itself is looked at before any AI sits it: every project is wrong as it is and
 +//! right when repaired, and the program that compares the two ways counts what it should. The AI
 +//! here is a small script that knows the answers.
@@ -47526,11 +49290,16 @@ index 00000000..c83e8381
 +            .collect::<Vec<_>>()
 +    };
 +    assert_eq!(verdict(&ten((10, 1), (10, 2)), 10, 4), Ok(true));
-+    // as often told: no better
++    // a tie is for the shorter one; told more often is none
 +    assert_eq!(
 +        verdict(&ten((10, 1), (10, 1)), 10, 4),
++        Ok(true),
++        "reason: tie_loses"
++    );
++    assert_eq!(
++        verdict(&ten((10, 2), (10, 1)), 10, 4),
 +        Ok(false),
-+        "reason: no_gain_wins"
++        "reason: more_often_wins"
 +    );
 +    assert_eq!(
 +        verdict(&ten((9, 1), (10, 3)), 10, 4),
