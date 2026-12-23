@@ -51,7 +51,7 @@ busy() {  # 有刀、測試、編譯、走查、aibd 在跑就印出來;只看�
 }
 cpu() { ( set -o pipefail; ps -axo uid=,pcpu= | awk -v A="$1" '$1==A{s+=$2} END{printf "%d\n",s}' ) || echo "?"; }   # 拿不到多一個 ?,那一行就不是三個數字
 their_lease() {  # 那個使用者自己的租約:還有效就印出來。讀不到就只能靠上面看程式
-  h=$(eval echo "~$(id -un "$1")"); f="$h/.ez2-aib/state/host-lease.json"; [ -r "$f" ] || { ls "$f" >/dev/null 2>&1 && echo "  那個使用者的租約檔讀不到"; return 0; }
+  h=$(eval echo "~$(id -un "$1")"); f="$h/.ez2-aib/state/host-lease.json"; [ -r "$f" ] || { ls "$f" >/dev/null 2>&1 && echo "  那個使用者有租約檔,可是這個帳號讀不到,看不出還有沒有效"; return 0; }
   python3 -I - "$f" <<'P'
 import json,os,sys,time
 def alive(p):
@@ -71,7 +71,7 @@ watch_them() {  # 每 15 秒記一行:時間、那個使用者的 CPU、別人�
   while kill -0 "$1" 2>/dev/null; do look_once "$2"; sleep 15; done
 }
 quiet() {  # 這一趟從 $1 到現在安不安靜,第一個字是「安靜」才算。連兩次太忙、最後一次太忙、十次裡超過一次太忙、別人在編譯、中間超過 60 秒沒量到(卡住、睡著、時鐘跳)、量壞了,都不算
-  awk -v t="$1" -v now="$(date +%s)" -v M="$(cmax)" '!on&&$1>=t-20{on=1;if($1-t>60)gap=1} on{if(n++&&($1<last||$1-last>60))gap=1;if(NF!=3||$0!~/^[0-9]+ [0-9]+ [0-9]+$/)gap=1;if($2+0>m)m=$2+0;if($2+0>=M){h++;if(++k>=2)bad=1}else k=0;if($3+0>0)bad=1;last=$1} END{s=sprintf("量了 %d 次,那個使用者最高 %d%%,太忙 %d 次",n,m,h);if(t!~/^[0-9]+$/||!n||gap||now<last||now-last>60)print "不安靜:中間有沒量到的。" s;else if(bad||k||h*10>n)print "不安靜:太忙,或有別人在編譯、跑刀。" s;else print "安靜:" s}' "$W/load.txt" 2>/dev/null || echo "不安靜:沒有量到"
+  awk -v t="$1" -v now="$(date +%s)" -v M="$(cmax)" '!on&&$1>=t-20{on=1;if($1-t>60)gap=1} on{if(n++&&($1<last||$1-last>60))gap=1;if(NF!=3||$0!~/^[0-9]+ [0-9]+ [0-9]+$/)gap=1;if($1>=t){if($2+0>m)m=$2+0;if($2+0>=M){h++;if(++k>=2)bad=1}else k=0;if($3+0>0)bad=1};last=$1} END{s=sprintf("量了 %d 次,那個使用者最高 %d%%,太忙 %d 次(界線 %d%%)",n,m,h,M);if(t!~/^[0-9]+$/||!n||gap||now<last||now-last>60)print "不安靜:中間有沒量到的。" s;else if(bad||k||h*10>n)print "不安靜:太忙,或有別人在編譯、跑刀。" s;else print "安靜:" s}' "$W/load.txt" 2>/dev/null || echo "不安靜:沒有量到"
 }
 iso() {  # 乾淨環境:只留下面這些
   env -i PATH="$RP" HOME="$T" USERPROFILE="$T" USER="$(id -un)" LOGNAME="$(id -un)" SHELL=/bin/zsh LANG=en_US.UTF-8 \
@@ -139,7 +139,7 @@ hook() {
         case "$q" in 安靜*) ;; *)
           k=$(cat "$d"/*/ledger.jsonl 2>/dev/null | LC_ALL=C sed -n 's/.*"knife": *"\([^"]*\)".*/\1/p' | sort -u)
           if [ -n "$k" ]; then echo "$k" | LC_ALL=C sed "s/\$/	$n/" >> "${d%/passes/*}/voided.tsv" || r=1; sync; fi
-          case "$n" in *-control-*) r=1; m="這是對照,要重跑:等安靜了 go-on";; *) m="這一趟 $(echo "$k" | grep -c .) 把都不算,咬到的會自己重跑";; esac
+          case "$n" in *-control-*|*-probe-*) r=1; m="這是對照或先試,要重跑:等安靜了 go-on";; *) m="這一趟 $(echo "$k" | grep -c .) 把都不算,咬到的會自己重跑";; esac
           echo "$m"; say "$n ${q:-不安靜:沒有量到}。$m";;
         esac
       fi
@@ -189,6 +189,7 @@ start() {
   mkdir "$W" "$W/bin" || no "建不了 ${W}"
   echo "$RID" > "$W/.mine"; echo "$N" > "$W/lane"; echo "$C" > "$W/ts-commit"; echo "$F1" > "$W/f01"; echo 4 > "$W/jobs"; echo try > "$W/phase"; cp "$0" "$W/knives.sh"; : > "$W/log.txt"
   [ -z "$A" ] || echo "$A" > "$W/aibd-uid"; say "第 3 台專用的那一份,sha256 $(sha "$W/knives.sh");$([ -n "$A" ] && echo "有常駐的 aibd,不算有人在用" || echo "沒給 --aibd")"
+  [ -z "$A" ] || [ -r "$(eval echo "~$(id -un "$A")")/.ez2-aib/state/" ] || { say "看不到那個使用者的租約夾,只靠看程式"; echo "看不到那個使用者的租約夾,只靠看有沒有人在編譯、測試、跑刀"; }
   spin
 }
 full() {  # 試的 20 把全部咬到、對照也對,才准全跑
@@ -292,7 +293,7 @@ case "${1:-}" in
   f01) mine && ! alive || { echo "還沒開跑過,或還在跑"; exit 1; }; [ "$(cat "$W/lane")" != 1 ] && is64 "${2:-}" && [ "$2" != "$(sha "$KIT")" ] || { echo "只有第 2、3 台能換,要 F-01 新單子的 sha256"; exit 1; }
     say "F-01 單子的值換了:舊 $(cat "$W/f01") 新 $2"; echo "$2" > "$W/f01"; echo "換好了,go-on 後生效";;
   jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
-  cpu) mine || exit 1; case "${2:-}" in 100|150|200) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "那個使用者用到 $2% 才算太忙";; *) echo "要 100、150 或 200"; exit 2;; esac;;
+  cpu) mine || exit 1; ! alive || { echo "還在跑,先 stop 再改(跑到一半改會回頭改判)"; exit 1; }; case "${2:-}" in 100|150|200) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "那個使用者用到 $2% 才算太忙";; *) echo "要 100、150 或 200"; exit 2;; esac;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -f load.txt ] || set -- load.txt "$@"; [ ! -d run ] || set -- run "$@"
     tar czf "$P" --exclude '*/full' --exclude plan.json "$@" && echo "$P sha256 $(sha "$P")";;
