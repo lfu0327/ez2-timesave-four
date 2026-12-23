@@ -76,7 +76,7 @@ a,b=(json.load(open(x)) for x in sys.argv[1:3]); A,B=a['rows'],b['rows']
 ch=[k for k in sorted(set(A)|set(B)) if A.get(k)!=B.get(k)]
 hourly=('.ez2-aib/logs/entry-probe.jsonl','.ez2-aib/logs/entry-probe.launchd.log','.ez2-aib/state/entry-probe/state.json')  # 每小時的開機項目 com.ez2.aib-entry-probe 自己寫的;它在這一趟裡真的跑過、而且只是改過,才照列、不算
 old=('.ez2-aib/logs/auto-update.log','.ez2-aib/state/auto-update-status.json')  # 第 1 台原本就有的舊 aib 自己會寫這兩個;照列,不算
-ep=[k for k in ch if sys.argv[4]=='1' and k in hourly and k in A and k in B]
+ep=[k for k in ch if sys.argv[4]=='1' and k in hourly and all(len(x.get(k,''))==64 for x in (A,B))]
 mine=[k for k in ch if k not in old and k not in ep and (k.startswith(('.ez2-aib/','Library/')) or (k=='.ez2-aib' and A.get(k)=='有'))]
 open(sys.argv[3],'w').write(''.join('%s\t%s\n'%('新增' if k not in A else '不見' if k not in B else '改過',k) for k in ch))
 o=len([k for k in ch if k in old]); print(len(mine),len(ch)-len(mine)-o-len(ep),a['bad']+b['bad'],o,len(ep))
@@ -251,8 +251,8 @@ case "${1:-}" in
   renew) mine || { echo "還沒開跑過"; exit 1; }; ! alive || { echo "還在跑,先 stop"; exit 1; }   # 停著的時候換成這一份;帳本、工具包、刀單都不動
     case "$(cat "$W/lane")" in 1|2) ;; *) echo "這一份不是給第 $(cat "$W/lane") 台的"; exit 1;; esac
     a=$(sha "$W/knives.sh"); b=$(sha "$0"); [ "$a" != "$b" ] || { echo "本來就是這一份 $b"; exit 0; }
-    cp "$W/knives.sh" "$W/knives.old-$(date +%m%d%H%M%S).sh" && cp "$0" "$W/knives.sh" && [ "$(sha "$W/knives.sh")" = "$b" ] || { echo "沒換成"; exit 1; }
-    say "換程式:舊 $a 新 $b"; echo "換好了:舊 $a 新 $b。接著 go-on";;
+    cp "$W/knives.sh" "$W/knives.old-$(date +%m%d%H%M%S).sh" && cp "$0" "$W/knives.new" && mv "$W/knives.new" "$W/knives.sh" && [ "$(sha "$W/knives.sh")" = "$b" ] || { echo "沒換成"; exit 1; }
+    say "換程式:舊 $a 新 $b"; echo "換好了:舊 $a 新 ${b}。接著 go-on";;
   jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -d run ] || set -- run "$@"
