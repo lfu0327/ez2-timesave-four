@@ -62,16 +62,19 @@ json.dump({'rows':rows,'bad':bad},open(out,'w'),ensure_ascii=False,sort_keys=Tru
 P
 }
 differ() {
-  python3 -I - "$1" "$2" "$3" <<'P'
+  python3 -I - "$1" "$2" "$3" "$4" <<'P'
 import json,sys
 a,b=(json.load(open(x)) for x in sys.argv[1:3]); A,B=a['rows'],b['rows']
 ch=[k for k in sorted(set(A)|set(B)) if A.get(k)!=B.get(k)]
+hourly=('.ez2-aib/logs/entry-probe.jsonl','.ez2-aib/logs/entry-probe.launchd.log','.ez2-aib/state/entry-probe/state.json')  # 每小時的開機項目 com.ez2.aib-entry-probe 自己寫的;它在這一趟裡真的跑過、而且只是改過,才照列、不算
 old=('.ez2-aib/logs/auto-update.log','.ez2-aib/state/auto-update-status.json')  # 第 1 台原本就有的舊 aib 自己會寫這兩個;照列,不算
-mine=[k for k in ch if k not in old and (k.startswith(('.ez2-aib/','Library/')) or (k=='.ez2-aib' and A.get(k)=='有'))]
+ep=[k for k in ch if sys.argv[4]=='1' and k in hourly and all(len(x.get(k,''))==64 for x in (A,B))]
+mine=[k for k in ch if k not in old and k not in ep and (k.startswith(('.ez2-aib/','Library/')) or (k=='.ez2-aib' and A.get(k)=='有'))]
 open(sys.argv[3],'w').write(''.join('%s\t%s\n'%('新增' if k not in A else '不見' if k not in B else '改過',k) for k in ch))
-o=len([k for k in ch if k in old]); print(len(mine),len(ch)-len(mine)-o,a['bad']+b['bad'],o)
+o=len([k for k in ch if k in old]); print(len(mine),len(ch)-len(mine)-o-len(ep),a['bad']+b['bad'],o,len(ep))
 P
 }
+hourly() { { launchctl print "gui/$(id -u)/com.ez2.aib-entry-probe" 2>/dev/null || launchctl print "user/$(id -u)/com.ez2.aib-entry-probe" 2>/dev/null; } | awk '$1=="runs"&&$2=="="&&r==""{r=$3} $1=="pid"&&$2=="="&&p==""{p=$3} END{if(r~/^[0-9]+$/)print r,(p~/^[0-9]+$/?p:0)}'; }   # 只看:跑過幾次、現在的編號(0 = 沒在跑)
 probe() { launchctl list 2>/dev/null | grep -c 'aibd.agyhands.probe'; }
 lease() { env -i PATH="$RP" HOME="$T" LANG=en_US.UTF-8 PYTHONDONTWRITEBYTECODE=1 AIB_HOST_LEASE_FILE="$LEASE" "$@"; }
 
@@ -86,12 +89,16 @@ hook() {
       ( cd "$W/src" && lease "$W/bin/aib-lease" acquire --owner aib27 --what "preview.27 引擎不排的刀 $n" --run-id "$RID" --pid "$PPID" --ttl 43200 --exclusive ); r=$?
       [ "$r" != 4 ] || { echo "租約在別人手上"; exit 75; }
       [ "$r" = 0 ] || { echo "租約拿不到,代碼 $r"; exit 1; }
-      snap "$d/before.json" || exit 1
+      hourly > "$d/hourly.txt"; snap "$d/before.json" || exit 1   # 先記次數再記檔:中間才開跑的也算跑過
       echo "跑前:樹 $(git -C "$W/src" rev-parse 'HEAD^{tree}');剩 ${G} GB;launchctl 小工作 $(probe);RUSTFLAGS=-D warnings;EZ2_*、AIB*、TZ 都沒帶;時區 $(readlink /etc/localtime | sed 's/.*zoneinfo\///')";;
     after)
       r=0
       if [ -f "$d/before.json" ] && snap "$d/after.json"; then
-        set -- $(differ "$d/before.json" "$d/after.json" "$d/changed.txt"); echo "跑前跑後(真的家目錄):aib 的夾和開機項目 $1 處不同,登入的夾 $2 處不同,讀不到 $3 個;舊 aib 自動更新寫的 $4 個檔(不算)"
+        h0=$(cat "$d/hourly.txt" 2>/dev/null); h1=$(hourly); x=0   # 次數變多,或開始時就正在跑,才是真的跑過;看不到就照舊擋
+        if [ -n "$h0" ] && [ -n "$h1" ]; then
+          if [ "${h1% *}" -gt "${h0% *}" ] || { [ "${h1% *}" = "${h0% *}" ] && [ "${h0#* }" != 0 ]; }; then x=1; fi
+        fi
+        set -- $(differ "$d/before.json" "$d/after.json" "$d/changed.txt" "$x"); echo "每小時的開機項目 entry-probe:跑前 ${h0:-看不到}、跑後 ${h1:-看不到}(次數 編號),它寫的 ${5:-?} 個檔照列、不算"; echo "跑前跑後(真的家目錄):aib 的夾和開機項目 $1 處不同,登入的夾 $2 處不同,讀不到 $3 個;舊 aib 自動更新寫的 $4 個檔(不算)"
         [ "$1" = 0 ] || r=1
       else echo "跑前跑後沒比成"; r=1; fi
       p=$(probe); echo "launchctl 小工作 $p(要 0)"; [ "$p" = 0 ] || r=1
