@@ -7,6 +7,7 @@
 刀檔沒寫	k0020002bc935cfc3	crates/aibd/knives/knives-ez2card-fc7f9.sh:112				
 刀檔沒寫	k00424473dfdc6ab1	crates/aibd/knives/knives-ez2card-b-fc7f9.sh:36				
 刀檔沒寫	k004591f943be01f2	crates/aibd/knives/knives-pagelim-6770f.sh:40				
+刀檔沒寫	k0050fae3bf1f299d	crates/aibd/knives/knives-pagelim-6770f.sh:64				
 刀檔沒寫	k00802533ef6eda4a	crates/aibd/knives/knives-mgpart-fc7f9.sh:23				
 刀檔沒寫	k00809407a221af94	crates/aibd/knives/knives-cleanlog8-fc7f9.sh:78				
 刀檔沒寫	k00814c22ec414799	crates/aibd/knives/knives-cleanlog5-fc7f9.sh:62				
@@ -142,6 +143,7 @@
 刀檔沒寫	k0cb1a26c845393ff	crates/aibd/knives/knives-ownercheck-fc7f9.sh:21				
 刀檔沒寫	k0cd23c2e96ecf2a8	crates/aibd/knives/knives-hostmode-fc7f9.sh:22				
 刀檔沒寫	k0cd4e123ad034a4f	crates/aibd/knives/knives-itemcard5-fc7f9.sh:25				
+刀檔沒寫	k0cf12e20913012e3	crates/aibd/knives/knives-acctrelay3-fc7f9.sh:73				
 刀檔沒寫	k0cf4d66285ea1556	crates/aibd/knives/knives-s1fix-fc7f9.sh:117				
 刀檔沒寫	k0d0442aef6497554	crates/aibd/knives/knives-notestack-fc7f9.sh:57				
 刀檔沒寫	k0d734c00cf75164b	crates/aibd/knives/knives-quit-a6-6770f.sh:34				
@@ -317,6 +319,7 @@
 刀檔沒寫	k1de99cb642629059	crates/aibd/knives/knives-crown-page-39ac5.sh:13				
 刀檔沒寫	k1e0119e21b107648	crates/aibd/knives/knives-ez2card-b-fc7f9.sh:75				
 刀檔沒寫	k1e0366edb68d9f91	crates/aibd/knives/knives-vertip-fc7f9.sh:25				
+刀檔沒寫	k1e155739041a7e09	crates/aibd/knives/knives-cleanlog8-fc7f9.sh:52				
 刀檔沒寫	k1e3d9c398bbd0c7e	crates/aibd/knives/knives-fpcard-1a93b.sh:17				
 刀檔沒寫	k1e5ce5fe06d48afa	crates/aibd/knives/knives-cleanlog-fc7f9.sh:38				
 刀檔沒寫	k1e6146c67533ca12	crates/aibd/knives/knives-s1fix-fc7f9.sh:119				
@@ -354,6 +357,7 @@
 刀檔沒寫	k21a16a2ded550e57	crates/aibd/knives/knives-cleanlog11-fc7f9.sh:80				
 刀檔沒寫	k21b3042a047ea025	crates/aibd/knives/knives-nstnext-39ac5.sh:70				
 刀檔沒寫	k21d3e94fdea7e671	crates/aibd/knives/knives-linej-page-39ac5.sh:16				
+刀檔沒寫	k21df5c0ebde85c2a	crates/aibd/knives/knives-itemcard2-fc7f9.sh:45				
 刀檔沒寫	k21f10d380f5d7238	crates/aibd/knives/knives-page2a-fc7f9.sh:12				
 刀檔沒寫	k22008d0174b5cfb4	crates/aibd/knives/knives-paste-page-39ac5.sh:33				
 刀檔沒寫	k22032e9a4f407520	crates/aibd/knives/knives-nstnext-39ac5.sh:105				
@@ -942,10 +946,12 @@
 刀檔沒寫	k57644585336caa93	crates/aibd/knives/knives-page2b-fc7f9.sh:86				
 刀檔沒寫	k5767531ec2e69029	crates/aibd/knives/knives-s1fix-fc7f9.sh:65				
 刀檔沒寫	k576ff25689a66018	crates/aibd/knives/knives-notestack-fc7f9.sh:79				
+刀檔沒寫	k57a33c2c2022b152	crates/aibd/knives/knives-cleanlog2-fc7f9.sh:36				
 刀檔沒寫	k57a608e30fe23fcd	crates/aibd/knives/knives-winseat-fc7f9.sh:47				
 刀檔沒寫	k581735811418319c	crates/aibd/knives/knives-guide-fc7f9.sh:122				
 刀檔沒寫	k5826047e6abef6e7	crates/aibd/knives/knives-cleanlog8-fc7f9.sh:38				
 刀檔沒寫	k588862b857888ebf	crates/aibd/knives/knives-tol-page-39ac5.sh:16				
+刀檔沒寫	k589554e92d2ad74a	crates/aibd/knives/knives-quit-a6-6770f.sh:18				
 刀檔沒寫	k58d3fa55c5940ec6	crates/aibd/knives/knives-ime-keep-node-fc7f9.sh:28				
 刀檔沒寫	k592e5b4d05fc2bb2	crates/aibd/knives/knives-ppdecide-page-39ac5.sh:18				
 刀檔沒寫	k594a894b2696b83a	crates/aibd/knives/knives-linej-page-39ac5.sh:14				
@@ -1133,6 +1139,7 @@
 刀檔沒寫	k6b0b45e07903cd1a	crates/aibd/knives/knives-ez2card-b-fc7f9.sh:113				
 刀檔沒寫	k6b27b63af1dcce82	crates/aibd/knives/knives-page2c-fc7f9.sh:18				
 刀檔沒寫	k6b2faf445519a10f	crates/aibd/knives/knives-precheck-08de5.sh:26				
+刀檔沒寫	k6b380b5f9525a133	crates/aibd/knives/knives-dgsw-fc7f9.sh:33				
 刀檔沒寫	k6b4946ae44fdefd1	crates/aibd/knives/knives-page2c-fc7f9.sh:38				
 刀檔沒寫	k6b723d38c904bfdc	crates/aibd/knives/knives-quit-a6-6770f.sh:50				
 刀檔沒寫	k6b791010be6bcef6	crates/aibd/knives/knives-ez2card-b-fc7f9.sh:20				
@@ -1200,6 +1207,7 @@
 刀檔沒寫	k71889052afb36ab4	crates/aibd/knives/knives-updnotice-fc7f9.sh:23				
 刀檔沒寫	k719f84088efa87b3	crates/aibd/knives/knives-ez2card-fc7f9.sh:46				
 刀檔沒寫	k719fa72ca68c9865	crates/aibd/knives/knives-cleanlog4-fc7f9.sh:68				
+刀檔沒寫	k71a729b85dc4db6d	crates/aibd/knives/knives-pagelim-6770f.sh:68				
 刀檔沒寫	k71b5c91ffbb79501	crates/aibd/knives/knives-dev-flow-page-9ad07.sh:25				
 刀檔沒寫	k71dfaf718b122954	crates/aibd/knives/knives-guide-fc7f9.sh:28				
 刀檔沒寫	k71e0caa2d741d9fd	crates/aibd/knives/knives-cleanlog5-fc7f9.sh:52				
@@ -1400,6 +1408,7 @@
 刀檔沒寫	k84142a291b2691a0	crates/aibd/knives/knives-acct-hover-r9.sh:55				
 刀檔沒寫	k84160dbfe0765857	crates/aibd/knives/knives-itemcard-fc7f9.sh:59				
 刀檔沒寫	k843ff615ac82d7ce	crates/aibd/knives/knives-page-seat-model.sh:29				
+刀檔沒寫	k844015cdcaef6646	crates/aibd/knives/knives-quitbtn-fc7f9.sh:20				
 刀檔沒寫	k8462ec72b63a9070	crates/aibd/knives/knives-page2a-fc7f9.sh:116				
 刀檔沒寫	k8469ce658f4c6574	crates/aibd/knives/knives-nowin-pair-216d5.sh:9				
 刀檔沒寫	k847020c29b504658	crates/aibd/knives/knives-seat-copy-fav-fc7f9.sh:16				
@@ -1551,6 +1560,7 @@
 刀檔沒寫	k8f8fde3a283a07b5	crates/aibd/knives/knives-skill-fc7f9.sh:26				
 刀檔沒寫	k8f911395116645a8	crates/aibd/knives/knives-itemcard-fc7f9.sh:81				
 刀檔沒寫	k8f9bbcb8229ad276	crates/aibd/knives/knives-ap26-fc7f9.sh:51				
+刀檔沒寫	k90044268684e2f69	crates/aibd/knives/knives-winlogin-fc7f9.sh:15				
 刀檔沒寫	k900b7e40f68fa297	crates/aibd/knives/knives-fpword-fc7f9.sh:48				
 刀檔沒寫	k904d442cf486f735	crates/aibd/knives/knives-dropguard-page-39ac5.sh:17				
 刀檔沒寫	k908fdd725b59ca2c	crates/aibd/knives/knives-mgpanel4l-fc7f9.sh:17				
@@ -1592,6 +1602,7 @@
 刀檔沒寫	k937eaa3dfb23507e	crates/aibd/knives/knives-paste-page-39ac5.sh:37				
 刀檔沒寫	k938d1c59c3a19199	crates/aibd/knives/knives-lifecard-fc7f9.sh:67				
 刀檔沒寫	k939174f7bc1319e4	crates/aibd/knives/knives-itemcard6-fc7f9.sh:47				
+刀檔沒寫	k939a8a3c514fcc25	crates/aibd/knives/knives-skill-fc7f9.sh:84				
 刀檔沒寫	k93cab0fcbc688c38	crates/aibd/knives/knives-dev-flow-cells-9ad07.sh:119				
 刀檔沒寫	k93fd1ad65e902aec	crates/aibd/knives/knives-dev-flow-tree-9ad07.sh:277				
 刀檔沒寫	k940557256dc5a402	crates/aibd/knives/knives-cleanlog7-fc7f9.sh:62				
@@ -1600,6 +1611,7 @@
 刀檔沒寫	k94b59ab8fd289b93	crates/aibd/knives/knives-winlogin-fc7f9.sh:37				
 刀檔沒寫	k94d46d3a6b96ce31	crates/aibd/knives/knives-winseat-fc7f9.sh:21				
 刀檔沒寫	k94eb0ae623dc7948	crates/aibd/knives/knives-page2c-fc7f9.sh:154				
+刀檔沒寫	k9505b88cf909ac84	crates/aibd/knives/knives-dev-flow-page-9ad07.sh:13				
 刀檔沒寫	k951bdf50bcb8fb16	crates/aibd/knives/knives-dev-flow-tree-9ad07.sh:321				
 刀檔沒寫	k952b731c9129e0cd	crates/aibd/knives/knives-cleanlog4-fc7f9.sh:26				
 刀檔沒寫	k95449fb7cbcefb14	crates/aibd/knives/knives-netallow-fc7f9.sh:29				
@@ -2108,6 +2120,7 @@
 刀檔沒寫	kc51dba698b5f3598	crates/aibd/knives/knives-guide-fc7f9.sh:156				
 刀檔沒寫	kc52d8702e06ee47d	crates/aibd/knives/knives-t404-page-39ac5.sh:22				
 刀檔沒寫	kc538b4b941d16f3d	crates/aibd/knives/knives-notestack-fc7f9.sh:37				
+刀檔沒寫	kc54288d3ea983607	crates/aibd/knives/knives-page2c-fc7f9.sh:52				
 刀檔沒寫	kc57635c661998d8d	crates/aibd/knives/knives-guide-fc7f9.sh:104				
 刀檔沒寫	kc59c6a7f91bce6b9	crates/aibd/knives/knives-ownmethod-fc7f9.sh:74				
 刀檔沒寫	kc5a560e7aa802f39	crates/aibd/knives/knives-seatfold-page-39ac5.sh:14				
@@ -2655,6 +2668,7 @@
 刀檔沒寫	kf2bdd841755d372b	crates/aibd/knives/knives-cleanlog-fc7f9.sh:30				
 刀檔沒寫	kf2e10828f3439d09	crates/aibd/knives/knives-fpword-fc7f9.sh:46				
 刀檔沒寫	kf315969733f8b9c4	crates/aibd/knives/knives-page2a-fc7f9.sh:108				
+刀檔沒寫	kf330f0967ded1913	crates/aibd/knives/knives-itemcard2-fc7f9.sh:61				
 刀檔沒寫	kf3585940ff924ebf	crates/aibd/knives/knives-grok-safe.sh:128				
 刀檔沒寫	kf35d034ef52ba0ea	crates/aibd/knives/knives-relogcard-fc7f9.sh:21				
 刀檔沒寫	kf396e13c02f9a846	crates/aibd/knives/knives-fulltime-fc7f9.sh:20				
@@ -2798,7 +2812,6 @@
 還沒有咬到的紀錄	k003ad805ba5afc4a	crates/aibd/knives/knives-r40-chat-b58db.sh:282		r40_host_ez_full		
 還沒有咬到的紀錄	k0044a520efe41f9d	crates/aibd/knives/knives-r40-modelres-b58db.sh:23		r45_model_superseded_r40		
 還沒有咬到的紀錄	k004d1807b54913c1	crates/aibd/knives/knives-r40-shell-39ac5.sh:32		r40_frame_flag		
-還沒有咬到的紀錄	k0050fae3bf1f299d	crates/aibd/knives/knives-pagelim-6770f.sh:64		owner_window_still_open		
 還沒有咬到的紀錄	k0063e3222ddea16e	crates/aibd/knives/knives-rail-shell.sh:106	rail_hover_opens_early			
 還沒有咬到的紀錄	k0092698f6b3b59f1	crates/aibd/knives/knives-uiux-need-pages.sh:109		uiux_need_consent_more_twice		
 還沒有咬到的紀錄	k00ac8e1de28e301a	crates/aibd/knives/knives-page-site-login.sh:30	login_url_kept			
@@ -2863,7 +2876,7 @@
 還沒有咬到的紀錄	k04eba11eee3bf8a6	crates/aibd/knives/knives-page2-fc7f9.sh:86		hs_add_after		
 還沒有咬到的紀錄	k04f6eee7c95215d3	crates/aibd/knives/knives-r40-shell-39ac5.sh:702		r41_i18n_owner_decision_text		
 還沒有咬到的紀錄	k05072ded0ae5c583	crates/aibd/knives/knives-screen-perm-word-aeb5c.sh:20	permopen_allowed_word			
-還沒有咬到的紀錄	k052a271063f141fb	crates/aibd/knives/knives-r40-shell-39ac5.sh:810		ez_add_forbidden_cooling_says_wait、pair_touch_cooling		
+還沒有咬到的紀錄	k052a271063f141fb	crates/aibd/knives/knives-r40-shell-39ac5.sh:810		ez_add_forbidden_cooling_says_wait		
 還沒有咬到的紀錄	k052df4a440b4b483	crates/aibd/knives/knives-new-main-ui-39ac5.sh:93		r47_np_idle_page_click		
 還沒有咬到的紀錄	k05308c75817eed7c	crates/aibd/knives/knives-page-site-login.sh:60	login_more_not_shown			
 還沒有咬到的紀錄	k0548caee6da34a82	crates/aibd/knives/knives-r40-chat-b58db.sh:742		r41_card_slot		
@@ -2965,7 +2978,6 @@
 還沒有咬到的紀錄	k0cc9b21ffa56fb51	crates/aibd/knives/knives-site-ai-mode.sh:25	site_ai_refusal_not_shown			
 還沒有咬到的紀錄	k0cdd67c85688685b	crates/aibd/knives/knives-onerow.sh:68	hotkey_os_key_allowed			
 還沒有咬到的紀錄	k0cec907b624df0e2	crates/aibd/knives/knives-uiux-tpl.sh:83		uiux_tpl_never_grows_by_itself		
-還沒有咬到的紀錄	k0cf12e20913012e3	crates/aibd/knives/knives-acctrelay3-fc7f9.sh:73		login_in_parent		
 還沒有咬到的紀錄	k0cfbd8bc1df9f062	crates/aibd/knives/knives-r40-shell-39ac5.sh:1256		r45_theme_soon		
 還沒有咬到的紀錄	k0d08cf4152223423	crates/aibd/knives/knives-pagenotify-001c4.sh:72		pn_bg_not_throttled		
 還沒有咬到的紀錄	k0d0fcc6a3e0efab1	crates/aibd/knives/knives-pagenotify-001c4.sh:14		pn_not_ready_used_as_base		
@@ -3004,7 +3016,7 @@
 還沒有咬到的紀錄	k10586b05ab7c26bf	crates/aibd/knives/knives-page2-fc7f9.sh:78		hs_open_body		
 還沒有咬到的紀錄	k1081c4fe6798df49	crates/aibd/knives/knives-uiux-need-pages.sh:79		uiux_need_consent_only_sheets		
 還沒有咬到的紀錄	k108589ab45b5808f	crates/aibd/knives/knives-uiux-closed-pages.sh:47		uiux_closed_pin_stays		
-還沒有咬到的紀錄	k109d9116c53d8c89	crates/aibd/knives/knives-r40-shell-39ac5.sh:293		r40_lbp_follows_who、r40_regen_equals_dist		
+還沒有咬到的紀錄	k109d9116c53d8c89	crates/aibd/knives/knives-r40-shell-39ac5.sh:293	r40_regen_equals_dist	r40_lbp_follows_who		
 還沒有咬到的紀錄	k10a35ba6a1a8c29a	crates/aibd/knives/knives-pagenotify-001c4.sh:80		pn_bg_pull_over_three		
 還沒有咬到的紀錄	k10ba18877ea5447a	crates/aibd/knives/knives-r40-chat-b58db.sh:598		r40_consent_lint		
 還沒有咬到的紀錄	k10c9134593fa3910	crates/aibd/knives/knives-r40-chat-b58db.sh:1047	r42_left_col_no_queue_word			
@@ -3188,7 +3200,6 @@
 還沒有咬到的紀錄	k1dc6b6aa414a72e5	crates/aibd/knives/knives-uiux-need-pages.sh:133		uiux_need_changed_reads_once		
 還沒有咬到的紀錄	k1debd02b56d13a1a	crates/aibd/knives/knives-r40-chat-b58db.sh:470		r40_plug_settings		
 還沒有咬到的紀錄	k1ded0dac746ac90d	crates/aibd/knives/knives-uiux-hostbar-lift.sh:21		uiux_hostbar_seat_switch		
-還沒有咬到的紀錄	k1e155739041a7e09	crates/aibd/knives/knives-cleanlog8-fc7f9.sh:52		page_only		
 還沒有咬到的紀錄	k1e18f3c7b685bf10	crates/aibd/knives/knives-update-light-aeb5c.sh:44	upd_card_frame_not_light_colour			
 還沒有咬到的紀錄	k1e22c9cf43111a14	crates/aibd/knives/knives-r40-chat-b58db.sh:432		r40_set_owner_method		
 還沒有咬到的紀錄	k1e27ac3543935f22	crates/aibd/knives/knives-r40-shell-39ac5.sh:554		r40_models_catalog_labels		
@@ -3217,12 +3228,12 @@
 還沒有咬到的紀錄	k201e394ef91f6261	crates/aibd/knives/knives-seat-output-page.sh:28	seg_dropped_while_reading_back			
 還沒有咬到的紀錄	k201f7ac6aac65a86	crates/aibd/knives/knives-pagenotify-001c4.sh:18		pn_without_permission		
 還沒有咬到的紀錄	k2028e40819d1b41b	crates/aibd/knives/knives-site-groups.sh:51	test_sites_counted_by_guess			
-還沒有咬到的紀錄	k2037391aa5b68ba7	crates/aibd/knives/knives-r40-chat-b58db.sh:578		r40_council_review_buttons、r40_regen_equals_dist		
+還沒有咬到的紀錄	k2037391aa5b68ba7	crates/aibd/knives/knives-r40-chat-b58db.sh:578	r40_regen_equals_dist	r40_council_review_buttons		
 還沒有咬到的紀錄	k2074a8178324b3e8	crates/aibd/knives/knives-r40-chat-b58db.sh:450		r40_set_quit		
 還沒有咬到的紀錄	k2076d4f57d702c01	crates/aibd/knives/knives-r40-shell-39ac5.sh:1120		r40_regen_equals_dist、r45_f1_fold_reload_measure		
 還沒有咬到的紀錄	k209437ca5999e6a6	crates/aibd/knives/knives-site-groups.sh:31	subsite_uses_its_own_card			
 還沒有咬到的紀錄	k2098516667b18ed7	crates/aibd/knives/knives-r40-chat-b58db.sh:1504	r46_nothere_grey_drawn			
-還沒有咬到的紀錄	k20a8b9ff870600e7	crates/aibd/knives/knives-r40-shell-39ac5.sh:223		r40_gauge_tabs_and_name、r40_regen_equals_dist		
+還沒有咬到的紀錄	k20a8b9ff870600e7	crates/aibd/knives/knives-r40-shell-39ac5.sh:223	r40_regen_equals_dist	r40_gauge_tabs_and_name		
 還沒有咬到的紀錄	k20bf8fe089f4a4a8	crates/aibd/knives/knives-uiux-dispatch.sh:103		uiux_dispatch_login_keeps_choice		
 還沒有咬到的紀錄	k20c5fb9d04f4732c	crates/aibd/knives/knives-uiux-need-pages.sh:83		uiux_need_numbers_wired		
 還沒有咬到的紀錄	k20c9e34a14058a3e	crates/aibd/knives/knives-uiux-stopall-pages.sh:31		uiux_stopall_only_still_stopped		
@@ -3243,7 +3254,6 @@
 還沒有咬到的紀錄	k219d27c989379c5e	crates/aibd/knives/knives-r40-chat-b58db.sh:1276	r45_pv_dialog_fits			
 還沒有咬到的紀錄	k21a57f40af6b048f	crates/aibd/knives/knives-r40-shell-39ac5.sh:682		r41_i18n_perf_shape		
 還沒有咬到的紀錄	k21cef456c06a9fad	crates/aibd/knives/knives-r40-arts-b58db.sh:49	r46_readimg_old_aibd			
-還沒有咬到的紀錄	k21df5c0ebde85c2a	crates/aibd/knives/knives-itemcard2-fc7f9.sh:45		front_matter_key		
 還沒有咬到的紀錄	k21dfe78516bc0ec8	crates/aibd/knives/knives-r40-chat-b58db.sh:1071		r42_acct_cap_send		
 還沒有咬到的紀錄	k21e40ab0585b963c	crates/aibd/knives/knives-r40-relay-b58db.sh:43	perf_worktree_types_cover_loop	r45_relay_hooked		
 還沒有咬到的紀錄	k2205aa56c9db8fac	crates/aibd/knives/knives-r40-qa-b58db.sh:55		r44_running_turn_is_not_idle		
@@ -3298,7 +3308,7 @@
 還沒有咬到的紀錄	k25106a2f78b865e8	crates/aibd/knives/knives-r40-chat-b58db.sh:58		r40_avatar_double_click		
 還沒有咬到的紀錄	k2510f0bc3c1cb84a	crates/aibd/knives/knives-r47-fptitle-b58db.sh:25	r47_fp_owner_window_no_code			
 還沒有咬到的紀錄	k252515687011afed	crates/aibd/knives/knives-r40-shell-39ac5.sh:576		r40_flow_talk_reload_lists		
-還沒有咬到的紀錄	k252eadbeb8411415	crates/aibd/knives/knives-r40-shell-39ac5.sh:245		r40_grp_shot_fake_image、r40_regen_equals_dist		
+還沒有咬到的紀錄	k252eadbeb8411415	crates/aibd/knives/knives-r40-shell-39ac5.sh:245	r40_regen_equals_dist	r40_grp_shot_fake_image		
 還沒有咬到的紀錄	k2533914df82bfbb8	crates/aibd/knives/knives-back-latest-b58db.sh:15		tl_reading_up_anchor_and_new_count		
 還沒有咬到的紀錄	k2536335d5efce04c	crates/aibd/knives/knives-back-latest-b58db.sh:33		tl_end_shown_when_scrolled_up		
 還沒有咬到的紀錄	k2536335d5efce04c-2	crates/aibd/knives/knives-scroll-page-39ac5.sh:31		tl_end_shown_when_scrolled_up		
@@ -3319,7 +3329,7 @@
 還沒有咬到的紀錄	k2625fe045b3ba5ba	crates/aibd/knives/knives-r47-fptitle-b58db.sh:17	r47_fp_titles_four_languages			
 還沒有咬到的紀錄	k265ad2ad5cfc2915	crates/aibd/knives/knives-r47-ask-b58db.sh:37		r47_ask_second_question		
 還沒有咬到的紀錄	k266ea4ed81d8b16e	crates/aibd/knives/knives-r40-shell-39ac5.sh:1122		r45_f4_light_no_black		
-還沒有咬到的紀錄	k26863fa6d5532e0f	crates/aibd/knives/knives-r40-shell-39ac5.sh:459		r40_stop_verdict、r40_stop_why_string		
+還沒有咬到的紀錄	k26863fa6d5532e0f	crates/aibd/knives/knives-r40-shell-39ac5.sh:459	r40_stop_verdict	r40_stop_why_string		
 還沒有咬到的紀錄	k26879f4046808545	crates/aibd/knives/knives-r40-chat-b58db.sh:288		r40_look_accent_set		
 還沒有咬到的紀錄	k268f071e95e4d487	crates/aibd/knives/knives-rail-crown.sh:25	rail_me_repaints			
 還沒有咬到的紀錄	k2691d77c8d2f598d	crates/aibd/knives/knives-uiux-quota-pages.sh:69		uiux_quota_all_full_row		
@@ -3342,7 +3352,7 @@
 還沒有咬到的紀錄	k27ce4057cdb199a0	crates/aibd/knives/knives-uiux-tpl.sh:81		uiux_tpl_changed_meanwhile_is_asked_again		
 還沒有咬到的紀錄	k27e7bb95dcff49ed	crates/aibd/knives/knives-r40-shell-39ac5.sh:169		r40_plug、r40_plug_error_words		
 還沒有咬到的紀錄	k27f8819fc2f81e71	crates/aibd/knives/knives-r46-oldenter-b58db.sh:29		r46_oldenter_list_fail_keeps_button		
-還沒有咬到的紀錄	k27fba957f46d71fd	crates/aibd/knives/knives-r40-shell-39ac5.sh:219		r40_gold_vars_more、r40_regen_equals_dist		
+還沒有咬到的紀錄	k27fba957f46d71fd	crates/aibd/knives/knives-r40-shell-39ac5.sh:219	r40_regen_equals_dist	r40_gold_vars_more		
 還沒有咬到的紀錄	k28007a30b73f08b6	crates/aibd/knives/knives-r40-flow-data-aeb5c.sh:37		r40_flow_si_after_load		
 還沒有咬到的紀錄	k280c3dd140873243	crates/aibd/knives/knives-r40-shell-39ac5.sh:786		r42_pj_reselect_brings_new_seat		
 還沒有咬到的紀錄	k281e705330b39432	crates/aibd/knives/knives-relogin-b58db.sh:21		relogin_not_for_403_404_single		
@@ -3360,7 +3370,7 @@
 還沒有咬到的紀錄	k292308225fbb0f9e	crates/aibd/knives/knives-r40-chat-b58db.sh:512		r40_hostbar_prefs_aibd		
 還沒有咬到的紀錄	k29316999bbefcddc	crates/aibd/knives/knives-r40-shell-39ac5.sh:544		r40_perm_switch_live		
 還沒有咬到的紀錄	k293637602a5dde1e	crates/aibd/knives/knives-secretish-paths-b58db.sh:44		r45_secretish_paths		
-還沒有咬到的紀錄	k2936523956caffed	crates/aibd/knives/knives-r40-shell-39ac5.sh:259		r40_regen_equals_dist、r40_zone_pin_one_row		
+還沒有咬到的紀錄	k2936523956caffed	crates/aibd/knives/knives-r40-shell-39ac5.sh:259	r40_regen_equals_dist	r40_zone_pin_one_row		
 還沒有咬到的紀錄	k2946431d3a8ad970	crates/aibd/knives/knives-r40-chat-b58db.sh:1302	r45_model_switch_syncs_frame			
 還沒有咬到的紀錄	k295c73c53522c69a	crates/aibd/knives/knives-uiux-dispatch.sh:21		uiux_dispatch_unreadable_mode_is_discuss		
 還沒有咬到的紀錄	k2969b2a385c43d04	crates/aibd/knives/knives-r40-chat-b58db.sh:1168	r45_ver_refresh			
@@ -3370,7 +3380,7 @@
 還沒有咬到的紀錄	k29c095bfcb35bbd1	crates/aibd/knives/knives-r40-shell-39ac5.sh:1196		r45_p3_note_closes		
 還沒有咬到的紀錄	k29cd9eb462c90d32	crates/aibd/knives/knives-site-bind-page.sh:82	bnd_still_runs_hidden			
 還沒有咬到的紀錄	k29e18a6265f45637	crates/aibd/knives/knives-r40-shell-39ac5.sh:1130		r45_qa_who_renamed		
-還沒有咬到的紀錄	k29f879a0e67b7cee	crates/aibd/knives/knives-r40-shell-39ac5.sh:385		r40_regen_equals_dist、r40_stop_empty		
+還沒有咬到的紀錄	k29f879a0e67b7cee	crates/aibd/knives/knives-r40-shell-39ac5.sh:385	r40_regen_equals_dist	r40_stop_empty		
 還沒有咬到的紀錄	k2a364f63a1d78df6	crates/aibd/knives/knives-r40-shell-39ac5.sh:1206		r45_p3_live_from_seat_list		
 還沒有咬到的紀錄	k2a5bd20895ee2ed9	crates/aibd/knives/knives-r47-open202-b58db.sh:21		r47_open_one_window_at_a_time		
 還沒有咬到的紀錄	k2a7490c69c4bc976	crates/aibd/knives/knives-r40-shell-39ac5.sh:309		r40_slots_shadow_alert		
@@ -3480,7 +3490,7 @@
 還沒有咬到的紀錄	k316a497a4fbd909b	crates/aibd/knives/knives-r40-shell-39ac5.sh:475		r40_rooms_history_since_last		
 還沒有咬到的紀錄	k316db7411de2544e	crates/aibd/knives/knives-uiux-quota-pages.sh:17		uiux_quota_back_or_why		
 還沒有咬到的紀錄	k316e72a4cb272ad4	crates/aibd/knives/knives-custom-screen-page.sh:52	not_utf8_loaded_nul			(寫的名字在頁面檢查裡找不到)
-還沒有咬到的紀錄	k317b862d2cd82cb0	crates/aibd/knives/knives-r40-shell-39ac5.sh:86		persona_missing、r40_newuser_real_personas		
+還沒有咬到的紀錄	k317b862d2cd82cb0	crates/aibd/knives/knives-r40-shell-39ac5.sh:86		r40_newuser_real_personas		
 還沒有咬到的紀錄	k317c529539e60e5b	crates/aibd/knives/knives-dev-flow-pages-1223.sh:34		places_made_up		
 還沒有咬到的紀錄	k318823f8cc76b4b1	crates/aibd/knives/knives-r40-chat-b58db.sh:278		r40_host_take_why		
 還沒有咬到的紀錄	k3190efd91b03a8e4	crates/aibd/knives/knives-site-push-card.sh:20	push_read_redraws			
@@ -3519,7 +3529,7 @@
 還沒有咬到的紀錄	k33c81e0ef5472c3b	crates/aibd/knives/knives-r40-chat-b58db.sh:1428	r46_clear_typed_page			
 還沒有咬到的紀錄	k341e3dd97d684bd6	crates/aibd/knives/knives-uiux-persona-goes.sh:29		uiux_goes_said_before_changing_brand		
 還沒有咬到的紀錄	k344383a18129d611	crates/aibd/knives/knives-site-ssh-keys.sh:25	sshk_admin_removes_others			
-還沒有咬到的紀錄	k3449fb25be1b315b	crates/aibd/knives/knives-r40-chat-b58db.sh:1097		owner_check_not_approved、r43_cap_refused_says_unchanged		
+還沒有咬到的紀錄	k3449fb25be1b315b	crates/aibd/knives/knives-r40-chat-b58db.sh:1097		r43_cap_refused_says_unchanged		
 還沒有咬到的紀錄	k3472b14dff7ac759	crates/aibd/knives/knives-r40-shell-39ac5.sh:1108		r45_show_plugin_settings		
 還沒有咬到的紀錄	k34983f0483026e5f	crates/aibd/knives/knives-r40-chat-b58db.sh:456		r40_set_previews		
 還沒有咬到的紀錄	k34c57a9bfe23098f	crates/aibd/knives/knives-guide-load-ae921.sh:12		loadcore_must_not_await_guide		
@@ -3556,7 +3566,7 @@
 還沒有咬到的紀錄	k37d7dba328922af3	crates/aibd/knives/knives-r46-oldenter-b58db.sh:45		r46_oldenter_once_both_ways、r46_oldenter_one_is_enough		
 還沒有咬到的紀錄	k37db29b56a2d0759	crates/aibd/knives/knives-seat-output-page.sh:60	seg_two_at_once_say_gap			
 還沒有咬到的紀錄	k37eaf2accac8bec5	crates/aibd/knives/knives-new-main-ui-39ac5.sh:65		np_head_no_preview		
-還沒有咬到的紀錄	k3800235261d71344	crates/aibd/knives/knives-page-seat-model.sh:67	msw_unsure_not_said	zz_new		
+還沒有咬到的紀錄	k3800235261d71344	crates/aibd/knives/knives-page-seat-model.sh:67	msw_unsure_not_said			
 還沒有咬到的紀錄	k3813840178f0081a	crates/aibd/knives/knives-rail-shell.sh:124	rail_ask_fail_no_words			
 還沒有咬到的紀錄	k381802d188d6fdea	crates/aibd/knives/knives-agy-models.sh:33	agy_models_event_not_heard			
 還沒有咬到的紀錄	k383548662fa4093f	crates/aibd/knives/knives-site-ssh-keys.sh:41	sshk_disconnect_failed_as_fail			
@@ -3614,8 +3624,8 @@
 還沒有咬到的紀錄	k3c53b89bc6a8e387	crates/aibd/knives/knives-ws-ann-b58db.sh:71		r45_shot_design、r45_shot_ref_not_index		
 還沒有咬到的紀錄	k3c860831d46052c3	crates/aibd/knives/knives-diskclean-release-ae921.sh:10		clean_old_release_why_missing		
 還沒有咬到的紀錄	k3cbcb877da2359ed	crates/aibd/knives/knives-uiux-need-pages.sh:17		uiux_need_slots_lost_is_unread		
-還沒有咬到的紀錄	k3cbf85299c90b40f	crates/aibd/knives/knives-r40-shell-39ac5.sh:215		r40_gold_vars、r40_regen_equals_dist		
-還沒有咬到的紀錄	k3cc44e9d93f4ebba	crates/aibd/knives/knives-r40-chat-b58db.sh:590		r40_regen_equals_dist、r40_system_post_is_aib		
+還沒有咬到的紀錄	k3cbf85299c90b40f	crates/aibd/knives/knives-r40-shell-39ac5.sh:215	r40_regen_equals_dist	r40_gold_vars		
+還沒有咬到的紀錄	k3cc44e9d93f4ebba	crates/aibd/knives/knives-r40-chat-b58db.sh:590	r40_regen_equals_dist	r40_system_post_is_aib		
 還沒有咬到的紀錄	k3ce6d8a0bfc4589d	crates/aibd/knives/knives-uiux-need-pages.sh:49		uiux_need_same_list_outside		
 還沒有咬到的紀錄	k3cfb65b0ef6e91cd	crates/aibd/knives/knives-scroll-page-39ac5.sh:35		tl_node_kept_same_window		
 還沒有咬到的紀錄	k3d031f5c38749e31	crates/aibd/knives/knives-r40-shell-39ac5.sh:409		r40_ai_seats_hooks		
@@ -3670,8 +3680,8 @@
 還沒有咬到的紀錄	k40a529cefc7a1ab7	crates/aibd/knives/knives-page-seat-model.sh:27	msw_memory_words			
 還沒有咬到的紀錄	k40ab3f54a8312c4a	crates/aibd/knives/knives-r47-open202-b58db.sh:31		r47_open_limited_says_when		
 還沒有咬到的紀錄	k40d35a0c0ea8c4b9	crates/aibd/knives/knives-relogin-b58db.sh:85		r45_build_change_frame_hands_to_top		
-還沒有咬到的紀錄	k40d868097ed69ce6	crates/aibd/knives/knives-r40-chat-b58db.sh:630		r40_consent_hidden_and_escaped、r40_consent_hidden_classes		
-還沒有咬到的紀錄	k40f415084c8a2d81	crates/aibd/knives/knives-r40-shell-39ac5.sh:221		r40_gauge_interval_used、r40_regen_equals_dist		
+還沒有咬到的紀錄	k40d868097ed69ce6	crates/aibd/knives/knives-r40-chat-b58db.sh:630	r40_consent_hidden_and_escaped	r40_consent_hidden_classes		
+還沒有咬到的紀錄	k40f415084c8a2d81	crates/aibd/knives/knives-r40-shell-39ac5.sh:221	r40_regen_equals_dist	r40_gauge_interval_used		
 還沒有咬到的紀錄	k40f9a830dbb2c9b7	crates/aibd/knives/knives-r40-shell-39ac5.sh:898		r44_hostcard_os_from_host_list		
 還沒有咬到的紀錄	k40fada15a6d45142	crates/aibd/knives/knives-r40-chat-b58db.sh:378		r40_host_r4_shapes		
 還沒有咬到的紀錄	k41471cd0b57142aa	crates/aibd/knives/knives-page-seat-model.sh:51	msw_prefilled			
@@ -3709,7 +3719,7 @@
 還沒有咬到的紀錄	k43540581d014590d	crates/aibd/knives/knives-relogin-b58db.sh:71		perf_aib_page_loaded_first		
 還沒有咬到的紀錄	k4364f196ed410ab2	crates/aibd/knives/knives-site-ssh-keys.sh:39	sshk_now_from_page_clock			
 還沒有咬到的紀錄	k43b08d0295c664b4	crates/aibd/knives/knives-r40-relay-b58db.sh:55		r45_relay_lang		
-還沒有咬到的紀錄	k43b2f2568b8f154c	crates/aibd/knives/knives-r40-chat-b58db.sh:666		r40_consent_not_sign_no_red、r40_consent_why		
+還沒有咬到的紀錄	k43b2f2568b8f154c	crates/aibd/knives/knives-r40-chat-b58db.sh:666	r40_consent_why	r40_consent_not_sign_no_red		
 還沒有咬到的紀錄	k43c984d5dce01d2a	crates/aibd/knives/knives-r40-seat-own-1223.sh:22		r40_seat_own_not_closed、r40_seat_power_act_shape		
 還沒有咬到的紀錄	k43e9177f8e048f41	crates/aibd/knives/knives-scroll-page-39ac5.sh:77		sm_line_mode_down		
 還沒有咬到的紀錄	k440a376bae527041	crates/aibd/knives/knives-hotkey-page.sh:59	gkey_starting_stays			
@@ -3814,7 +3824,7 @@
 還沒有咬到的紀錄	k4a943decb999e305	crates/aibd/knives/knives-evfold-ae921.sh:10		evfold_no_text_arrows		
 還沒有咬到的紀錄	k4aa699c64bfa879f	crates/aibd/knives/knives-r40-chat-b58db.sh:1089		r43_brand_stopped_says_stopped		
 還沒有咬到的紀錄	k4aa83b1f50430c9c	crates/aibd/knives/knives-uiux-tpl.sh:47		uiux_tpl_opens_with_uid_and_rev_only		
-還沒有咬到的紀錄	k4ababb6372af3e55	crates/aibd/knives/knives-r40-shell-39ac5.sh:267		r40_card_last_open、r40_regen_equals_dist		
+還沒有咬到的紀錄	k4ababb6372af3e55	crates/aibd/knives/knives-r40-shell-39ac5.sh:267	r40_regen_equals_dist	r40_card_last_open		
 還沒有咬到的紀錄	k4abc3773a48e8768	crates/aibd/knives/knives-uiux-need-pages.sh:15		uiux_need_unread_said		
 還沒有咬到的紀錄	k4ae1afc1a00aaf90	crates/aibd/knives/knives-r40-chat-b58db.sh:618		r40_consent_why		
 還沒有咬到的紀錄	k4aec3751c430646d	crates/aibd/knives/knives-r47-talk-b58db.sh:86		r47_tl_extend_lost		
@@ -3848,7 +3858,7 @@
 還沒有咬到的紀錄	k4d20ff50b31f8de5	crates/aibd/knives/knives-site-ai-mode.sh:19	site_ai_start_not_wired			
 還沒有咬到的紀錄	k4d38a2ad164f90e0	crates/aibd/knives/knives-r40-shell-39ac5.sh:506		r40_open_with_project_uid		
 還沒有咬到的紀錄	k4d57928b0df963ff	crates/aibd/knives/knives-tl-patch-39ac5.sh:68		r40_frame_no_side_cols		
-還沒有咬到的紀錄	k4d6c859db0e6e679	crates/aibd/knives/knives-r40-heat-b58db.sh:13		r44_heat_not_too_often、r44_heat_rules		
+還沒有咬到的紀錄	k4d6c859db0e6e679	crates/aibd/knives/knives-r40-heat-b58db.sh:13	r44_heat_rules	r44_heat_not_too_often		
 還沒有咬到的紀錄	k4d732ded4c92829d	crates/aibd/knives/knives-r46-halt-b58db.sh:21		r46_halt_resume		
 還沒有咬到的紀錄	k4d74e76741edcc8a	crates/aibd/knives/knives-hotkey-page.sh:13	gkey_acts_without_yes			
 還沒有咬到的紀錄	k4d823cc313abd905	crates/aibd/knives/knives-r40-chat-b58db.sh:1148	r45_group_marker_can_read_four_languages	r40_regen_equals_dist		
@@ -3891,7 +3901,7 @@
 還沒有咬到的紀錄	k501a6000b2e629d6	crates/aibd/knives/knives-r40-chat-b58db.sh:930		r42_ws_expires_spent_code		
 還沒有咬到的紀錄	k5040403389aa2c0a	crates/aibd/knives/knives-r40-chat-b58db.sh:1033		r42_en_plural		
 還沒有咬到的紀錄	k508265bbfb52fdce	crates/aibd/knives/knives-new-main-ui-39ac5.sh:17		np_lang_row_short		
-還沒有咬到的紀錄	k5083a38d7441a8b9	crates/aibd/knives/knives-r47-open202-b58db.sh:51		r40_regen_equals_dist		
+還沒有咬到的紀錄	k5083a38d7441a8b9	crates/aibd/knives/knives-r47-open202-b58db.sh:51	r40_regen_equals_dist			
 還沒有咬到的紀錄	k50aac9668b45d1fb	crates/aibd/knives/knives-r40-chat-b58db.sh:740		r41_hostbar_preview_words		
 還沒有咬到的紀錄	k50c3dd2fe330a7c7	crates/aibd/knives/knives-r47-lift-b58db.sh:123		r47_ws_folder_again		
 還沒有咬到的紀錄	k50d275b9604ed18f	crates/aibd/knives/knives-r40-chat-b58db.sh:820		r40_agree_four_lang		
@@ -3991,7 +4001,6 @@
 還沒有咬到的紀錄	k57978cd6cf3b4ec2	crates/aibd/knives/knives-ws-ann-b58db.sh:91		r45_ann_pop		
 還沒有咬到的紀錄	k57a21dd4becc19e9	crates/aibd/knives/knives-r47-lift-b58db.sh:37		r47_lf_no_at_not_sent		
 還沒有咬到的紀錄	k57a2c797fb2898f2	crates/aibd/knives/knives-press-hold.sh:34	press_compares_without_redraw			
-還沒有咬到的紀錄	k57a33c2c2022b152	crates/aibd/knives/knives-cleanlog2-fc7f9.sh:36		too_many_red		
 還沒有咬到的紀錄	k57b96317dded5418	crates/aibd/knives/knives-dev-flow-pages-1223.sh:54		one_that_cannot_collect_is_first		
 還沒有咬到的紀錄	k57d3f07729e86fe0	crates/aibd/knives/knives-r43-qa-board-39ac5.sh:21		r43_qa_text_not_translated		
 還沒有咬到的紀錄	k57e455a4efa225a0	crates/aibd/knives/knives-r40-chat-b58db.sh:782		r40_consent_four_lang_en		
@@ -4005,7 +4014,6 @@
 還沒有咬到的紀錄	k5869db2073495486	crates/aibd/knives/knives-r40-chat-b58db.sh:410		r40_acct_disable_flow		
 還沒有咬到的紀錄	k5870f6614ad5deba	crates/aibd/knives/knives-rail-shell.sh:92	rail_ask_fail_silent			
 還沒有咬到的紀錄	k58872f62d8acacc0	crates/aibd/knives/knives-r40-chat-b58db.sh:1600	r46_group_reply_put_back			
-還沒有咬到的紀錄	k589554e92d2ad74a	crates/aibd/knives/knives-quit-a6-6770f.sh:18		page_only		
 還沒有咬到的紀錄	k5898ca8600253826	crates/aibd/knives/knives-r40-shell-39ac5.sh:213		r40_people_hist_wired		
 還沒有咬到的紀錄	k58c53093c81fb720	crates/aibd/knives/knives-r40-chat-b58db.sh:970		r42_hostbar_back_same_tick		
 還沒有咬到的紀錄	k58ca176b7ccae304	crates/aibd/knives/knives-r40-chat-b58db.sh:608		r40_consent_wired		
@@ -4023,11 +4031,11 @@
 還沒有咬到的紀錄	k595fea669bc22c02	crates/aibd/knives/knives-uiux-batch1-pages.sh:37		uiux_seat_project_is_aibds		
 還沒有咬到的紀錄	k5961d4f736c73474	crates/aibd/knives/knives-r40-chat-b58db.sh:406		r40_media_ratio		
 還沒有咬到的紀錄	k5964cde5557015ee	crates/aibd/knives/knives-uiux-quota-pages.sh:53		uiux_quota_card		
-還沒有咬到的紀錄	k596700caf0c253ed	crates/aibd/knives/knives-r40-shell-39ac5.sh:269		r40_regen_equals_dist、r40_zone_resize_observer		
+還沒有咬到的紀錄	k596700caf0c253ed	crates/aibd/knives/knives-r40-shell-39ac5.sh:269	r40_regen_equals_dist	r40_zone_resize_observer		
 還沒有咬到的紀錄	k59a1009419ba973e	crates/aibd/knives/knives-r40-shell-39ac5.sh:176		r40_conv_project_date_from_board		
 還沒有咬到的紀錄	k59bc99db48059014	crates/aibd/knives/knives-r40-chat-b58db.sh:108		r40_acct_load_race		
 還沒有咬到的紀錄	k59bfdc3c1d641178	crates/aibd/knives/knives-uiux-hostbar-lift.sh:63		uiux_hostbar_fold_fades_together		
-還沒有咬到的紀錄	k59cd639b7681dace	crates/aibd/knives/knives-r40-shell-39ac5.sh:231		r40_pj_ai_auto、r40_regen_equals_dist		
+還沒有咬到的紀錄	k59cd639b7681dace	crates/aibd/knives/knives-r40-shell-39ac5.sh:231	r40_regen_equals_dist	r40_pj_ai_auto		
 還沒有咬到的紀錄	k59e1c120f5fe0f87	crates/aibd/knives/knives-r40-chat-b58db.sh:854		need_card_words_four_lang		
 還沒有咬到的紀錄	k59e326efee93bc7f	crates/aibd/knives/knives-r40-shell-39ac5.sh:722		r41_ws_render_hook		
 還沒有咬到的紀錄	k59ebe7e9d47c5bc4	crates/aibd/knives/knives-r40-qa-b58db.sh:33		r44_qa_thumb_data_url		
@@ -4062,7 +4070,7 @@
 還沒有咬到的紀錄	k5ba7a160614024c6	crates/aibd/knives/knives-r47-talk-b58db.sh:30		r47_tl_lost_then_on		
 還沒有咬到的紀錄	k5bbce5fe0109cb1d	crates/aibd/knives/knives-r40-shell-39ac5.sh:762		r42_ws_acct_label_kind		
 還沒有咬到的紀錄	k5bded6bad7fac2a5	crates/aibd/knives/knives-page2-fc7f9.sh:32		pt_open_body		
-還沒有咬到的紀錄	k5c033df3c8ef47f9	crates/aibd/knives/knives-r40-shell-39ac5.sh:1260		r45_sofa_look_vars、r46_classic_default_kept_sofa		
+還沒有咬到的紀錄	k5c033df3c8ef47f9	crates/aibd/knives/knives-r40-shell-39ac5.sh:1260	r45_sofa_look_vars	r46_classic_default_kept_sofa		
 還沒有咬到的紀錄	k5c0dd9cd99ab4df7	crates/aibd/knives/knives-r46-sendrow-b58db.sh:15		r46_send_row_old_page_same		
 還沒有咬到的紀錄	k5c49218265c858c4	crates/aibd/knives/knives-r40-shell-39ac5.sh:854		r44_slot_shadow_says_state		
 還沒有咬到的紀錄	k5c53aa453bdddb10	crates/aibd/knives/knives-screen-perm-word-aeb5c.sh:16	shot_perm_flag_not_kept			
@@ -4070,13 +4078,13 @@
 還沒有咬到的紀錄	k5c795aed579c7910	crates/aibd/knives/knives-r46-sendrow-b58db.sh:33		r46_send_row_cheap		
 還沒有咬到的紀錄	k5c9fc7cda465fcb2	crates/aibd/knives/knives-hotkey-page.sh:41	gkey_esc_not_cancel			
 還沒有咬到的紀錄	k5cf46c2f5920b1d3	crates/aibd/knives/knives-r47-num-b58db.sh:77		r47_scrollbar_not_white		
-還沒有咬到的紀錄	k5d250f680aae0e03	crates/aibd/knives/knives-r40-shell-39ac5.sh:241		r40_pj_ai_auto、r40_regen_equals_dist		
+還沒有咬到的紀錄	k5d250f680aae0e03	crates/aibd/knives/knives-r40-shell-39ac5.sh:241	r40_regen_equals_dist	r40_pj_ai_auto		
 還沒有咬到的紀錄	k5d33e1cb61f6e1ab	crates/aibd/knives/knives-cmdbar-aeb5c.sh:14	cmd_items_order			
 還沒有咬到的紀錄	k5d6cf53c8978900c	crates/aibd/knives/knives-r40-shell-39ac5.sh:662		r41_i18n_only_the_table		
 還沒有咬到的紀錄	k5d6e4721309e1590	crates/aibd/knives/knives-r47-num-b58db.sh:27		r47_num_same_list_ok		
 還沒有咬到的紀錄	k5d9c05bdd4755f92	crates/aibd/knives/knives-r40-chat-b58db.sh:1152	r45_cmd_model_not_a_message			
-還沒有咬到的紀錄	k5daea0bc5603ec0d	crates/aibd/knives/knives-r40-shell-39ac5.sh:217		r40_gold_vars_more、r40_regen_equals_dist		
-還沒有咬到的紀錄	k5dc19291a66743d6	crates/aibd/knives/knives-r40-shell-39ac5.sh:496		r40_all_projects_old_aibd、r40_project_date_wired		
+還沒有咬到的紀錄	k5daea0bc5603ec0d	crates/aibd/knives/knives-r40-shell-39ac5.sh:217	r40_regen_equals_dist	r40_gold_vars_more		
+還沒有咬到的紀錄	k5dc19291a66743d6	crates/aibd/knives/knives-r40-shell-39ac5.sh:496	r40_project_date_wired	r40_all_projects_old_aibd		
 還沒有咬到的紀錄	k5dc61ed3a5be62ad	crates/aibd/knives/knives-r40-shell-39ac5.sh:445		r40_pair_carried_open		
 還沒有咬到的紀錄	k5dd34722a5ab1e75	crates/aibd/knives/knives-uiux-dispatch.sh:109		uiux_dispatch_blocks_lifted_when_fresh		
 還沒有咬到的紀錄	k5dee18d98c9ba3a7	crates/aibd/knives/knives-hotkey-page.sh:27	gkey_used_by_nobody			
@@ -4139,7 +4147,7 @@
 還沒有咬到的紀錄	k63126bb3a5de47a6	crates/aibd/knives/knives-r40-shell-39ac5.sh:534		r40_model_hooked		
 還沒有咬到的紀錄	k631d0d67c1621455	crates/aibd/knives/knives-r40-chat-b58db.sh:1324	r45_model_sync_full_id			
 還沒有咬到的紀錄	k632acdfd7a8ed8e8	crates/aibd/knives/knives-r47-ask-b58db.sh:27		r47_ask_one_send		
-還沒有咬到的紀錄	k633bee9ebf0be3d9	crates/aibd/knives/knives-r40-chat-b58db.sh:672		r40_consent_unreadable_grey、r40_consent_why		
+還沒有咬到的紀錄	k633bee9ebf0be3d9	crates/aibd/knives/knives-r40-chat-b58db.sh:672	r40_consent_why	r40_consent_unreadable_grey		
 還沒有咬到的紀錄	k6370b8c6e5b2d00b	crates/aibd/knives/knives-onerow.sh:30	hotkey_wait_ends_on_modifier			
 還沒有咬到的紀錄	k637870c7bec3230d	crates/aibd/knives/knives-r40-shell-39ac5.sh:277		r40_people_last_open		
 還沒有咬到的紀錄	k637ab1b16e57911a	crates/aibd/knives/knives-r40-shell-39ac5.sh:1020		r45_sofafx_model		
@@ -4197,7 +4205,7 @@
 還沒有咬到的紀錄	k671949342845f69c	crates/aibd/knives/knives-bigout-aeb5c.sh:13	big_tool_result_spilled			
 還沒有咬到的紀錄	k672f035ffdff27d9	crates/aibd/knives/knives-any-file-page.sh:15	file_headers			
 還沒有咬到的紀錄	k6734738ebf174535	crates/aibd/knives/knives-r40-chat-b58db.sh:1558	r40_regen_equals_dist	r46_group_marker_short_true		
-還沒有咬到的紀錄	k673695938b47da13	crates/aibd/knives/knives-r40-chat-b58db.sh:903		order_changed、r42_acct_order_changed		
+還沒有咬到的紀錄	k673695938b47da13	crates/aibd/knives/knives-r40-chat-b58db.sh:903		r42_acct_order_changed		
 還沒有咬到的紀錄	k67413c1f2a0192f9	crates/aibd/knives/knives-r40-chat-b58db.sh:553		r40_council_errors		
 還沒有咬到的紀錄	k6741debc1414fd35	crates/aibd/knives/knives-r40-shell-39ac5.sh:1010		r45_sofafx_look_fix		
 還沒有咬到的紀錄	k6752b34f4351a63d	crates/aibd/knives/knives-r40-chat-b58db.sh:454		r40_set_quit		
@@ -4254,11 +4262,10 @@
 還沒有咬到的紀錄	k6b19dc5905a31366	crates/aibd/knives/knives-r40-chat-b58db.sh:1538	r46_att_every_over_opens			
 還沒有咬到的紀錄	k6b23e55ec5fd36b6	crates/aibd/knives/knives-scroll-page-39ac5.sh:100		sm_uncancelable_glides		
 還沒有咬到的紀錄	k6b34eb01995bc7e0	crates/aibd/knives/knives-r40-shell-39ac5.sh:834		r44_slot_manual_wins		
-還沒有咬到的紀錄	k6b380b5f9525a133	crates/aibd/knives/knives-dgsw-fc7f9.sh:33		owner_check_unavailable		
 還沒有咬到的紀錄	k6b43773c752f6daa	crates/aibd/knives/knives-site-groups.sh:63	ez_null_is_unread			
 還沒有咬到的紀錄	k6b625ced21a09878	crates/aibd/knives/knives-uiux-persona-goes.sh:21		uiux_goes_follows_the_answer		
 還沒有咬到的紀錄	k6b6b0596756667e9	crates/aibd/knives/knives-back-latest-b58db.sh:37		r45_back_group_view		
-還沒有咬到的紀錄	k6b72e473674f4865	crates/aibd/knives/knives-r40-shell-39ac5.sh:237		r40_pj_ai_section、r40_regen_equals_dist		
+還沒有咬到的紀錄	k6b72e473674f4865	crates/aibd/knives/knives-r40-shell-39ac5.sh:237	r40_regen_equals_dist	r40_pj_ai_section		
 還沒有咬到的紀錄	k6b7bc1e99d5c00f7	crates/aibd/knives/knives-r40-chat-b58db.sh:1352	r46_models_of_pick_hooked			
 還沒有咬到的紀錄	k6b838660087fbab6	crates/aibd/knives/knives-r40-chat-b58db.sh:982		r42_i18n_copy_and_date		
 還沒有咬到的紀錄	k6b9d6f985b3bb797	crates/aibd/knives/knives-r40-chat-b58db.sh:1520	r46_nothere_listed_once			
@@ -4273,7 +4280,7 @@
 還沒有咬到的紀錄	k6c264552541c65ae	crates/aibd/knives/knives-r47-num-b58db.sh:71		r47_num_list_shapes		
 還沒有咬到的紀錄	k6c2a5d81e4c479ff	crates/aibd/knives/knives-r40-chat-b58db.sh:114		r40_acct_key_kept		
 還沒有咬到的紀錄	k6c3a4308ff158504	crates/aibd/knives/knives-screen-permission-open-001c4.sh:61	restart_word			
-還沒有咬到的紀錄	k6c45e13265b90692	crates/aibd/knives/knives-r40-shell-39ac5.sh:281		r40_lock_hides_lbp、r40_regen_equals_dist		
+還沒有咬到的紀錄	k6c45e13265b90692	crates/aibd/knives/knives-r40-shell-39ac5.sh:281	r40_regen_equals_dist	r40_lock_hides_lbp		
 還沒有咬到的紀錄	k6c5dd11bc2c79d39	crates/aibd/knives/knives-decide-once-18992.sh:16	chat_tools_row_shape			
 還沒有咬到的紀錄	k6c766c7b5d206ca4	crates/aibd/knives/knives-back-latest-b58db.sh:23		r45_back_new_count_who_hop		
 還沒有咬到的紀錄	k6c8617f9a83a983f	crates/aibd/knives/knives-r40-chat-b58db.sh:1035		r42_en_plural_split_node		
@@ -4285,7 +4292,7 @@
 還沒有咬到的紀錄	k6cf8f3704749d037	crates/aibd/knives/knives-r40-chat-b58db.sh:948		r42_src_label_kind		
 還沒有咬到的紀錄	k6d0068eedb6c8879	crates/aibd/knives/knives-r40-chat-b58db.sh:246		r40_gh_repo_name_not_ws		
 還沒有咬到的紀錄	k6d1dcf8412ec7d6f	crates/aibd/knives/knives-site-groups.sh:21	site_groups_unreadable_kept			
-還沒有咬到的紀錄	k6d2cdddc60149bc0	crates/aibd/knives/knives-r40-chat-b58db.sh:583		r40_council_review_line、r40_regen_equals_dist		
+還沒有咬到的紀錄	k6d2cdddc60149bc0	crates/aibd/knives/knives-r40-chat-b58db.sh:583	r40_regen_equals_dist	r40_council_review_line		
 還沒有咬到的紀錄	k6d325c567eb9b62d	crates/aibd/knives/knives-onerow.sh:52	cmd_fav_add_last_dup			
 還沒有咬到的紀錄	k6d3261162ee06fee	crates/aibd/knives/knives-r40-cmd-b58db.sh:31		r45_cmd_hooked		
 還沒有咬到的紀錄	k6d62c8bd1a0aa85e	crates/aibd/knives/knives-r40-shell-39ac5.sh:1084		r45_panel_add_reset_css		
@@ -4333,7 +4340,7 @@
 還沒有咬到的紀錄	k702d0c238181d6a7	crates/aibd/knives/knives-ws-ann-b58db.sh:19		r45_ann_crop_tool		
 還沒有咬到的紀錄	k70440727b37a4deb	crates/aibd/knives/knives-r40-chat-b58db.sh:112		r40_owner_denied		
 還沒有咬到的紀錄	k7060acca6e0320ff	crates/aibd/knives/knives-uiux-quota-pages.sh:89		uiux_quota_soon_said		
-還沒有咬到的紀錄	k7063415f552bd869	crates/aibd/knives/knives-r40-shell-39ac5.sh:289		r40_lbp_follows_who、r40_regen_equals_dist		
+還沒有咬到的紀錄	k7063415f552bd869	crates/aibd/knives/knives-r40-shell-39ac5.sh:289	r40_regen_equals_dist	r40_lbp_follows_who		
 還沒有咬到的紀錄	k70855ac4c09e2087	crates/aibd/knives/knives-r47-open202-b58db.sh:13		r47_open_waits_for_owner		
 還沒有咬到的紀錄	k70903dc216e619e9	crates/aibd/knives/knives-rail-shell.sh:102	rail_ask_hangs			
 還沒有咬到的紀錄	k7095709eaac4af6b	crates/aibd/knives/knives-cmdbar-aeb5c.sh:44	cmd_pin_order_not_resynced			
@@ -4347,7 +4354,6 @@
 還沒有咬到的紀錄	k716fb2a0c640d14d	crates/aibd/knives/knives-tl-patch-39ac5.sh:44		tl_end_button_stays_last		
 還沒有咬到的紀錄	k71933d5feb7a1a35	crates/aibd/knives/knives-r40-shell-39ac5.sh:1284		r46_fz_apply		
 還沒有咬到的紀錄	k71a2f90e4706551f	crates/aibd/knives/knives-site-groups.sh:25	subsite_name_checked			
-還沒有咬到的紀錄	k71a729b85dc4db6d	crates/aibd/knives/knives-pagelim-6770f.sh:68		pair_touch_busy		
 還沒有咬到的紀錄	k71c2b5cf6bf400a8	crates/aibd/knives/knives-r40-chat-b58db.sh:356		r40_src_level_only		
 還沒有咬到的紀錄	k71ed3af4204043d2	crates/aibd/knives/knives-uiux-stopall-pages.sh:51		uiux_stopall_offline_stops		
 還沒有咬到的紀錄	k71fa78a0c21d7e99	crates/aibd/knives/knives-r40-chat-b58db.sh:1023		r42_plugin_set_reaches_chat_frame、r42_plugin_set_tells_slots		
@@ -4452,7 +4458,7 @@
 還沒有咬到的紀錄	k7a3ac1314f6996ea	crates/aibd/knives/knives-r46-sendrow-b58db.sh:27		r46_send_row_one_open		
 還沒有咬到的紀錄	k7a42916fee4c6013	crates/aibd/knives/knives-r40-shell-39ac5.sh:494		r40_proj_old_codes		
 還沒有咬到的紀錄	k7a431ff03aa1eb6c	crates/aibd/knives/knives-r40-chat-b58db.sh:960		r42_acct_err_lang		
-還沒有咬到的紀錄	k7a4d395bb1a77697	crates/aibd/knives/knives-r40-shell-39ac5.sh:802		ez_add_forbidden_busy_says_reason、pair_touch_busy		
+還沒有咬到的紀錄	k7a4d395bb1a77697	crates/aibd/knives/knives-r40-shell-39ac5.sh:802		ez_add_forbidden_busy_says_reason		
 還沒有咬到的紀錄	k7a5c8be0aeb9378f	crates/aibd/knives/knives-r40-chat-b58db.sh:1194	r45_slash_lines_four_languages			
 還沒有咬到的紀錄	k7a69136117aeb820	crates/aibd/knives/knives-md-render-18992.sh:30	md_ol			
 還沒有咬到的紀錄	k7a6f3a43148f388b	crates/aibd/knives/knives-uiux-dispatch.sh:95		uiux_dispatch_nothing_over_the_lock		
@@ -4510,7 +4516,7 @@
 還沒有咬到的紀錄	k7e1475ed43044b17	crates/aibd/knives/knives-r40-shell-39ac5.sh:313		r40_slots_409_reread		
 還沒有咬到的紀錄	k7e1b8861a6fe7159	crates/aibd/knives/knives-r40-shell-39ac5.sh:1124		r45_f4_light_no_black		
 還沒有咬到的紀錄	k7e1c5dc074896b9a	crates/aibd/knives/knives-r40-chat-b58db.sh:1272	r45_pv_dialog_fits			
-還沒有咬到的紀錄	k7e46f6bc388a64a4	crates/aibd/knives/knives-r40-shell-39ac5.sh:381		r40_regen_equals_dist、r40_stop_hooks		
+還沒有咬到的紀錄	k7e46f6bc388a64a4	crates/aibd/knives/knives-r40-shell-39ac5.sh:381	r40_regen_equals_dist	r40_stop_hooks		
 還沒有咬到的紀錄	k7e5822687098903f	crates/aibd/knives/knives-any-file-page.sh:17	file_not_one_at_a_time			
 還沒有咬到的紀錄	k7e5b3275db19bbdf	crates/aibd/knives/knives-site-bind-page.sh:62	bnd_stopped_in_chat_still_runs			
 還沒有咬到的紀錄	k7e62f399d723872b	crates/aibd/knives/knives-agy-models.sh:41	agy_models_list_cut_off			
@@ -4576,7 +4582,6 @@
 還沒有咬到的紀錄	k83d4f39be826d653	crates/aibd/knives/knives-r40-shell-39ac5.sh:355		r40_avatar_card_behaviour		
 還沒有咬到的紀錄	k840a03dd06d16b9f	crates/aibd/knives/knives-ws-ann-b58db.sh:37		r45_ann_crop_tool、r45_ann_mosaic_after_crop		
 還沒有咬到的紀錄	k8429e86802733871	crates/aibd/knives/knives-pagenotify-001c4.sh:62		pn_not_wired		
-還沒有咬到的紀錄	k844015cdcaef6646	crates/aibd/knives/knives-quitbtn-fc7f9.sh:20		page_only		
 還沒有咬到的紀錄	k8448fb738af76f38	crates/aibd/knives/knives-r40-shell-39ac5.sh:1200		r45_p3_static		
 還沒有咬到的紀錄	k8456921e695f8b37	crates/aibd/knives/knives-r40-chat-b58db.sh:1244	r45_cmd_model_bare_no_preselect			
 還沒有咬到的紀錄	k845d2acee78188b5	crates/aibd/knives/knives-r40-shell-39ac5.sh:100		r40_shell_demo_not_fake		
@@ -4627,7 +4632,7 @@
 還沒有咬到的紀錄	k873f274b529d95c2	crates/aibd/knives/knives-r40-shell-39ac5.sh:379		r40_stop_verdict		
 還沒有咬到的紀錄	k876f0f000b819e35	crates/aibd/knives/knives-r40-arts-b58db.sh:59		r41_i18n_table_whole、r47_arts_open_as_code_lang		
 還沒有咬到的紀錄	k878bc48bfdede8ad	crates/aibd/knives/knives-r40-shell-39ac5.sh:114		r40_todo_click_blocks_shell		
-還沒有咬到的紀錄	k8790a02a540081a4	crates/aibd/knives/knives-r40-shell-39ac5.sh:257		r40_regen_equals_dist、r40_set_old_page_link		
+還沒有咬到的紀錄	k8790a02a540081a4	crates/aibd/knives/knives-r40-shell-39ac5.sh:257	r40_regen_equals_dist	r40_set_old_page_link		
 還沒有咬到的紀錄	k879baf0055f4db4e	crates/aibd/knives/knives-r43-qa-board-39ac5.sh:39		r43_qa_slide_rtl		
 還沒有咬到的紀錄	k87a235b9032acca8	crates/aibd/knives/knives-uiux-hostbar-lift.sh:73		uiux_hostbar_fold_calm		
 還沒有咬到的紀錄	k87a31eaa275a37e9	crates/aibd/knives/knives-new-main-ui-39ac5.sh:95		r47_np_idle_held_press		
@@ -4638,7 +4643,7 @@
 還沒有咬到的紀錄	k87d09d77dcfae6b2	crates/aibd/knives/knives-uiux-four-pages.sh:37		r40_four_icons		
 還沒有咬到的紀錄	k87ff71b831b2116b	crates/aibd/knives/knives-r40-shell-39ac5.sh:210		r40_conv_people_hist_from_ever		
 還沒有咬到的紀錄	k884383a8240563a2	crates/aibd/knives/knives-r40-relay-b58db.sh:23		r45_relay_done_uses_relay_to		
-還沒有咬到的紀錄	k88526cc1ea550d6f	crates/aibd/knives/knives-r40-shell-39ac5.sh:265		r40_regen_equals_dist、r40_zone_pages_apart		
+還沒有咬到的紀錄	k88526cc1ea550d6f	crates/aibd/knives/knives-r40-shell-39ac5.sh:265	r40_regen_equals_dist	r40_zone_pages_apart		
 還沒有咬到的紀錄	k88526de0f3376766	crates/aibd/knives/knives-r40-chat-b58db.sh:136		r40_acct_delete_direct		
 還沒有咬到的紀錄	k88549c18c5412066	crates/aibd/knives/knives-r40-relay-b58db.sh:21		r45_relay_done_uses_relay_to		
 還沒有咬到的紀錄	k885ce2ff655bfaf6	crates/aibd/knives/knives-r40-chat-b58db.sh:800		r40_src_panel_row_hooked		
@@ -4738,7 +4743,6 @@
 還沒有咬到的紀錄	k8fd0cecf5fa274d5	crates/aibd/knives/knives-r47-lift-b58db.sh:53		r47_lf_unknown_state_no_button		
 還沒有咬到的紀錄	k8fec61f3f1c8655d	crates/aibd/knives/knives-r40-chat-b58db.sh:1031		r42_sp_buttons_simple		
 還沒有咬到的紀錄	k8ffe4528cd3fd7af	crates/aibd/knives/knives-r40-chat-b58db.sh:1376	r46_models_of_ask			
-還沒有咬到的紀錄	k90044268684e2f69	crates/aibd/knives/knives-winlogin-fc7f9.sh:15		not_logged_in		
 還沒有咬到的紀錄	k9040d6161f7ecd41	crates/aibd/knives/knives-r47-num-b58db.sh:31		r47_num_none		
 還沒有咬到的紀錄	k9063f3685925d897	crates/aibd/knives/knives-r47-lift-b58db.sh:49		r47_lf_back_500_is_no		
 還沒有咬到的紀錄	k907d0c2e49c87781	crates/aibd/knives/knives-r47-num-b58db.sh:35		r47_num_raw		
@@ -4769,7 +4773,7 @@
 還沒有咬到的紀錄	k91fa64b66858bcc0	crates/aibd/knives/knives-uiux-logo-card.sh:39		uiux_card_not_left_behind		
 還沒有咬到的紀錄	k92043f2695b2c5d9	crates/aibd/knives/knives-ai-usage-sync-aeb5c.sh:15	usage_old_hidden_by_fetch			
 還沒有咬到的紀錄	k921784749d21f8cc	crates/aibd/knives/knives-cmdbar-aeb5c.sh:42	cmd_alt_digit_in_textbox			
-還沒有咬到的紀錄	k9225cc737682c043	crates/aibd/knives/knives-r40-shell-39ac5.sh:287		r40_lbp_follows_who、r40_regen_equals_dist		
+還沒有咬到的紀錄	k9225cc737682c043	crates/aibd/knives/knives-r40-shell-39ac5.sh:287	r40_regen_equals_dist	r40_lbp_follows_who		
 還沒有咬到的紀錄	k92278de8ac05f45d	crates/aibd/knives/knives-seat-output-page.sh:26	seg_file_name_not_checked			
 還沒有咬到的紀錄	k9230829a7dfec2fc	crates/aibd/knives/knives-scroll-page-39ac5.sh:52		sm_notches_stack		
 還沒有咬到的紀錄	k9235dde46d213b54	crates/aibd/knives/knives-r40-chat-b58db.sh:320		r40_widget_cal_hooks		
@@ -4785,7 +4789,6 @@
 還沒有咬到的紀錄	k931b7ad03f37a7df	crates/aibd/knives/knives-r40-shell-39ac5.sh:124		r40_fold_restore		
 還沒有咬到的紀錄	k936def9d31b54d73	crates/aibd/knives/knives-r40-chat-b58db.sh:422		r40_badge_frame		
 還沒有咬到的紀錄	k937b1d46740933e6	crates/aibd/knives/knives-r40-shell-39ac5.sh:514		r40_model_default_name		
-還沒有咬到的紀錄	k939a8a3c514fcc25	crates/aibd/knives/knives-skill-fc7f9.sh:84		page_only		
 還沒有咬到的紀錄	k93a3c01d1f2a7754	crates/aibd/knives/knives-r40-shell-39ac5.sh:672		r41_i18n_loaded_by_data_files		
 還沒有咬到的紀錄	k93afaaf4443d74c2	crates/aibd/knives/knives-ws-ann-b58db.sh:31		r45_ann_keys		
 還沒有咬到的紀錄	k93b59c1b73bd267f	crates/aibd/knives/knives-page-seat-model.sh:47	msw_same_model_sent			
@@ -4799,7 +4802,7 @@
 還沒有咬到的紀錄	k946aa7c7e319d91c	crates/aibd/knives/knives-site-ssh-keys.sh:63	fpc_sshk_remove_words			
 還沒有咬到的紀錄	k94878bab9d09b82f	crates/aibd/knives/knives-page2-fc7f9.sh:66		rg_edit_form		
 還沒有咬到的紀錄	k94a167a85c618368	crates/aibd/knives/knives-uiux-logo-card.sh:17		uiux_card_states		
-還沒有咬到的紀錄	k94ab9c62ee426f62	crates/aibd/knives/knives-r40-shell-39ac5.sh:291		r40_lbp_follows_who、r40_regen_equals_dist		
+還沒有咬到的紀錄	k94ab9c62ee426f62	crates/aibd/knives/knives-r40-shell-39ac5.sh:291	r40_regen_equals_dist	r40_lbp_follows_who		
 還沒有咬到的紀錄	k94b91176fe976e54	crates/aibd/knives/knives-r40-leftcol-b58db.sh:15		r44_leftcol_rules		
 還沒有咬到的紀錄	k94c03a0b432f5e7d	crates/aibd/knives/knives-pagenotify-001c4.sh:22		pn_cap_never_resets		
 還沒有咬到的紀錄	k94d67385a60bb586	crates/aibd/knives/knives-dev-flow-custom-9ad07.sh:956		custom_*、testers_*		
@@ -4809,7 +4812,6 @@
 還沒有咬到的紀錄	k94fe48307961a0e4	crates/aibd/knives/knives-guide-dim-words.sh:10	guide_dim_marks			
 還沒有咬到的紀錄	k95000a84acbc967e	crates/aibd/knives/knives-r47-open202-b58db.sh:53		r47_open_lost_key_stays		
 還沒有咬到的紀錄	k9503f5469cac38de	crates/aibd/knives/knives-r40-chat-b58db.sh:28		r40_at_pick_rules		
-還沒有咬到的紀錄	k9505b88cf909ac84	crates/aibd/knives/knives-dev-flow-page-9ad07.sh:13		plugin_off		
 還沒有咬到的紀錄	k951354190341bc22	crates/aibd/knives/knives-r40-shell-39ac5.sh:451		r40_open_carried_retry		
 還沒有咬到的紀錄	k95193e23b50095c7	crates/aibd/knives/knives-r40-chat-b58db.sh:1512	r46_nothere_four_languages			
 還沒有咬到的紀錄	k951c44140a484332	crates/aibd/knives/knives-r40-chat-b58db.sh:571		r40_seat_img_other_bubble		
@@ -4845,7 +4847,7 @@
 還沒有咬到的紀錄	k9723f868775ed9e2	crates/aibd/knives/knives-r40-chat-b58db.sh:148		turn_usage_not_on_last_card		
 還沒有咬到的紀錄	k97247e5f16d1c2f6	crates/aibd/knives/knives-ws-oldsess-b58db.sh:23		r44_old_sessions_drawn		
 還沒有咬到的紀錄	k9743f9af95beb46f	crates/aibd/knives/knives-r40-shell-39ac5.sh:1082		r45_panel_tabs_first_add		
-還沒有咬到的紀錄	k976289f72fc0c987	crates/aibd/knives/knives-r40-shell-39ac5.sh:235		r40_pj_ai_section、r40_regen_equals_dist		
+還沒有咬到的紀錄	k976289f72fc0c987	crates/aibd/knives/knives-r40-shell-39ac5.sh:235	r40_regen_equals_dist	r40_pj_ai_section		
 還沒有咬到的紀錄	k9764b1c90d2c418a	crates/aibd/knives/knives-uiux-logo-card.sh:25		uiux_card_quota		
 還沒有咬到的紀錄	k9772cbdbe66f12e6	crates/aibd/knives/knives-r40-shell-39ac5.sh:413		r40_people_order		
 還沒有咬到的紀錄	k9792966db413a49a	crates/aibd/knives/knives-r40-chat-b58db.sh:464		r40_set_previews		
@@ -4959,7 +4961,7 @@
 還沒有咬到的紀錄	k9f464b1136e83f6b	crates/aibd/knives/knives-r40-chat-b58db.sh:96		acct_no_five_hour_said		
 還沒有咬到的紀錄	k9f52f29f83f3c1b5	crates/aibd/knives/knives-r40-shell-39ac5.sh:1296		r46_nixie_cleared_on_default		
 還沒有咬到的紀錄	k9f7101375a46f098	crates/aibd/knives/knives-r40-chat-b58db.sh:420		r40_stuck_no_own_timer		
-還沒有咬到的紀錄	k9f7d4cf1731228df	crates/aibd/knives/knives-r40-shell-39ac5.sh:233		r40_pj_ai_auto、r40_regen_equals_dist		
+還沒有咬到的紀錄	k9f7d4cf1731228df	crates/aibd/knives/knives-r40-shell-39ac5.sh:233	r40_regen_equals_dist	r40_pj_ai_auto		
 還沒有咬到的紀錄	k9f7f96e429bcf397	crates/aibd/knives/knives-r40-shell-39ac5.sh:864		r44_seat_state_published_on_change		
 還沒有咬到的紀錄	k9f8c8b480a25414d	crates/aibd/knives/knives-custom-screen-i18n.sh:17	cs_words_four_languages			
 還沒有咬到的紀錄	k9f9182de60b966ab	crates/aibd/knives/knives-uiux-quota-pages.sh:33		uiux_quota_seat_word		
@@ -4985,7 +4987,7 @@
 還沒有咬到的紀錄	ka125c7418c5e7adb	crates/aibd/knives/knives-tl-patch-39ac5.sh:34		tl_hidden_not_redrawn		
 還沒有咬到的紀錄	ka13ee1b3812fd5da	crates/aibd/knives/knives-scroll-page-39ac5.sh:84		sm_kind_page_mode_big_native		
 還沒有咬到的紀錄	ka13ff85df1fab799	crates/aibd/knives/knives-r40-chat-b58db.sh:1506	r46_nothere_shared_row_drawn			
-還沒有咬到的紀錄	ka14241a3aa85fc6e	crates/aibd/knives/knives-r40-shell-39ac5.sh:283		r40_lock_hides_lbp、r40_regen_equals_dist		
+還沒有咬到的紀錄	ka14241a3aa85fc6e	crates/aibd/knives/knives-r40-shell-39ac5.sh:283	r40_regen_equals_dist	r40_lock_hides_lbp		
 還沒有咬到的紀錄	ka156a1df00665c54	crates/aibd/knives/knives-ws-ann-b58db.sh:119	r45_ann_focus_after_hide			
 還沒有咬到的紀錄	ka17d86d75157b7a0	crates/aibd/knives/knives-r40-relay-b58db.sh:85		r46_relay_not_started_next_step		
 還沒有咬到的紀錄	ka17efa15eb520624	crates/aibd/knives/knives-r40-chat-b58db.sh:1061		r42_brand_old_aibd_no_switch		
@@ -5140,13 +5142,13 @@
 還沒有咬到的紀錄	kacfadf33461c8f6f	crates/aibd/knives/knives-uiux-four-pages.sh:25		r40_four_first_time		
 還沒有咬到的紀錄	kacfccc679583239e	crates/aibd/knives/knives-uiux-batch1-pages.sh:33		uiux_queue_said_before		
 還沒有咬到的紀錄	kad355890c34adcd7	crates/aibd/knives/knives-onerow.sh:18	hotkey_bad_combo_allowed			
-還沒有咬到的紀錄	kad3f4aacbe5e2cb9	crates/aibd/knives/knives-plugins-ae921.sh:17		trash_changed、trash_changed_must_refresh_items_and_picks		
+還沒有咬到的紀錄	kad3f4aacbe5e2cb9	crates/aibd/knives/knives-plugins-ae921.sh:17		trash_changed_must_refresh_items_and_picks		
 還沒有咬到的紀錄	kad6a48f4a8b6a3d2	crates/aibd/knives/knives-ws-toolwords-b58db.sh:33		r45_cli_words		
 還沒有咬到的紀錄	kad7d82cfa1dee45a	crates/aibd/knives/knives-uiux-stopall-pages.sh:57		uiux_stopall_not_now_as_before		
 還沒有咬到的紀錄	kad7dc5a60800665f	crates/aibd/knives/knives-r40-chat-b58db.sh:700		r40_consent_hint_only_with_sheet		
 還沒有咬到的紀錄	kad861666f00b38fd	crates/aibd/knives/knives-uiux-tpl.sh:35		uiux_tpl_cancel_keeps_what_you_filled		
 還沒有咬到的紀錄	kad8b56836b29bffc	crates/aibd/knives/knives-r47-fptitle-b58db.sh:13	r47_fp_every_act_has_a_title			
-還沒有咬到的紀錄	kad8d8ebb53976251	crates/aibd/knives/knives-r40-shell-39ac5.sh:263		r40_regen_equals_dist、r40_zone_pin_not_recent		
+還沒有咬到的紀錄	kad8d8ebb53976251	crates/aibd/knives/knives-r40-shell-39ac5.sh:263	r40_regen_equals_dist	r40_zone_pin_not_recent		
 還沒有咬到的紀錄	kad957c9bfa641f18	crates/aibd/knives/knives-r40-flow-data-aeb5c.sh:47		r40_flow_stage_real		
 還沒有咬到的紀錄	kada4b353cfc36a38	crates/aibd/knives/knives-r40-shell-39ac5.sh:598		r40_r22_switches_lang		
 還沒有咬到的紀錄	kadae9e9bfa74c048	crates/aibd/knives/knives-r40-chat-b58db.sh:1542	r46_att_settings_page			
@@ -5277,7 +5279,7 @@
 還沒有咬到的紀錄	kb7a097acb3945f8d	crates/aibd/knives/knives-r40-modelres-b58db.sh:13		r45_model_result_visible		
 還沒有咬到的紀錄	kb7b430e3d8a21b1b	crates/aibd/knives/knives-r46-oldenter-b58db.sh:37		r46_oldenter_relay_time_limit		
 還沒有咬到的紀錄	kb7dbd25346b4ca7e	crates/aibd/knives/knives-r40-chat-b58db.sh:1458	r46_draft_saved_after_pause			
-還沒有咬到的紀錄	kb7e95554b00b64f5	crates/aibd/knives/knives-r40-shell-39ac5.sh:1266		r45_panel_tabs_first_add、r46_classic_hides_lean_rows		
+還沒有咬到的紀錄	kb7e95554b00b64f5	crates/aibd/knives/knives-r40-shell-39ac5.sh:1266	r45_panel_tabs_first_add	r46_classic_hides_lean_rows		
 還沒有咬到的紀錄	kb7eb24cb733d2966	crates/aibd/knives/knives-r40-chat-b58db.sh:1296	r45_model_switch_syncs_frame			
 還沒有咬到的紀錄	kb7f93ef9f95bffdc	crates/aibd/knives/knives-dev-flow-pages-1223.sh:16		untold_called_twice		
 還沒有咬到的紀錄	kb81f5b1f421acb08	crates/aibd/knives/knives-dev-flow-pages-1223.sh:14		untold_why_unsaid		
@@ -5404,14 +5406,14 @@
 還沒有咬到的紀錄	kc1fb08f125fd8691	crates/aibd/knives/knives-r40-chat-b58db.sh:899		r42_acct_order_buttons		
 還沒有咬到的紀錄	kc209cc3cfc84bd74	crates/aibd/knives/knives-r40-chat-b58db.sh:262		r40_look_body		
 還沒有咬到的紀錄	kc221a70159ed6185	crates/aibd/knives/knives-site-ai-mode.sh:17	site_ai_mode_lost_on_new_computer			
-還沒有咬到的紀錄	kc23e81f5186a5afc	crates/aibd/knives/knives-r40-shell-39ac5.sh:239		r40_pj_ai_auto、r40_regen_equals_dist		
+還沒有咬到的紀錄	kc23e81f5186a5afc	crates/aibd/knives/knives-r40-shell-39ac5.sh:239	r40_regen_equals_dist	r40_pj_ai_auto		
 還沒有咬到的紀錄	kc26a4bc3230f0623	crates/aibd/knives/knives-r40-chat-b58db.sh:832		need_decide_card_no_buttons		
 還沒有咬到的紀錄	kc27bb6c975c5bfb5	crates/aibd/knives/knives-r40-shell-39ac5.sh:656		r41_fp_left_flow_unread		
 還沒有咬到的紀錄	kc287b4a98695db2a	crates/aibd/knives/knives-r47-talk-b58db.sh:14		r47_tl_unlimited_read		
 還沒有咬到的紀錄	kc2a6c4b71cf5266d	crates/aibd/knives/knives-r40-shell-39ac5.sh:463		r40_rooms_eight		
 還沒有咬到的紀錄	kc2c2774c32478bdc	crates/aibd/knives/knives-pagenotify-001c4.sh:78		pn_bg_not_wired		
 還沒有咬到的紀錄	kc2c56763d439a4d7	crates/aibd/knives/knives-page-push-words.sh:18	push_windows_not_said			
-還沒有咬到的紀錄	kc2c768564c5cfa8f	crates/aibd/knives/knives-r40-shell-39ac5.sh:225		r40_gauge_tabs_and_name、r40_regen_equals_dist		
+還沒有咬到的紀錄	kc2c768564c5cfa8f	crates/aibd/knives/knives-r40-shell-39ac5.sh:225	r40_regen_equals_dist	r40_gauge_tabs_and_name		
 還沒有咬到的紀錄	kc2d6acfab3d19b40	crates/aibd/knives/knives-plugins-ae921.sh:21		trash_empty_0_must_not_call_fingeract		
 還沒有咬到的紀錄	kc30b0fc3815283fd	crates/aibd/knives/knives-rail-shell.sh:98	rail_ask_shrinks_while_typing			
 還沒有咬到的紀錄	kc3183012f0c0261a	crates/aibd/knives/knives-pagenotify-001c4.sh:26		pn_same_item_twice		
@@ -5442,7 +5444,6 @@
 還沒有咬到的紀錄	kc4e0399f8e73ab45	crates/aibd/knives/knives-r47-open202-b58db.sh:37		r47_open_mode_at_press		
 還沒有咬到的紀錄	kc51b1443fb408259	crates/aibd/knives/knives-r40-chat-b58db.sh:1220	slash_three_tone_group			
 還沒有咬到的紀錄	kc51e46552581a2c4	crates/aibd/knives/knives-r47-lift-b58db.sh:33		r47_lf_waiting_top		
-還沒有咬到的紀錄	kc54288d3ea983607	crates/aibd/knives/knives-page2c-fc7f9.sh:52		owner_check_not_approved		
 還沒有咬到的紀錄	kc55d70ce55534458	crates/aibd/knives/knives-r40-shell-39ac5.sh:82		r40_no_toolbar_gap		
 還沒有咬到的紀錄	kc56e60a3af8128ac	crates/aibd/knives/knives-uiux-tpl.sh:43		uiux_tpl_who_can_use_it_and_unread		
 還沒有咬到的紀錄	kc5750d61d1220501	crates/aibd/knives/knives-r40-shell-39ac5.sh:974		r45_hostcap_one_rule		
@@ -5542,7 +5543,7 @@
 還沒有咬到的紀錄	kccf044d1f69ece37	crates/aibd/knives/knives-r40-shell-39ac5.sh:768		r42_i18n_states		
 還沒有咬到的紀錄	kcd044ab931e93b66	crates/aibd/knives/knives-ws-ann-b58db.sh:89		r45_ann_resize		
 還沒有咬到的紀錄	kcd2892615386874c	crates/aibd/knives/knives-r40-relay-b58db.sh:107		r46_relay_not_started_reopen		
-還沒有咬到的紀錄	kcd2fb25eba7c23f0	crates/aibd/knives/knives-r40-chat-b58db.sh:568		r40_regen_equals_dist、r40_seat_img_no_label		
+還沒有咬到的紀錄	kcd2fb25eba7c23f0	crates/aibd/knives/knives-r40-chat-b58db.sh:568	r40_regen_equals_dist	r40_seat_img_no_label		
 還沒有咬到的紀錄	kcd31fc400234921f	crates/aibd/knives/knives-r40-chat-b58db.sh:1238	r45_cmd_enter			
 還沒有咬到的紀錄	kcd34dbb672855db7	crates/aibd/knives/knives-r40-shell-39ac5.sh:610		r40_r22_no_bare_chinese		
 還沒有咬到的紀錄	kcd3fd37281bc1aca	crates/aibd/knives/knives-site-bind-page.sh:26	bnd_finger_where_it_does_not_help			
@@ -5624,7 +5625,7 @@
 還沒有咬到的紀錄	kd38d884c807c6d27	crates/aibd/knives/knives-r40-chat-b58db.sh:1484	r46_model_version_label			
 還沒有咬到的紀錄	kd391da118bdd9406	crates/aibd/knives/knives-r40-shell-39ac5.sh:928		r44_widget_panel_follows_theme		
 還沒有咬到的紀錄	kd3b8c1917bc7928e	crates/aibd/knives/knives-r40-chat-b58db.sh:124		r40_acct_oauth_code_kept		
-還沒有咬到的紀錄	kd3ba79eeacd50a25	crates/aibd/knives/knives-r40-shell-39ac5.sh:279		r40_regen_equals_dist、r40_zone_cols_keep_place		
+還沒有咬到的紀錄	kd3ba79eeacd50a25	crates/aibd/knives/knives-r40-shell-39ac5.sh:279	r40_regen_equals_dist	r40_zone_cols_keep_place		
 還沒有咬到的紀錄	kd3c6f3781d8cee43	crates/aibd/knives/knives-r46-oldenter-b58db.sh:13		r46_oldenter_wired		
 還沒有咬到的紀錄	kd3d479a3aeae6592	crates/aibd/knives/knives-chat-favs-page-aeb5c.sh:17	fav_lost_after_reload			
 還沒有咬到的紀錄	kd3e5d63cb0f2a25d	crates/aibd/knives/knives-r47-talk-b58db.sh:76		r47_tl_legacy_open		
@@ -5662,7 +5663,7 @@
 還沒有咬到的紀錄	kd6810cdb1154245b	crates/aibd/knives/knives-r40-shell-39ac5.sh:178		r40_update_light_by_kind		
 還沒有咬到的紀錄	kd6845a6a7c312f30	crates/aibd/knives/knives-r40-chat-b58db.sh:1292	r45_model_switch_syncs_frame			
 還沒有咬到的紀錄	kd68757f359bff658	crates/aibd/knives/knives-r40-chat-b58db.sh:730		r41_seat_color_no_clash		
-還沒有咬到的紀錄	kd69186c23971e2ab	crates/aibd/knives/knives-r40-shell-39ac5.sh:419		r40_ai_seats_hooks、r40_regen_equals_dist		
+還沒有咬到的紀錄	kd69186c23971e2ab	crates/aibd/knives/knives-r40-shell-39ac5.sh:419	r40_regen_equals_dist	r40_ai_seats_hooks		
 還沒有咬到的紀錄	kd696650b131c4d25	crates/aibd/knives/knives-uiux-dispatch.sh:57		uiux_dispatch_not_logged_in		
 還沒有咬到的紀錄	kd697c187636f48a8	crates/aibd/knives/knives-r40-arts-b58db.sh:33	r46_art_preview_btn_themed			
 還沒有咬到的紀錄	kd69a81d33af063ea	crates/aibd/knives/knives-r40-arts-b58db.sh:25		r44_arts_hooked		
@@ -5673,7 +5674,7 @@
 還沒有咬到的紀錄	kd6e223ce4cf8b997	crates/aibd/knives/knives-seat-output-page.sh:32	seg_svg_as_image			
 還沒有咬到的紀錄	kd6e62e14aa8a5070	crates/aibd/knives/knives-r40-chat-b58db.sh:252		r40_perm_not_real		
 還沒有咬到的紀錄	kd6ed5fe388c26258	crates/aibd/knives/knives-r40-chat-b58db.sh:434		r40_set_owner_method		
-還沒有咬到的紀錄	kd7195a90ea97be66	crates/aibd/knives/knives-r40-shell-39ac5.sh:804		ez_add_forbidden_owner_off_says_reason、owner_check_none		
+還沒有咬到的紀錄	kd7195a90ea97be66	crates/aibd/knives/knives-r40-shell-39ac5.sh:804		ez_add_forbidden_owner_off_says_reason		
 還沒有咬到的紀錄	kd71da348294d544e	crates/aibd/knives/knives-uiux-stopall-pages.sh:25		uiux_stopall_only_still_stopped		
 還沒有咬到的紀錄	kd71de499cb6f928c	crates/aibd/knives/knives-tab-pop-still.sh:14	pop_button_moves_when_room_shrinks			
 還沒有咬到的紀錄	kd71e8e0625e4529d	crates/aibd/knives/knives-r40-chat-b58db.sh:1322	r45_model_sync_name_latest			
@@ -5704,7 +5705,7 @@
 還沒有咬到的紀錄	kd97ab73399eec6d6	crates/aibd/knives/knives-custom-screen-page.sh:22	look_page_can_write			
 還沒有咬到的紀錄	kd9862685d36444e3	crates/aibd/knives/knives-r40-shell-39ac5.sh:417		r40_ai_seats_hooks		
 還沒有咬到的紀錄	kd986d36def7a3ea0	crates/aibd/knives/knives-r40-chat-b58db.sh:146		r40_acct_disable_rows		
-還沒有咬到的紀錄	kd9a2e2e3406c9c28	crates/aibd/knives/knives-r40-shell-39ac5.sh:229		r40_pj_ai_auto、r40_regen_equals_dist		
+還沒有咬到的紀錄	kd9a2e2e3406c9c28	crates/aibd/knives/knives-r40-shell-39ac5.sh:229	r40_regen_equals_dist	r40_pj_ai_auto		
 還沒有咬到的紀錄	kd9aab86c30c73b04	crates/aibd/knives/knives-r40-chat-b58db.sh:1180	r45_slash_only_listed			
 還沒有咬到的紀錄	kd9b732932b8b1719	crates/aibd/knives/knives-r40-shell-39ac5.sh:1100		r45_look_prefs_hostbar_look		
 還沒有咬到的紀錄	kd9b970ef04f6f8b1	crates/aibd/knives/knives-uiux-hostbar-lift.sh:59		uiux_hostbar_fold_whole_hosts		
@@ -5867,7 +5868,7 @@
 還沒有咬到的紀錄	ke36ecb9dcacf329d	crates/aibd/knives/knives-r40-modelres-b58db.sh:19		r45_model_result_visible		
 還沒有咬到的紀錄	ke37c8749582086d5	crates/aibd/knives/knives-custom-screen-page.sh:60	cs_ver_col_pill			
 還沒有咬到的紀錄	ke38129484ef1e90e	crates/aibd/knives/knives-decide-once-18992.sh:26	need_tab_limit_link_dead			
-還沒有咬到的紀錄	ke3ad08fcf356e4c7	crates/aibd/knives/knives-r40-chat-b58db.sh:940		ah_relay、r42_ws_label_kind		
+還沒有咬到的紀錄	ke3ad08fcf356e4c7	crates/aibd/knives/knives-r40-chat-b58db.sh:940	ah_relay	r42_ws_label_kind		
 還沒有咬到的紀錄	ke3be0aa788dbceed	crates/aibd/knives/knives-r40-shell-39ac5.sh:648		r41_fp_left_owner_no_expiry		
 還沒有咬到的紀錄	ke3e340d43e7a40b4	crates/aibd/knives/knives-uiux-hostbar-lift.sh:65		uiux_hostbar_fold_turns_back		
 還沒有咬到的紀錄	ke3eef70249690272	crates/aibd/knives/knives-r40-shell-39ac5.sh:966		r45_look_edit_rules		
@@ -5878,7 +5879,7 @@
 還沒有咬到的紀錄	ke45aabac6689b20b	crates/aibd/knives/knives-r40-chat-b58db.sh:1572	r46_group_too_many_puts_back			
 還沒有咬到的紀錄	ke45e134a50cc1b3e	crates/aibd/knives/knives-r43-qa-board-39ac5.sh:55		r43_qa_room_follows		
 還沒有咬到的紀錄	ke467429387753651	crates/aibd/knives/knives-press-hold.sh:36	press_blocks_code_clicks			
-還沒有咬到的紀錄	ke46c3c8f1af0e4f9	crates/aibd/knives/knives-r40-shell-39ac5.sh:415		r40_ai_seats_hooks、r40_regen_equals_dist		
+還沒有咬到的紀錄	ke46c3c8f1af0e4f9	crates/aibd/knives/knives-r40-shell-39ac5.sh:415	r40_regen_equals_dist	r40_ai_seats_hooks		
 還沒有咬到的紀錄	ke48c30a7c8d70688	crates/aibd/knives/knives-r40-shell-39ac5.sh:163		r40_plug、r40_plug_list_real		
 還沒有咬到的紀錄	ke490e3eac0cd90a0	crates/aibd/knives/knives-r40-shell-39ac5.sh:387		r40_stop_empty		
 還沒有咬到的紀錄	ke4910fa0d2692d06	crates/aibd/knives/knives-pagenotify-001c4.sh:40		pn_text_without_seat		
@@ -5934,7 +5935,7 @@
 還沒有咬到的紀錄	ke833164bcd270710	crates/aibd/knives/knives-r40-chat-b58db.sh:714		r41_seat_color_wired		
 還沒有咬到的紀錄	ke84159a4148cd6d5	crates/aibd/knives/knives-r40-chat-b58db.sh:1356	r46_models_of_pick_hooked			
 還沒有咬到的紀錄	ke85190ae13e5c25f	crates/aibd/knives/knives-r47-talk-b58db.sh:58		r47_tl_card_fold		
-還沒有咬到的紀錄	ke85450eac77d67e6	crates/aibd/knives/knives-r40-shell-39ac5.sh:261		r40_regen_equals_dist、r40_zone_recent_by_time		
+還沒有咬到的紀錄	ke85450eac77d67e6	crates/aibd/knives/knives-r40-shell-39ac5.sh:261	r40_regen_equals_dist	r40_zone_recent_by_time		
 還沒有咬到的紀錄	ke87ea88203a525c3	crates/aibd/knives/knives-r40-shell-39ac5.sh:536		r40_model_grok_new_talk		
 還沒有咬到的紀錄	ke89349e255daeed5	crates/aibd/knives/knives-site-bind-page.sh:72	bnd_lost_answer_not_looked_up			
 還沒有咬到的紀錄	ke89b2f4a7f35f48a	crates/aibd/knives/knives-tl-patch-39ac5.sh:38		tl_bg_hidden_cap_wired		
@@ -5958,7 +5959,7 @@
 還沒有咬到的紀錄	ke9cb89579f55758f	crates/aibd/knives/knives-r40-chat-b58db.sh:872		need_decision_answer_card_id		
 還沒有咬到的紀錄	ke9cf85171f73e15d	crates/aibd/knives/knives-site-push-card.sh:16	push_card_never_read			
 還沒有咬到的紀錄	ke9d626f055897847	crates/aibd/knives/knives-r40-shell-39ac5.sh:564		r40_brain_empty_why		
-還沒有咬到的紀錄	ke9d923435c8462f5	crates/aibd/knives/knives-r40-shell-39ac5.sh:343		r40_regen_equals_dist、r40_thread_poke_reads_new		
+還沒有咬到的紀錄	ke9d923435c8462f5	crates/aibd/knives/knives-r40-shell-39ac5.sh:343	r40_regen_equals_dist	r40_thread_poke_reads_new		
 還沒有咬到的紀錄	kea16df3112a40422	crates/aibd/knives/knives-r40-shell-39ac5.sh:285		r40_lock_hides_lbp		
 還沒有咬到的紀錄	kea1d702bf664e860	crates/aibd/knives/knives-r47-talk-b58db.sh:32		r47_tl_lost_then_on		
 還沒有咬到的紀錄	kea26dd75d2ca5e0b	crates/aibd/knives/knives-rail-shell.sh:40	rail_gone_page_hidden			
@@ -5968,7 +5969,7 @@
 還沒有咬到的紀錄	keae317a132506294	crates/aibd/knives/knives-r40-shell-39ac5.sh:28		r40_shell_inline_code		
 還沒有咬到的紀錄	keb0eb0d88ff72247	crates/aibd/knives/knives-r43-qa-board-39ac5.sh:37		r43_qa_small_no_flapping		
 還沒有咬到的紀錄	keb164a8a01ef2a96	crates/aibd/knives/knives-site-groups.sh:71	ez_site_row_meters			
-還沒有咬到的紀錄	keb2518800ac523ed	crates/aibd/knives/knives-r40-shell-39ac5.sh:479		r40_all_projects_wired、r40_project_date_wired		
+還沒有咬到的紀錄	keb2518800ac523ed	crates/aibd/knives/knives-r40-shell-39ac5.sh:479	r40_project_date_wired	r40_all_projects_wired		
 還沒有咬到的紀錄	keb45f21fb3278664	crates/aibd/knives/knives-onerow.sh:26	hotkey_paste_plain_taken			
 還沒有咬到的紀錄	keb460888d225295d	crates/aibd/knives/knives-r40-chat-b58db.sh:891		r42_brainlib_cant_sign_scan		
 還沒有咬到的紀錄	keb47df88c9caade7	crates/aibd/knives/knives-r40-leftcol-b58db.sh:50		r45_stop_left_events		
@@ -5977,7 +5978,7 @@
 還沒有咬到的紀錄	keba65487747ad6b3	crates/aibd/knives/knives-r40-qa-b58db.sh:69		r45_tl_end_capsule_contrast		
 還沒有咬到的紀錄	kebc1c84a6fb16275	crates/aibd/knives/knives-r40-chat-b58db.sh:86		r40_temp_from_thermal		
 還沒有咬到的紀錄	kebc43250bba87370	crates/aibd/knives/knives-uiux-batch1-pages.sh:25		uiux_session_error_not_open		
-還沒有咬到的紀錄	kebc9ea60265163fa	crates/aibd/knives/knives-tl-patch-39ac5.sh:21		tl_cap_drop_front_no_moves、tl_prepend_keeps_rows		
+還沒有咬到的紀錄	kebc9ea60265163fa	crates/aibd/knives/knives-tl-patch-39ac5.sh:21	tl_cap_drop_front_no_moves	tl_prepend_keeps_rows		
 還沒有咬到的紀錄	kebd19b93cce6b958	crates/aibd/knives/knives-decide-inbox-tabs-aeb5c.sh:32	tab_esc_not_on_document			
 還沒有咬到的紀錄	kebe63fdef6e02374	crates/aibd/knives/knives-notice-place-aeb5c.sh:59	nt_cap_kept_when_narrow			
 還沒有咬到的紀錄	kec0ac3afe226f025	crates/aibd/knives/knives-rail-shell.sh:120	rail_ask_shared_who			
@@ -5994,7 +5995,7 @@
 還沒有咬到的紀錄	kece8ccd53f09af40	crates/aibd/knives/knives-sent-fields-b58db.sh:23		r45_hist_backup_not_cleared_said		
 還沒有咬到的紀錄	ked0bc146c983bc71	crates/aibd/knives/knives-dev-flow-graph-9ad07.sh:151		graph_runs_after_round_ended		
 還沒有咬到的紀錄	ked1bd1a73ddede75	crates/aibd/knives/knives-tab-pop-still.sh:16	pop_never_grows_back			
-還沒有咬到的紀錄	ked2db0c2af380019	crates/aibd/knives/knives-r40-shell-39ac5.sh:206		r40_flow_detail_real_stations、r40_regen_equals_dist		
+還沒有咬到的紀錄	ked2db0c2af380019	crates/aibd/knives/knives-r40-shell-39ac5.sh:206	r40_regen_equals_dist	r40_flow_detail_real_stations		
 還沒有咬到的紀錄	ked34316597205fb0	crates/aibd/knives/knives-r40-chat-b58db.sh:534		r40_slotpal_contrast		
 還沒有咬到的紀錄	ked39ca39b6755f35	crates/aibd/knives/knives-r40-chat-b58db.sh:1051		r42_left_col_no_queue_word		
 還沒有咬到的紀錄	ked50976107d3ceca	crates/aibd/knives/knives-uiux-need-pages.sh:65		uiux_need_notify_ten_minutes		
@@ -6006,7 +6007,7 @@
 還沒有咬到的紀錄	ked791dc838595484	crates/aibd/knives/knives-r40-shell-39ac5.sh:956		r45_look_builtin_unchanged		
 還沒有咬到的紀錄	ked9a2a1e8d960a3b	crates/aibd/knives/knives-md-render-18992.sh:28	md_ul			
 還沒有咬到的紀錄	ked9e6a7b3fc3d4e6	crates/aibd/knives/knives-r40-shell-39ac5.sh:624		r40_lang_chat_html		
-還沒有咬到的紀錄	kedaea92ee3939df8	crates/aibd/knives/knives-r40-shell-39ac5.sh:1264		r45_panel_tabs_first_add、r46_classic_row_first_four_langs		
+還沒有咬到的紀錄	kedaea92ee3939df8	crates/aibd/knives/knives-r40-shell-39ac5.sh:1264	r45_panel_tabs_first_add	r46_classic_row_first_four_langs		
 還沒有咬到的紀錄	kedcc4745fad9729b	crates/aibd/knives/knives-r40-shell-39ac5.sh:602		r40_r22_flow_you_and_talk_lang		
 還沒有咬到的紀錄	kedcd21671ead0efd	crates/aibd/knives/knives-pagenotify-001c4.sh:70		pn_bg_without_permission		
 還沒有咬到的紀錄	kedd99a8daf76ea49	crates/aibd/knives/knives-tl-patch-39ac5.sh:98		aib_page_note_from_over		
@@ -6102,7 +6103,6 @@
 還沒有咬到的紀錄	kf30db81f1ef1e726	crates/aibd/knives/knives-r40-relay-b58db.sh:65		r45_relay_18992_five		
 還沒有咬到的紀錄	kf315ec4fddae98f7	crates/aibd/knives/knives-uiux-dispatch.sh:79		uiux_dispatch_four_languages		
 還沒有咬到的紀錄	kf32b21f87ba4bbad	crates/aibd/knives/knives-r40-seat-own-1223.sh:18		r40_seat_stop_not_asked		
-還沒有咬到的紀錄	kf330f0967ded1913	crates/aibd/knives/knives-itemcard2-fc7f9.sh:61		front_matter_key		
 還沒有咬到的紀錄	kf3644e92354a53d3	crates/aibd/knives/knives-ws-ann-b58db.sh:65		r45_shot_design		
 還沒有咬到的紀錄	kf36c99121591d693	crates/aibd/knives/knives-r40-chat-b58db.sh:162		out_truncated_row		
 還沒有咬到的紀錄	kf38dfda7d6061645	crates/aibd/knives/knives-custom-screen-page.sh:34	preview_code_not_redeemed			

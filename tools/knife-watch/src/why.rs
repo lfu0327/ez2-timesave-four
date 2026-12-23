@@ -42,8 +42,10 @@ fn name(t: &str) -> Option<String> {
 /// 頁面檢查裡所有 `reason: 名字`。
 fn known(tests: &str) -> BTreeSet<String> {
     tests
-        .split("reason:")
+        .split("reason: ")
         .skip(1)
+        // 只收真的名字;`reason: 'page_only'` 是考題自己的假資料
+        .filter(|t| t.starts_with(name_char))
         .filter_map(|t| name(t.get(..200.min(t.len())).unwrap_or(t)))
         .collect()
 }
@@ -79,7 +81,7 @@ fn note(sh: &[&str], at: usize) -> (String, String) {
 fn want_in(t: &str, known: &BTreeSet<String>) -> Want {
     let mut w = Want::default();
     let low = t.to_ascii_lowercase();
-    for key in ["red on", "紅在", "reason:", "reason:"] {
+    for key in ["red on", "紅在", "先撞", "reason:", "reason:"] {
         for (i, _) in low.match_indices(key) {
             // 「red on A / B」「A、B」都算寫了
             let mut rest = &t[i + key.len()..];
@@ -102,7 +104,13 @@ fn want_in(t: &str, known: &BTreeSet<String>) -> Want {
         rest = &rest[i..];
         let len = rest.find(|c| !name_char(c)).unwrap_or(rest.len());
         if let Some(n) = name(rest) {
-            if !w.said.contains(&n) && (known.contains(&n) || n.ends_with('*')) {
+            let after = rest[n.trim_end_matches('*').len()..].trim_start();
+            let than = t[..t.len() - rest.len()].trim_end().ends_with('比'); // 「比 X 先紅」說的是別條
+            if !than && known.contains(&n) && ["先紅", "先咬"].iter().any(|s| after.starts_with(s))
+            {
+                w.near.remove(&n);
+                w.said.insert(n);
+            } else if !w.said.contains(&n) && (known.contains(&n) || n.ends_with('*')) {
                 w.near.insert(n);
             }
         }
@@ -169,19 +177,28 @@ fn reds(
     text: &str,
     pages: &BTreeSet<&String>,
     out: &mut BTreeMap<String, Vec<Option<String>>>,
-) -> R<()> {
+) -> Vec<String> {
+    let mut bad = Vec::new();
     let ls: Vec<&str> = text.lines().collect();
     for (n, l) in ls.iter().enumerate().filter(|(_, l)| !l.trim().is_empty()) {
         let v = match parse(l) {
             Ok(v) => v,
             Err(_) if n + 1 == ls.len() && !text.ends_with('\n') => break,
-            Err(e) => return Err(format!("第 {} 行:{e}", n + 1)),
+            Err(e) => {
+                bad.push(format!("第 {} 行:{e}", n + 1));
+                continue;
+            }
         };
         let Some(k) = v.get("knife").str() else {
-            return Err(format!("第 {} 行少 knife", n + 1));
+            bad.push(format!("第 {} 行少 knife", n + 1));
+            continue;
         };
-        // 補跑的同一把會加 -2
-        let k = k.split_once('-').map_or(k, |x| x.0).to_owned();
+        // 同一把再跑會加 -2;可是計畫裡也有本來就叫 -2 的,那是另一把
+        let k = k.to_owned();
+        let k = match k.split_once('-') {
+            Some((b, _)) if !pages.contains(&k) => b.to_owned(),
+            _ => k,
+        };
         if v.get("status").str() != Some("BIT") || !pages.contains(&k) {
             continue;
         }
@@ -192,7 +209,7 @@ fn reds(
             .or_default()
             .push(red.map(|r| r.trim_end_matches([':', '.', '-']).to_owned()));
     }
-    Ok(())
+    bad
 }
 
 fn head(tree: &Path) -> R<String> {
@@ -340,7 +357,7 @@ pub fn why(a: &[String]) -> R<i32> {
         }
     };
     let ids: BTreeSet<&String> = pages.keys().collect();
-    let mut seen = BTreeMap::new();
+    let (mut seen, mut broken) = (BTreeMap::new(), 0);
     for d in dirs {
         let d = Path::new(d);
         if !read(&d.join("same.txt"))?.starts_with(&commit) {
@@ -355,7 +372,10 @@ pub fn why(a: &[String]) -> R<i32> {
             return Err(format!("{} 底下沒有帳本", d.display()));
         }
         for l in ls {
-            reds(&read(&l)?, &ids, &mut seen).map_err(|e| format!("{}:{e}", l.display()))?;
+            for e in reds(&read(&l)?, &ids, &mut seen) {
+                println!("跳過看不懂的一行:{} {e}", l.display());
+                broken += 1;
+            }
         }
     }
     let mut rows: Vec<(&str, String)> = Vec::new();
@@ -395,12 +415,18 @@ pub fn why(a: &[String]) -> R<i32> {
     for k in ALL {
         println!("{k}\t{}", n(&[k]));
     }
-    // 沒寫的、沒存到的比不出來,不進分母
-    let (bad, all) = (n(&[NO, SIDE, MIXED]), n(&[NO, SIDE, MIXED, OK]));
+    // 沒寫的、沒存到的比不出來,不進分母。「註解提到」多半是註解寫了好幾條,分開數,不推高警戒
+    let all = n(&[NO, SIDE, MIXED, OK]);
+    let pct = |x: usize| format!("{x} 把({:.1}%)", 100.0 * x as f64 / all.max(1) as f64);
     println!(
-        "有咬到紀錄的 {} 把,比得出來的 {all} 把裡 {bad} 把要逐把判({:.1}%)。安全席 12-23 17:01:比例明顯高於 3/50(6%)就停下來查引擎",
+        "有咬到紀錄的 {} 把,比得出來的 {all} 把。對不上加有時不對 {},註解提到的另外 {},都要逐把判。安全席 12-23 17:01:比例明顯高於 3/50(6%)就停下來查引擎",
         seen.len(),
-        100.0 * bad as f64 / all.max(1) as f64
+        pct(n(&[NO, MIXED])),
+        pct(n(&[SIDE]))
+    );
+    println!(
+        "刀檔沒寫的 {} 把比不出來,收據要寫明;「對上」只表示名字相同",
+        n(&[BLANK])
     );
     if let Some(p) = opt.get("--out") {
         let t: String = rows.iter().map(|r| r.1.as_str()).collect();
@@ -414,7 +440,7 @@ pub fn why(a: &[String]) -> R<i32> {
     {
         print!("{}", r.1);
     }
-    Ok(i32::from(rows.iter().any(|r| r.0 != OK)))
+    Ok(i32::from(broken > 0 || rows.iter().any(|r| r.0 != OK)))
 }
 
 #[cfg(test)]
@@ -423,7 +449,7 @@ mod tests {
 
     fn w(sh: &str, at: usize) -> Want {
         let k = known(
-            "ok(x, 'reason: need_a'); 'reason: need_b ' + z; 'reason: r40_c:' 'reason: plain'",
+            "ok(x, 'reason: need_a'); 'reason: need_b ' + z; 'reason: r40_c:' 'reason: plain' {reason: 'page_only'}",
         );
         want(&sh.lines().collect::<Vec<_>>(), at, &k)
     }
@@ -459,6 +485,21 @@ mod tests {
         assert_eq!(
             w("# A1 the reason dropped for its code\nk 1", 2),
             Want::default()
+        );
+        assert_eq!(w("# A1 (page_only)\nk 1", 2), Want::default());
+        assert_eq!(
+            w("# A1 (need_b 先紅;need_a)\nk 1", 2),
+            Want {
+                said: set(&["need_b"]),
+                near: set(&["need_a"])
+            }
+        );
+        assert_eq!(
+            w("# A1 (reason: need_a —— 比 need_b 先紅)\nk 1", 2),
+            Want {
+                said: set(&["need_a"]),
+                near: set(&["need_b"])
+            }
         );
         // 上一把的不算;自己那一段沒寫,才看整塊
         assert_eq!(
@@ -544,10 +585,19 @@ mod tests {
             + &row("k3", "BIT", "\"a_b\"", 1)
             + &row("kz", "BIT", "\"a_b\"", 0);
         let mut m = BTreeMap::new();
-        reds(&(t.clone() + "{\"knife\":\"k"), &pages, &mut m).unwrap();
+        assert!(reds(&(t.clone() + "{\"knife\":\"k"), &pages, &mut m).is_empty());
         assert_eq!(m["k1"], [Some("a_b".to_owned()), Some("c_d".to_owned())]);
         assert_eq!(m["k3"], [None]);
         assert_eq!(m.len(), 2);
-        assert!(reds(&("{bad\n".to_owned() + &t), &pages, &mut BTreeMap::new()).is_err());
+        // 中間壞一行:說出來,其他的照讀
+        let mut m = BTreeMap::new();
+        assert_eq!(reds(&("{bad\n".to_owned() + &t), &pages, &mut m).len(), 1);
+        assert_eq!(m.len(), 2);
+        // 計畫裡本來就叫 k1-2 的是另一把
+        let two = "k1-2".to_owned();
+        let pages: BTreeSet<&String> = ids.iter().chain([&two]).collect();
+        let mut m = BTreeMap::new();
+        reds(&t, &pages, &mut m);
+        assert_eq!((m["k1"].len(), m["k1-2"].len()), (1, 1));
     }
 }
