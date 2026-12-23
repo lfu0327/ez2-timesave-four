@@ -12,15 +12,15 @@
 # 只在自己新建的夾裡做事。不用 sudo、不改設定、不停別人的程式。有人在用就等,不搶。
 # 維護者這次的例外(Andy 12-23 00:17「可以,換版後再跑」),安全席不同意先換版。
 # 這一份只給第 3 台:和 a0e29eab 那份比,只多了「那台有別人常駐的 aibd」。工具包、刀單、本倉提交三台都一樣。
-#   start 3 本倉提交 工具包的sha256 F-01單子的sha256 --aibd 使用者
+#   bash aib27-knives3.sh start 3 本倉提交 工具包的sha256 F-01單子的sha256 --aibd 使用者      (檔名不要改成 knives-…,會把自己當成有人在用)
 #   那個使用者的 aibd 和它底下的席不算有人在用,不停、不動它。別人在編譯、測試、跑刀、拿租約,照樣要等。
 #   那個使用者用掉一顆核心以上就先等;跑到一半才忙起來,那一趟咬到的全部作廢(voided.tsv),會自己重跑。沒給 --aibd 就和原本一樣。
+#   常常因為太忙不算:先看 load.txt,問過再 cpu 150 或 cpu 200(改界線)
 set -u
 F=68167a1f2823292ea7acaaa8d7278bca0df49e15; FB=claude/relay-auto-continue-1222-final
 E=743dd662f24f129fe24110fcce8733391ca35951; EB=feat/knife-fleet-743dd662f2
 AIB=https://github.com/ez2app/ez2-aib.git; TSF=https://github.com/lfu0327/ez2-timesave-four.git; TSB=claude/project-thread-eqqimm
 ORDER=lists/after-swap/order-68167a1f.tsv; TRY=lists/after-swap/try-68167a1f.tsv
-CPU_MAX=100      # 那個使用者的 CPU 合計,100 = 一顆核心
 NEED_GB=45; START_GB=33; LOW_GB=8       # 引擎開一批要 17 GB,再留 15 GB
 REAL=$HOME; W="$REAL/aib27k"; RID=aib27-knives-68167a1f; KIT="$REAL/aib27k-kit.tgz"
 TC="${RUSTUP_HOME:-$REAL/.rustup}/toolchains/1.99.1-aarch64-apple-darwin/bin"
@@ -43,12 +43,13 @@ drop() {  # 只刪這支自己建的
     [ -d "$x" ] && [ ! -L "$x" ] && [ -O "$x" ] && rm -rf -- "${x:?}"
   done
 }
+cmax() { cat "$W/cpu-max" 2>/dev/null || echo 100; }   # 那個使用者的 CPU 合計,100 = 一顆核心
 aibd_uid() { cat "$W/aibd-uid" 2>/dev/null; }
 busy() {  # 有刀、測試、編譯、走查、aibd 在跑就印出來;只看程式名字,不比整行字。$1 = 說好不算的那個人;$2 = 不看這個人的(只看別人)
-  ps -axwwo uid=,pid=,etime=,comm= | awk -v A="${1:--}" -v ME="${2:--}" '{u=$1;p=$2;e=$3;c=$0;sub(/^ *[0-9]+ +[0-9]+ +[^ ]+ +/,"",c);if(u==ME)next;n=split(c,a,"/");if(u==A&&a[n]=="aibd"&&c!~/\/target\/|aib-knife-root-/)next;if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n](c~/aib-knife-root-/?"(刀的工作夾裡留下的)":"")} END{if(!NR)print "  程式清單拿不到"}'
-  ps -axwwo uid=,pid=,args= | awk -v ME="${2:--}" '{u=$1;p=$2;$1="";$2="";sub(/^ +/,"");if(u==ME)next;if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib27-suite[^ ]*\/suite\.sh __run|aib27-release[^ ]*\/release\.sh __run|aib27-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)} END{if(!NR)print "  程式清單拿不到"}'
+  ( set -o pipefail; ps -axwwo uid=,pid=,etime=,comm= | awk -v A="${1:--}" -v ME="${2:--}" '{u=$1;p=$2;e=$3;c=$0;sub(/^ *[0-9]+ +[0-9]+ +[^ ]+ +/,"",c);if(u==ME)next;n=split(c,a,"/");if(u==A&&a[n]=="aibd"&&c!~/\/target\/|aib-knife-root-/)next;if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n](c~/aib-knife-root-/?"(刀的工作夾裡留下的)":"")}' ) || echo "  程式清單拿不到"
+  ( set -o pipefail; ps -axwwo uid=,pid=,args= | awk -v ME="${2:--}" '{u=$1;p=$2;$1="";$2="";sub(/^ +/,"");if(u==ME)next;if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib27-suite[^ ]*\/suite\.sh __run|aib27-release[^ ]*\/release\.sh __run|aib27-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}' ) || echo "  程式清單拿不到"
 }
-cpu() { ps -axo uid=,pcpu= | awk -v A="$1" '$1==A{n++;s+=$2} END{if(n)printf "%d\n",s;else print "?"}'; }   # 拿不到印 ?,不能當 0
+cpu() { ( set -o pipefail; ps -axo uid=,pcpu= | awk -v A="$1" '$1==A{s+=$2} END{printf "%d\n",s}' ) || echo "?"; }   # 拿不到多一個 ?,那一行就不是三個數字
 their_lease() {  # 那個使用者自己的租約:還有效就印出來。讀不到就只能靠上面看程式
   h=$(eval echo "~$(id -un "$1")"); f="$h/.ez2-aib/state/host-lease.json"; [ -r "$f" ] || { ls "$f" >/dev/null 2>&1 && echo "  那個使用者的租約檔讀不到"; return 0; }
   python3 -I - "$f" <<'P'
@@ -65,11 +66,12 @@ except Exception: print("  那個使用者的租約檔看不懂"); sys.exit()
 if till>time.time() and alive(d.get("pid") or os.getpid()): print("  那個使用者拿著租約:"+str(d.get("owner"))+" "+str(d.get("what")))
 P
 }
+look_once() { echo "$(date +%s) $(cpu "$1" | tr '\n' ' ' | sed 's/ *$//') $(busy "$1" "$(id -u)" | grep -c .)" >> "$W/load.txt"; }
 watch_them() {  # 每 15 秒記一行:時間、那個使用者的 CPU、別人在編譯或跑刀的有幾個
-  while kill -0 "$1" 2>/dev/null; do echo "$(date +%s) $(cpu "$2") $(busy "$2" "$(id -u)" | grep -c .)" >> "$W/load.txt"; sleep 15; done
+  while kill -0 "$1" 2>/dev/null; do look_once "$2"; sleep 15; done
 }
-quiet() {  # 這一趟從 $1 到現在安不安靜,第一個字是「安靜」才算。連兩次太忙、最後一次太忙、別人在編譯、中間超過 60 秒沒量到(卡住、睡著、時鐘跳)、量壞了,都不算
-  awk -v t="$1" -v now="$(date +%s)" -v M="$CPU_MAX" '!on&&$1>=t-20{on=1;if($1-t>60)gap=1} on{if(n++&&($1<last||$1-last>60))gap=1;if(NF!=3||$0!~/^[0-9]+ [0-9]+ [0-9]+$/)gap=1;if($2+0>m)m=$2+0;if($2+0>=M){h++;if(++k>=2)bad=1}else k=0;if($3+0>0)bad=1;last=$1} END{s=sprintf("量了 %d 次,那個使用者最高 %d%%,太忙 %d 次",n,m,h);if(t!~/^[0-9]+$/||!n||gap||now<last||now-last>60)print "不安靜:中間有沒量到的。" s;else if(bad||k)print "不安靜:太忙,或有別人在編譯、跑刀。" s;else print "安靜:" s}' "$W/load.txt" 2>/dev/null || echo "不安靜:沒有量到"
+quiet() {  # 這一趟從 $1 到現在安不安靜,第一個字是「安靜」才算。連兩次太忙、最後一次太忙、十次裡超過一次太忙、別人在編譯、中間超過 60 秒沒量到(卡住、睡著、時鐘跳)、量壞了,都不算
+  awk -v t="$1" -v now="$(date +%s)" -v M="$(cmax)" '!on&&$1>=t-20{on=1;if($1-t>60)gap=1} on{if(n++&&($1<last||$1-last>60))gap=1;if(NF!=3||$0!~/^[0-9]+ [0-9]+ [0-9]+$/)gap=1;if($2+0>m)m=$2+0;if($2+0>=M){h++;if(++k>=2)bad=1}else k=0;if($3+0>0)bad=1;last=$1} END{s=sprintf("量了 %d 次,那個使用者最高 %d%%,太忙 %d 次",n,m,h);if(t!~/^[0-9]+$/||!n||gap||now<last||now-last>60)print "不安靜:中間有沒量到的。" s;else if(bad||k||h*10>n)print "不安靜:太忙,或有別人在編譯、跑刀。" s;else print "安靜:" s}' "$W/load.txt" 2>/dev/null || echo "不安靜:沒有量到"
 }
 iso() {  # 乾淨環境:只留下面這些
   env -i PATH="$RP" HOME="$T" USERPROFILE="$T" USER="$(id -un)" LOGNAME="$(id -un)" SHELL=/bin/zsh LANG=en_US.UTF-8 \
@@ -118,7 +120,7 @@ hook() {
   case "$1" in
     before)
       A=$(aibd_uid); B=$(busy "$A"; [ -z "$A" ] || their_lease "$A"); [ -z "$B" ] || { echo "有人在用:"; echo "$B"; exit 75; }
-      if [ -n "$A" ]; then c=$(cpu "$A"); [ "$c" -lt "$CPU_MAX" ] || { echo "常駐 aibd 那個使用者正在用 ${c}% CPU(要不到 ${CPU_MAX}%),先等"; exit 75; }; echo "常駐的 aibd 不算有人在用;那個使用者現在 ${c}% CPU"; date +%s > "$d/t0" || exit 1; fi
+      if [ -n "$A" ]; then c=$(cpu "$A"); case "$c" in *[!0-9]*|"") echo "量不到那個使用者的 CPU,先等"; exit 75;; esac; [ "$c" -lt "$(cmax)" ] || { echo "常駐 aibd 那個使用者正在用 ${c}% CPU(要不到 $(cmax)%),先等"; exit 75; }; echo "常駐的 aibd 不算有人在用;那個使用者現在 ${c}% CPU"; date +%s > "$d/t0" || exit 1; fi
       G=$(gb); [ "$G" -ge "$START_GB" ] || { echo "只剩 ${G} GB,要 ${START_GB} GB"; exit 1; }
       [ "$(git -C "$W/src" rev-parse HEAD)" = "$F" ] && [ -z "$(git -C "$W/src" status --porcelain)" ] || { echo "原始碼不是乾淨的 68167a1f"; exit 1; }
       ( cd "$W/src" && lease "$W/bin/aib-lease" acquire --owner aib27 --what "preview.27 大跑 $n" --run-id "$RID" --pid "$PPID" --ttl 43200 --exclusive ); r=$?
@@ -133,10 +135,10 @@ hook() {
         [ "$1" = 0 ] || r=1
       else echo "跑前跑後沒比成"; r=1; fi
       if [ -e "$W/aibd-uid" ]; then   # 忙的時候測試會自己紅:這一趟的刀全部作廢,knife-watch 會再排一次
-        q=$(quiet "$(cat "$d/t0" 2>/dev/null)"); echo "那個使用者忙不忙:${q:-不安靜:沒有量到}"
+        look_once "$(aibd_uid)"; q=$(quiet "$(cat "$d/t0" 2>/dev/null)"); echo "那個使用者忙不忙:${q:-不安靜:沒有量到}"
         case "$q" in 安靜*) ;; *)
-          k=$(cat "$d"/*/ledger.jsonl 2>/dev/null | sed -n 's/.*"knife": *"\([^"]*\)".*/\1/p' | sort -u)
-          if [ -n "$k" ]; then echo "$k" | sed "s/\$/	$n/" >> "${d%/passes/*}/voided.tsv" || r=1; sync; fi
+          k=$(cat "$d"/*/ledger.jsonl 2>/dev/null | LC_ALL=C sed -n 's/.*"knife": *"\([^"]*\)".*/\1/p' | sort -u)
+          if [ -n "$k" ]; then echo "$k" | LC_ALL=C sed "s/\$/	$n/" >> "${d%/passes/*}/voided.tsv" || r=1; sync; fi
           case "$n" in *-control-*) r=1; m="這是對照,要重跑:等安靜了 go-on";; *) m="這一趟 $(echo "$k" | grep -c .) 把都不算,咬到的會自己重跑";; esac
           echo "$m"; say "$n ${q:-不安靜:沒有量到}。$m";;
         esac
@@ -290,10 +292,11 @@ case "${1:-}" in
   f01) mine && ! alive || { echo "還沒開跑過,或還在跑"; exit 1; }; [ "$(cat "$W/lane")" != 1 ] && is64 "${2:-}" && [ "$2" != "$(sha "$KIT")" ] || { echo "只有第 2、3 台能換,要 F-01 新單子的 sha256"; exit 1; }
     say "F-01 單子的值換了:舊 $(cat "$W/f01") 新 $2"; echo "$2" > "$W/f01"; echo "換好了,go-on 後生效";;
   jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
+  cpu) mine || exit 1; case "${2:-}" in 100|150|200) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "那個使用者用到 $2% 才算太忙";; *) echo "要 100、150 或 200"; exit 2;; esac;;
   take|give) edit "$@";;
   pack) mine || exit 1; P="$REAL/aib27k-mac$(cat "$W/lane")-$(date +%m%d%H%M).tgz"; cd "$W" || exit 1; set -- try* log.txt bin/SHA256SUMS; [ ! -f load.txt ] || set -- load.txt "$@"; [ ! -d run ] || set -- run "$@"
     tar czf "$P" --exclude '*/full' --exclude plan.json "$@" && echo "$P sha256 $(sha "$P")";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }; ! alive || { echo "還在跑,先不清"; exit 1; }
     drop "$W/target" "$W/cargo" "$W/src" "$W/eng" "$W/ts"; echo "清好了。帳本和收據在 ${W}/run 和 ${W}/try";;
-  *) sed -n 2,17p "$0"; exit 2;;
+  *) sed -n 2,18p "$0"; exit 2;;
 esac
