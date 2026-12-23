@@ -1,4 +1,4 @@
-# 交接：寫四外掛（12-23 15:18，台北）
+# 交接：寫四外掛（12-23 16:26，台北）
 
 這份公開版和專案資料夾那份內容一樣。沒有帳號、金鑰、機器名、個人路徑。前一份（第 1、2 步的細節、判定的設計、已知限制）還有效：`HANDOVER-寫四外掛-1222-public.md`。
 
@@ -6,15 +6,18 @@
 - **要做的事**（Andy）：「四個個別的外掛，以rust開發並在aib上協作運行、並能個別在四個外掛獨立使用、或聯合使用取得順暢的應用，當然我是為了讓用戶四個合用有最大的成效」。順序照 `design/PLAN-users-order-1222-r4.md`（15:30 「照順序做」；22:58 「九步做完再出」= 九步全做完才出第一版）。
 - **現在**：第 1、2 步在 GitHub 草稿 #1039（不合併）；第 3、4 步做完；第 5 步做了第一塊「沒省到就自動關」，三次審查的意見都改完，**開關關著，程式現在還是每一項都真跑**；第 6 步的結果頁已經放進 aib（`/timesave.html`），還沒用真的瀏覽器看過，aib 裡也還沒有連到它的按鈕；第 8 步第一版（提醒哪兩件事會改到同一個檔）寫好、審過一次、照意見重做過，每次改完都請一位新的 AI 量，第五次改完：隨機造的 1,279 種情況、8,055 對裡錯 23 對（漏說 7、多說 16），沒有必修 ⇒ 第一版算做完，還知道的限制（見第 4 節第 3 點）。
 - **第 5 步多了「好幾個測試檔同時跑」**：`check --by-file --lanes 4`（或 `auto`）。每一支都照跑；紅的會自己再單獨跑一次才算數，發佈前一律一個一個來。一位新的 AI 用 104 個隨機專案、431 輪考過，兩個必修都改了；改完那幾處沒有再請人看。
-- **第 9 步 PHP**：Andy 13:21 「先用公開的外掛」。量了三個公開的 WordPress 外掛（數字在 `design/MEASURE-php-1223-r1.md`），程式寫好（`php.rs` 加一個小檔 `php/record.php`），**只記不省**。第一位新的 AI 找到 5 個必修，都改了；第二位又找到 6 個，**還沒改**，見第 4 節第 0 點。
-- **新排進來：照用戶排的主機順序跑、跑前查和清、跑完清自己的**（Andy 13:54 的規矩）：設計 `design/DESIGN-hosts-look-clear-1223-r1.md`。查和清在底座，四顆全關也做；順序在 ④。**程式還沒寫，現在跑之前不查、不清。**
+- **第 9 步 PHP**：Andy 13:21 「先用公開的外掛」。量了三個公開的 WordPress 外掛（數字在 `design/MEASURE-php-1223-r1.md`），程式寫好（`php.rs`、`php_text.rs`、小檔 `php/record.php`），**只記不省**。四位新的 AI 輪流審，每一位找到的都改了；最後一次改的還沒有再請人看。
+- **照用戶排的主機順序跑、跑前查和清、跑完清自己的**（Andy 13:54 的規矩）：設計 `design/DESIGN-hosts-look-clear-1223-r1.md`。
+  - 做好的（四顆全關也做）：跑前看剩多少空間、有沒有別人在編或在測，收掉上次斷掉留下的；跑完清自己做的（`room.rs`、`made.rs`）。審查的 AI 隨機砍了 14,000 多次，沒有誤刪、沒有漏清。
+  - 做好的：④ 照順序挑（前一台有空位就不用後一台、要先傳程式的時間算進去、「最後才用」的那台只有別台都不能跑才用）。3,000 種隨機情況和另一套算法一樣。
+  - **還沒做**：等別人編完（`--wait`）、清很久沒用的編譯快取（先列一輪再清）、看租約、從主機清單檔讀順序、真的把工作送到別台。所以 ④ 現在還是只有「這台」。
 - **卡在 Andy**：第 5 步真的少跑、第 3 步用真 AI 試、第 3 步以後的程式要不要放進 ez2-aib（見第 7 節）。
 
 ## 1. 程式在哪
 | 內容 | 倉、分支 | 提交 |
 |---|---|---|
 | 第 1、2 步 | ez2app/ez2-aib `claude/project-thread-aelxka`（草稿 #1039，底 `base/r40-ui-same`） | `02f9ad8cf34299b8324dd6b840e29a9f64b45629` |
-| 第 3 到第 6 步、第 8 步第一版、第 9 步（Go、Rust、PHP）| 這個倉 `progress/timesave-step5/step3-to-6.patch`，接在上面那個提交 | 套完等於本機 `46792046df0363bae0714f07a94f90f4c4ebf087`（驗過，一模一樣） |
+| 第 3 到第 6 步、第 8 步第一版、第 9 步（Go、Rust、PHP）| 這個倉 `progress/timesave-step5/step3-to-6.patch`，接在上面那個提交 | 套完等於本機 `e74697440099d1e84c5ef5b34fa30c6d557311e2`（驗過，一模一樣） |
 | 裡面用到的測試工具 aib-test | ez2app/ez2-aib `claude/python-to-rust-80heg2`（別條線的，只能用不能改） | `82d9e78da569d90d2762fac9e7b5591a239e4239` |
 
 拿到能編的樣子：
@@ -26,7 +29,7 @@ cargo test --locked -p aib-timesave -p aib-timesave-api -p aib-timesave-plugins
 cargo clippy -p aib-timesave -p aib-timesave-api -p aib-timesave-plugins --all-targets -- -D warnings
 cargo run -q -p aib-xtask -- knife-anchors
 ```
-跑刀：`crates/aib-timesave/knives/knives-01-base.sh`（TB1–TB645）、`knives-02-page.sh`（結果頁，73 把）、`crates/aibd/knives/knives-timesave-page.sh`（aib 那一支，19 把）、`crates/aib-timesave-plugins/knives/knives-01-plugins.sh`（TP1–TP7），用倉裡的 aib-knife `--from-commit`。只在本機、分批跑。Andy：「原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
+跑刀：`crates/aib-timesave/knives/knives-01-base.sh`（TB1–TB694）、`knives-02-page.sh`（結果頁，73 把）、`crates/aibd/knives/knives-timesave-page.sh`（aib 那一支，19 把）、`crates/aib-timesave-plugins/knives/knives-01-plugins.sh`（TP1–TP12），用倉裡的 aib-knife `--from-commit`。只在本機、分批跑。Andy：「原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
 
 看它實際的樣子（在丟掉也沒關係的副本裡）：
 ```
@@ -60,20 +63,15 @@ cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # �
 | 哪裡 | 編得過 | 測試跑過 | 真的用過 |
 |---|---|---|---|
 | Linux | 是 | 是，全過 | 自己造的專案；六種工具的真輸出 |
-| Windows、Mac | 只有型別檢查，零警告（到 `46792046`，`aibd` 只在 Linux 編過） | 沒有 | 沒有 |
+| Windows、Mac | 只有型別檢查，零警告（到 `86787248`，`aibd` 只在 Linux 編過） | 沒有 | 沒有 |
 
 - 刀：第 4 步 338 把全咬住（`987c5b2e`）；第 5 步 93 把、第 6 步 60 多把全咬住。
 - 說錯：12 檔 5 輪、60 檔 6 輪，比對 398 次，0 次說錯；審查的 AI 另外隨機跑 270 輪，數字和手算一樣。
 - 一個一個檔跑比 `node --test` 慢 3 到 4 倍（60 檔 3.9 秒對 15.1 秒），因為它一次只跑一個 ⇒ 真的省之前要能同時跑好幾個，已請 aib-test 那條線加。
 
 ## 4. 下一個要做的（照順序）
-0. **PHP 第二次審查找到的（`46792046` 上，還沒改）**。都不會讓東西少跑（這版只記），但「說會過、其實會紅」就是說錯，要改完才算好：
-   - 檔裡沒看到測試類別就當「沒有測試」漏掉，卻說整條指令都包到了：只有 `require` 別的檔、字串裡有 `{$a["b's"]}`、`class_alias`、`eval`、`suite()`。改法：只有「一看就只有 abstract、trait、interface、而且沒有 require/include/eval」才算沒有；其他一律說「不只這些」。
-   - 看不到的讀法：`php -S` 每個要求同一個編號、後面蓋掉前面；`php -n`、`php -l`、自己給環境變數開的 PHP、fork 出來被砍的；用 `file_get_contents` 當文字讀 `.php`。改法：讀進來的專案檔裡有這些叫法，就說「看不出來」；`php -S` 每次用不同檔名。
-   - `tree.rs` 的 `NOTES`、`NOTE_FILES` 跳過的夾和檔（`.cache`、`test-results`、`*.coverage`）改了也看不到；git 有跟的不能跳過。
-   - 專案自己掛的 `<extensions>`、`<listeners>`、`printerClass` 會寫報告，還是被單獨跑的蓋掉。改法：有這些就不拆開跑。
-   - 另外四個該改的：單獨跑找不到類別不能算紅；收尾才載入的檔；跨檔的 `@depends`；被砍掉時 `php-took-*` 會留著。
-   - 改完要再請一位新的 AI 看，再把刀補上（TB646 起）。
+0. **主機順序那份設計的第二段**（設計第 9 節）：等別人編完、乙類快取先列後清、租約；第三段從 `aib-lease` 的主機清單檔讀順序。
+   - PHP 已知、先接受的：外掛套件裡自己讀檔的、用變數當函式名字叫的，看不到；專案外面的資料變了看不到。
 1. 第 6 步剩下的：
    - 用真的瀏覽器看電腦和手機兩種寬度（還沒有人看過）。
    - aib 裡放一個連過去的按鈕：外掛頁 `r40-plug.js`、工作台 `ws.js` 是別人的檔，要先講好。
@@ -116,6 +114,10 @@ cargo run -q -p aib-timesave -- page  --root 副本 --lang zh-TW            # �
 - PHP：PHPUnit 每支單獨跑時會蓋掉專案自己的報告、涵蓋率、下次順序，要加 `--no-logging --no-coverage --do-not-cache-result`。
 - PHP 開的另一個 PHP（獨立程序的測試）也要記：用 `PHP_INI_SCAN_DIR` 加一個自己的 ini 夾，不能只在命令列加 `-d`。
 - 考題裡的假設定檔要是「拿掉一個字就會過」的完整檔；不然刀拆掉那一條，考題還是因為別的原因失敗，看起來像咬住。這次就抓到一把。
+- 要刪東西的程式：編號要先認「長得像我們給的」（空的、`..` 都會刪掉一整層）；拿到鎖之後要再看一次「這個檔還是不是那個名字的檔」；先刪掉名字再放鎖。用好幾個程式同時亂砍來考，自己寫的考題考不出來。
+- 看不到就說看不到：git 不回答、程式清單被系統藏起來、放在記憶體裡的暫存夾，都不能當成「沒有」。
+- 加新考題時看一下上一行有沒有 `#[cfg(unix)]`：插在它和 `#[test]` 中間，會讓原本那題在 Windows 編不過（今天踩了兩次，Linux 看不出來）。
+- composer 自己有 5 分鐘上限，慢的專案會被它停掉變成紅的；底座現在把它放寬到自己的上限。
 - 不要在雲端跑 `crates/aib-lease` 的 `tests/run.rs`，它會停掉整台的程式。
 
 ## 6. 沒驗證的
