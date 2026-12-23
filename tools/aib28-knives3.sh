@@ -28,6 +28,7 @@ TC="${RUSTUP_HOME:-$REAL/.rustup}/toolchains/1.99.1-aarch64-apple-darwin/bin"
 RP="$TC:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 LEASE="$REAL/.ez2-aib/state/host-lease.json"
 
+awk() { LC_ALL=C command awk "$@"; }   # 別人的指令列會有被切斷的中文字,macOS 的 awk 照 UTF-8 讀到就死,後面的都看不到
 gb() { df -g "$REAL" | awk 'NR==2{print $4}'; }
 sha() { shasum -a 256 "$1" 2>/dev/null | awk '{print $1}'; }
 is64() { [ "${#1}" = 64 ] && case "$1" in *[!0-9a-f]*) false;; esac; }

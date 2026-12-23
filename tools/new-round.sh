@@ -4,7 +4,7 @@
 #   引擎:在 743dd662f2 上 cargo build --locked -p aib-xtask;knife-watch:在 tools/knife-watch 上 cargo build --locked
 #   產品不從 GitHub 抓時,多給一個送檔夾(空的、本倉外面):產品打成檔放進去,開跑程式改吃送檔,分支寫有 68167a1f 的那條。
 #   要在另外複製、推不出去的一份本倉裡跑(git remote set-url --push origin no-push);接著 local-carry.sh pack。做法看 design/RUN-local-in-1223-r1.md
-# 寫出:lists/after-swap/{order,other,try,first,words}-<提交前8碼>、tools/aib<版號>-knives.sh、tools/aib<版號>-rest.sh。已經有就停,不蓋。
+# 寫出:lists/after-swap/{order,other,try,first,words,want}-<提交前8碼>、tools/aib<版號>-knives.sh、tools/aib<版號>-rest.sh。已經有就停,不蓋。
 set -euo pipefail
 C=$1; B=$2; V=$3; AIB=$(realpath "$4"); X=$(realpath "$5"); K=$(realpath "$6"); O2=${7:+$(realpath "$7")}; cd "$(dirname "$0")/.."
 [[ $C =~ ^[0-9a-f]{40}$ && $V =~ ^[0-9]+$ && $V != 27 ]] || { echo "提交要 40 碼,版號要數字,而且不是 27"; exit 2; }
@@ -18,10 +18,10 @@ if git -C "$p" fetch -q --depth=1 --filter=blob:none "$U" "$C" 2>"$p/err"; then 
 case "$g${O2:+送}" in 有|沒有送) ;; 有送) echo "GitHub 就拿得到這個提交,不用送檔"; exit 2;; 沒有) echo "GitHub 拿不到這個提交:刀單也不能推,改用送檔(design/RUN-local-in-1223-r1.md)"; exit 2;; *) echo "查不到 GitHub 有沒有這個提交"; exit 2;; esac
 S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
 if [ -e tools/aib$V-knives.sh ] && [ "$(grep -l ' # 鎖2*$' tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh | wc -l)" = 4 ]; then rm -f -- tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; echo "同一版號、還鎖著的四支換成新的"; fi
-for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
+for f in $L/want-$S.tsv $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
 OK=0
 trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"
-  [ $OK = 1 ] || rm -f -- "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-knives2.sh" "tools/aib$V-knives3.sh" "tools/aib$V-rest.sh"; [ $OK = 1 ] || [ -z "$O2" ] || rm -f -- "$O2/src-$S.bundle"' EXIT   # 中途失敗不留半套
+  [ $OK = 1 ] || rm -f -- "$L/want-$S.tsv" "$L/order-$S.tsv" "$L/other-$S.tsv" "$L/try-$S.tsv" "$L/first-$S.tsv" "$L/words-$S.txt" "tools/aib$V-knives.sh" "tools/aib$V-knives2.sh" "tools/aib$V-knives3.sh" "tools/aib$V-rest.sh"; [ $OK = 1 ] || [ -z "$O2" ] || rm -f -- "$O2/src-$S.bundle"' EXIT   # 中途失敗不留半套
 git -C "$AIB" worktree add -q --detach "$T/w" "$C"
 ( cd "$T/w" && "$X" knife-spec > "$T/spec.json" 2> "$T/spec.err" && "$X" knife-fleet plan --commit "$C" --hosts mac1:macos --os macos --out "$T/plan.json" > "$T/plan.out" 2>&1 ) || { tail -5 "$T"/*.err "$T"/plan.out; exit 1; }
 # 自己跑的刀檔不在 knife-spec 裡:多了一支要有人先看,不能靜靜漏掉
@@ -41,6 +41,8 @@ awk -F'\t' -v OFS='\t' 'NR==FNR{if($3!="其他"){n++;k[n]=$1;t[n]=$3;if($2=="F-0
   $3!="其他"{$2=($1 in f)?"F-01":"先"}{print}' $L/first-$S.tsv $L/first-$S.tsv > "$T/first"; [ "$(grep -c "	F-01	" "$T/first")" = "$(grep -c "	F-01	" $L/first-$S.tsv)" ]; { grep "	F-01	" "$T/first"; grep -v "	F-01	" "$T/first"; } > $L/first-$S.tsv
 echo "F-01 換過名額:$(awk -F'\t' '$2=="F-01"{n[$3]++}END{for(x in n)printf "%s %d、",x,n[x]}' $L/first-$S.tsv)"
 echo "沒分類(其他)最多的檔,要緊的補進 first-rules.tsv 再重出:"; awk -F'\t' '$3=="其他"{print $5}' $L/first-$S.tsv | sort | uniq -c | sort -rn | sed -n 1,12p
+# 每把頁面刀的刀檔寫「該紅在哪一條」,跑完拿來和帳本比(knife-watch why)
+"$K" why --plan "$T/plan.json" --tree "$T/w" --out $L/want-$S.tsv > "$T/want" || [ $? = 1 ]; grep '^頁面刀' "$T/want"
 "$K" cut --plan "$T/plan.json" --old $L/order-$O.tsv --other $L/other-$S.tsv --first $L/first-$S.tsv --out $L/order-$S.tsv
 cat $L/try-$O.tsv $L/try-extra.tsv | grep -Ff <(cut -f2 $L/order-$S.tsv) | sed -n 1,20p > $L/try-$S.tsv   # 字改了換編號的,用 try-extra 補
 [ "$(wc -l < $L/try-$S.tsv)" = 20 ] || { echo "停:先試的只剩 $(wc -l < $L/try-$S.tsv) 把,要 20。照同一支測試找新編號,補進 $L/try-extra.tsv 再重來"; exit 1; }

@@ -7,6 +7,7 @@
 //!   knife-watch run --xtask X --repo R --commit C --host H --out 夾 [--pages] [--streams 3] 批.sh…
 //!   knife-watch same A.jsonl B.jsonl          兩種跑法逐把一樣嗎
 //!   knife-watch total --plan 計畫.json --lists lists/after-swap [--unused 沒用過的台] 全部編號.txt 夾…   以總單子逐把對;基準紅過的要咬到兩次才算
+//!   knife-watch why --want lists/after-swap/want-<前8碼>.tsv 夾…   頁面刀紅的那一條是不是刀檔寫的那一條(看 why.rs)
 //!   knife-watch cut …                         換了提交,照舊單子重排(看 cut.rs)
 //!   knife-watch go / status …                 一台 Mac 的整串(看 go.rs)
 //!
@@ -17,6 +18,7 @@ mod json;
 mod more;
 mod rest;
 mod rules;
+mod why;
 
 use rules::{Live, Stop};
 use std::collections::{BTreeMap, BTreeSet};
@@ -66,10 +68,11 @@ fn main() {
         Some("go") => go::go(&a[1..]),
         Some("status") => go::status(&a[1..]),
         Some("more") => more::more(&a[1..]),
+        Some("why") => why::why(&a[1..]),
         Some("rest-look") if a.len() == 2 => rest::look(Path::new(&a[1])),
         Some("rest") => rest::rest(&a[1..]),
         _ => Err(
-            "用法看檔頭:run / same / total / cut / other / first / go / status / rest / rest-look / more"
+            "用法看檔頭:run / same / total / cut / other / first / go / status / rest / rest-look / more / why"
                 .into(),
         ),
     };
