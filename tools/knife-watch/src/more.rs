@@ -104,7 +104,8 @@ impl Reds {
                 if let V::Arr(ks) = parse(&t)?.get("knives") {
                     for k in ks {
                         if let Some(n) = k.get("name").str() {
-                            self.cmd.insert(n.to_owned(), k.get("cmd").strs());
+                            self.cmd
+                                .insert(n.to_owned(), crate::rest::plain(k.get("cmd").strs()));
                             let t = k.get("expect_fail").str().unwrap_or("");
                             self.test.insert(n.to_owned(), t.to_owned());
                         }
@@ -380,7 +381,7 @@ pub fn more(a: &[String]) -> R<i32> {
         parked.extend(first(&d.join("parked.tsv"))?);
         parked.extend(crate::rest::seen_bad(d).0);
         if read(&d.join("same.txt"))?.lines().nth(3) == Some("rest") {
-            keep_kinds(&mut also, crate::rest::kinds(&read(&d.join("order.tsv"))?));
+            keep_kinds(&mut also, crate::rest::kinds(&read(&d.join("order.tsv"))?))?;
         }
         red.read(d)?;
     }
@@ -439,16 +440,26 @@ pub fn more(a: &[String]) -> R<i32> {
     Ok(0)
 }
 
-/// 同一把在兩個夾都有:要特別跑的那種(有括號)留著,不讓後面的夾蓋回平常的。
-fn keep_kinds(also: &mut BTreeMap<String, String>, new: BTreeMap<String, String>) {
+/// 同一把在兩個夾都有,不管夾的順序:要改環境的那兩類最先,再來是別的有括號的,最後才是平常的。
+/// 兩個都要改環境又不一樣,不能猜。
+fn keep_kinds(also: &mut BTreeMap<String, String>, new: BTreeMap<String, String>) -> R<()> {
+    let rank = |w: &str| match crate::rest::how(w) {
+        Some(h) if crate::rest::ENV.contains(&h) => 2,
+        Some(_) => 1,
+        None => 0,
+    };
     for (k, w) in new {
         match also.get(&k) {
-            Some(old) if old.contains('(') && !w.contains('(') => {}
+            Some(old) if rank(old) == 2 && rank(&w) == 2 && *old != w => {
+                return Err(format!("{k} 在兩個夾的跑法不一樣:{old}、{w}"));
+            }
+            Some(old) if rank(old) > rank(&w) => {}
             _ => {
                 also.insert(k, w);
             }
         }
     }
+    Ok(())
 }
 
 /// `also`:引擎不排的那支(和之前的補跑)名單上的,和它的類別;類別照抄,要特別跑的補跑時才會照樣特別跑。
@@ -506,14 +517,47 @@ mod tests {
     fn a_knife_that_runs_in_a_special_way_keeps_it_whatever_the_folder_order() {
         let one = |w: &str| BTreeMap::from([("k".to_owned(), w.to_owned())]);
         let (plain, special) = ("aib-knife--spec", "aib-knife--spec(短暫存夾)");
+        let glue = "aib-knife--spec(先拆黏字)";
         for (a, b, want) in [
             (plain, special, special),
             (special, plain, special),
+            (glue, special, special),
+            (special, glue, special),
+            (plain, glue, glue),
+            (glue, plain, glue),
+            (special, special, special),
             (plain, plain, plain),
         ] {
             let mut also = one(a);
-            keep_kinds(&mut also, one(b));
+            keep_kinds(&mut also, one(b)).unwrap();
             assert_eq!(also, one(want), "{a} then {b}");
+        }
+        let other = one("aib-knife--spec(不共用編譯夾)");
+        assert!(keep_kinds(&mut one(special), other).is_err());
+    }
+
+    #[test]
+    fn a_red_baseline_is_known_with_and_without_the_special_environment() {
+        let c = |s: &str| {
+            let w = s.split(' ').map(str::to_owned).collect();
+            crate::rest::plain(w)
+        };
+        let t = "cargo test -p aibd --lib foo";
+        let all = [
+            t.to_owned(),
+            format!("env TMPDIR=/tmp/aib-aaaaaaaa {t}"),
+            format!("env TMPDIR=/tmp/aib-bbbbbbbb {t}"),
+            format!("env -u CARGO_TARGET_DIR {t}"),
+        ];
+        for a in &all {
+            for b in &all {
+                let mut red = Reds {
+                    red: BTreeSet::from([c(a)]),
+                    ..Reds::default()
+                };
+                red.cmd.insert("k".into(), c(b));
+                assert!(red.once_red("k"), "{a} | {b}");
+            }
         }
     }
 

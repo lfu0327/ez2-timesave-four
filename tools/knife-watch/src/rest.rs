@@ -224,6 +224,22 @@ fn pick(all: &V, ids: &BTreeSet<String>) -> R<Vec<One>> {
     Ok(out)
 }
 
+/// 會改環境的兩類,看 [`wrap`]。
+pub const ENV: [&str; 2] = ["短暫存夾", "不共用編譯夾"];
+/// 類別後面括號裡的字。
+pub fn how(w: &str) -> Option<&str> {
+    Some(w.strip_suffix(')')?.split_once('(')?.1)
+}
+/// 拿掉 [`wrap`] 加在前面的 `env`:認是不是同一支測試時,只看它自己的指令。
+pub fn plain(mut cmd: Vec<String>) -> Vec<String> {
+    if cmd.first().is_some_and(|w| w == "env") {
+        if let Some(i) = cmd.iter().position(|w| w == "cargo") {
+            cmd.drain(..i);
+        }
+    }
+    cmd
+}
+
 /// 要特別跑的兩類,指令前面加 `env`;測試和刀本身不變。引擎自己會設這兩個變數,所以只能從指令改:
 /// `(短暫存夾)`:考題把暫存夾的路徑當長度考,引擎多包一層就超過(macOS)。改用很短的一個。
 /// `(不共用編譯夾)`:考題自己開 cargo 編小專案,跟引擎共用編譯夾就會找錯地方。
@@ -232,13 +248,15 @@ fn wrap(ks: &mut [One], text: &str, short: &str) -> R<()> {
         let Some((id, w)) = l.split_once('\t') else {
             continue;
         };
-        let Some((_, how)) = w.strip_suffix(')').and_then(|w| w.split_once('(')) else {
+        // 名單裡的別種(自己跑的刀檔、只在 Windows…)不歸這裡
+        if !w.starts_with("aib-knife--spec") || w == "aib-knife--spec" {
             continue;
-        };
-        let env = match how {
+        }
+        let env = match how(w).unwrap_or(w) {
             "短暫存夾" => vec![format!("TMPDIR={short}")],
             "不共用編譯夾" => vec!["-u".into(), "CARGO_TARGET_DIR".into()],
-            _ => continue,
+            "先拆黏字" => continue,
+            _ => return Err(format!("{id} 的跑法看不懂:{w}")),
         };
         let k = ks
             .iter_mut()
@@ -1024,6 +1042,11 @@ mod tests {
         );
         assert!(mine(text).len() == 4, "四類都算這支要跑的");
         assert!(wrap(&mut ks, "z\taib-knife--spec(短暫存夾)\n", "/tmp/aib-x").is_err());
+        for w in ["(短暫存夾 )", "(先拆黏字)(短暫存夾)", "（短暫存夾）"] {
+            let l = format!("a\taib-knife--spec{w}\n");
+            assert!(wrap(&mut ks, &l, "/tmp/aib-x").is_err(), "{w}");
+        }
+        assert!(wrap(&mut ks, "z\taib-knife整份刀檔\nz\t人在場\n", "/tmp/aib-x").is_ok());
         let n = |p: &str| short_name(Path::new(p));
         assert!(
             n("/a/run").len() == 17 && n("/a/run") == n("/a/run") && n("/a/run") != n("/b/run")
