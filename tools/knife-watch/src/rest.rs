@@ -150,10 +150,14 @@ pub fn own_rows(text: &str) -> R<bool> {
 
 /// 名單上這支要跑的。
 pub fn mine(text: &str) -> BTreeSet<String> {
+    kinds(text).into_keys().collect()
+}
+/// 同上,連類別。
+pub fn kinds(text: &str) -> BTreeMap<String, String> {
     text.lines()
         .filter_map(|l| l.split_once('\t'))
         .filter(|(_, w)| w.starts_with("aib-knife"))
-        .map(|(k, _)| k.to_owned())
+        .map(|(k, w)| (k.to_owned(), w.to_owned()))
         .collect()
 }
 
@@ -223,8 +227,7 @@ fn pick(all: &V, ids: &BTreeSet<String>) -> R<Vec<One>> {
 /// 要特別跑的兩類,指令前面加 `env`;測試和刀本身不變。引擎自己會設這兩個變數,所以只能從指令改:
 /// `(短暫存夾)`:考題把暫存夾的路徑當長度考,引擎多包一層就超過(macOS)。改用很短的一個。
 /// `(不共用編譯夾)`:考題自己開 cargo 編小專案,跟引擎共用編譯夾就會找錯地方。
-const SHORT: &str = "/tmp/aib-short";
-fn wrap(ks: &mut [One], text: &str) -> R<()> {
+fn wrap(ks: &mut [One], text: &str, short: &str) -> R<()> {
     for l in text.lines() {
         let Some((id, w)) = l.split_once('\t') else {
             continue;
@@ -233,7 +236,7 @@ fn wrap(ks: &mut [One], text: &str) -> R<()> {
             continue;
         };
         let env = match how {
-            "短暫存夾" => vec![format!("TMPDIR={SHORT}")],
+            "短暫存夾" => vec![format!("TMPDIR={short}")],
             "不共用編譯夾" => vec!["-u".into(), "CARGO_TARGET_DIR".into()],
             _ => continue,
         };
@@ -251,22 +254,33 @@ fn wrap(ks: &mut [One], text: &str) -> R<()> {
     Ok(())
 }
 
+/// 每個跑的夾用自己的一個,同一個夾停了再接還是同一個。
+fn short_name(out: &Path) -> String {
+    let h = out
+        .to_string_lossy()
+        .bytes()
+        .fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+        });
+    format!("/tmp/aib-{:08x}", h >> 32)
+}
+
 /// 短的那個暫存夾:只有自己能進。已經有、又不是自己的夾(或是連結),就停。
 #[cfg(unix)]
-fn short_dir() -> R<()> {
+fn short_dir(short: &str) -> R<()> {
     use std::os::unix::fs::{DirBuilderExt, MetadataExt};
-    let p = Path::new(SHORT);
+    let p = Path::new(short);
     if fs::DirBuilder::new().mode(0o700).create(p).is_ok() {
         return Ok(());
     }
     let mine = fs::metadata(std::env::var_os("HOME").unwrap_or_default()).map(|m| m.uid());
     match (fs::symlink_metadata(p), mine) {
         (Ok(m), Ok(u)) if m.is_dir() && m.uid() == u && m.mode() & 0o077 == 0 => Ok(()),
-        _ => Err(format!("{SHORT} 建不起來,或不是自己的夾")),
+        _ => Err(format!("{short} 建不起來,或不是自己的夾")),
     }
 }
 #[cfg(not(unix))]
-fn short_dir() -> R<()> {
+fn short_dir(_: &str) -> R<()> {
     Err("短暫存夾只在 macOS 和 Linux 用".into())
 }
 
@@ -400,6 +414,13 @@ impl Go {
         if let Some(w) = self.ready(&d)? {
             append(&d.join("closed"), "沒開跑\n")?;
             return Ok(Some(w));
+        }
+        // 每趟開始前都看一次:別人清過 /tmp 的話要先建回來,不然考題會紅在環境
+        if let Some(p) = ks
+            .iter()
+            .find_map(|k| k.2.cmd.get(1)?.strip_prefix("TMPDIR="))
+        {
+            short_dir(p)?;
         }
         let t0 = now();
         let f = d.join("spec.json");
@@ -898,11 +919,8 @@ pub fn rest(a: &[String]) -> R<i32> {
     let all = parse(&String::from_utf8(got.stdout).map_err(|_| "knife-spec 不是 UTF-8")?)?;
     let mut ks = pick(&all, &ids)?;
     let text = read(&out.join("order.tsv"))?;
-    wrap(&mut ks, &text)?;
-    let short = text.contains("(短暫存夾)");
-    if short {
-        short_dir()?;
-    }
+    let short = short_name(&out);
+    wrap(&mut ks, &text, &short)?;
     let _ = append(&out.join("scripts.tsv"), "");
     let g = Go {
         knife,
@@ -917,8 +935,8 @@ pub fn rest(a: &[String]) -> R<i32> {
     };
     g.say(&format!("引擎不排的刀開始:{} 把", ks.len()));
     let r = g.all_rest(&ks);
-    if short {
-        let _ = fs::remove_dir_all(SHORT); // 自己建的;刪不掉就留著,下次開始會再用
+    if text.contains("(短暫存夾)") && short_dir(&short).is_ok() {
+        let _ = fs::remove_dir_all(&short); // 是自己的才刪;刪不掉就留著,下次開始會再用
     }
     drop(lock);
     r
@@ -988,7 +1006,7 @@ mod tests {
         };
         let mut ks = ["a", "b", "c", "d"].map(k).to_vec();
         let text = "a\taib-knife--spec(短暫存夾)\nb\taib-knife--spec\nc\taib-knife--spec(不共用編譯夾)\nd\taib-knife--spec(先拆黏字)\n";
-        wrap(&mut ks, text).unwrap();
+        wrap(&mut ks, text, "/tmp/aib-x").unwrap();
         let mut got: Vec<_> = ks.iter().map(|k| k.2.cmd.join(" ")).collect();
         got.sort();
         assert_eq!(
@@ -997,7 +1015,7 @@ mod tests {
                 "cargo test b",
                 "cargo test d",
                 "env -u CARGO_TARGET_DIR cargo test c",
-                "env TMPDIR=/tmp/aib-short cargo test a",
+                "env TMPDIR=/tmp/aib-x cargo test a",
             ]
         );
         assert!(
@@ -1005,7 +1023,11 @@ mod tests {
             "同指令要排在一起"
         );
         assert!(mine(text).len() == 4, "四類都算這支要跑的");
-        assert!(wrap(&mut ks, "z\taib-knife--spec(短暫存夾)\n").is_err());
+        assert!(wrap(&mut ks, "z\taib-knife--spec(短暫存夾)\n", "/tmp/aib-x").is_err());
+        let n = |p: &str| short_name(Path::new(p));
+        assert!(
+            n("/a/run").len() == 17 && n("/a/run") == n("/a/run") && n("/a/run") != n("/b/run")
+        );
     }
 
     #[test]

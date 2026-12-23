@@ -359,7 +359,7 @@ pub fn more(a: &[String]) -> R<i32> {
     let order = Order::read(&read(need("--order")?)?)?;
     let plan = read_plan(&read(need("--plan")?)?)?;
     let mut ok: BTreeMap<String, usize> = BTreeMap::new();
-    let (mut parked, mut also) = (BTreeSet::new(), BTreeSet::new());
+    let (mut parked, mut also) = (BTreeSet::new(), BTreeMap::new());
     if let Some(k) = order
         .batches
         .iter()
@@ -380,7 +380,7 @@ pub fn more(a: &[String]) -> R<i32> {
         parked.extend(first(&d.join("parked.tsv"))?);
         parked.extend(crate::rest::seen_bad(d).0);
         if read(&d.join("same.txt"))?.lines().nth(3) == Some("rest") {
-            also.extend(crate::rest::mine(&read(&d.join("order.tsv"))?));
+            keep_kinds(&mut also, crate::rest::kinds(&read(&d.join("order.tsv"))?));
         }
         red.read(d)?;
     }
@@ -439,10 +439,22 @@ pub fn more(a: &[String]) -> R<i32> {
     Ok(0)
 }
 
-/// `also`:789 把那支(和之前的補跑)名單上的。
+/// 同一把在兩個夾都有:要特別跑的那種(有括號)留著,不讓後面的夾蓋回平常的。
+fn keep_kinds(also: &mut BTreeMap<String, String>, new: BTreeMap<String, String>) {
+    for (k, w) in new {
+        match also.get(&k) {
+            Some(old) if old.contains('(') && !w.contains('(') => {}
+            _ => {
+                also.insert(k, w);
+            }
+        }
+    }
+}
+
+/// `also`:引擎不排的那支(和之前的補跑)名單上的,和它的類別;類別照抄,要特別跑的補跑時才會照樣特別跑。
 fn pick(
     order: &Order,
-    also: &BTreeSet<String>,
+    also: &BTreeMap<String, String>,
     ok: &BTreeMap<String, usize>,
     parked: &BTreeSet<String>,
     red: &Reds,
@@ -453,7 +465,7 @@ fn pick(
         .batches
         .iter()
         .flat_map(|(b, ks)| ks.iter().map(move |k| (page_batch(b), k)));
-    for (page, k) in big.chain(also.iter().map(|k| (false, k))) {
+    for (page, k) in big.chain(also.keys().map(|k| (false, k))) {
         if parked.contains(k) || !seen.insert(k) {
             continue;
         }
@@ -470,7 +482,8 @@ fn pick(
             }
         } else {
             n[i] += 1;
-            t += &format!("{k}\taib-knife--spec\n");
+            let how = also.get(k).map_or("aib-knife--spec", String::as_str);
+            t += &format!("{k}\t{how}\n");
         }
     }
     (t, n, left)
@@ -486,6 +499,21 @@ mod tests {
             let c = after(t);
             assert!(c.len() > 5 && c[..2] == ["cargo", "test"], "{c:?}");
             assert!(c.iter().all(|w| !w.contains(['\'', '"', '$'])), "{c:?}");
+        }
+    }
+
+    #[test]
+    fn a_knife_that_runs_in_a_special_way_keeps_it_whatever_the_folder_order() {
+        let one = |w: &str| BTreeMap::from([("k".to_owned(), w.to_owned())]);
+        let (plain, special) = ("aib-knife--spec", "aib-knife--spec(短暫存夾)");
+        for (a, b, want) in [
+            (plain, special, special),
+            (special, plain, special),
+            (plain, plain, plain),
+        ] {
+            let mut also = one(a);
+            keep_kinds(&mut also, one(b));
+            assert_eq!(also, one(want), "{a} then {b}");
         }
     }
 
@@ -570,9 +598,11 @@ mod tests {
             .map(|(k, n)| (k.to_owned(), n))
             .collect();
         // a、r 只咬到一次而且紅過;b 要人看;c 沒紅過;d 還沒有;e 已經咬到兩次;p 頁面還沒有;s 不在頁面批卻是頁面測試,紅過
-        let r = pick(&o, &set("r"), &ok, &set("b"), &red);
+        let short = "aib-knife--spec(短暫存夾)";
+        let also = BTreeMap::from([("r".to_owned(), short.to_owned())]);
+        let r = pick(&o, &also, &ok, &set("b"), &red);
         let l = |k: &str| format!("{k}\taib-knife--spec\n");
-        assert_eq!(r.0, l("a") + &l("d") + &l("r"));
+        assert_eq!(r.0, l("a") + &l("d") + &format!("r\t{short}\n"));
         assert_eq!((r.1, r.2), ([1, 2, 1, 1], vec!["s".to_owned()]));
     }
 }
