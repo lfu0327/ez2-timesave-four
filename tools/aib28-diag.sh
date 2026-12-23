@@ -1,8 +1,8 @@
 #!/bin/bash
 # 28 整包紅了 8 支:在原來那台測試 Mac 上單獨重驗,全綠才接著編正式版。2026-12-23。這不是整包過,也不是換版許可。
-#   開跑   bash aib28-diag.sh start <整包的40碼> <只改考題的40碼> <包的完整路徑> <包的sha256> <檔數/加/減> <要寫進收據的字.txt>
+#   開跑   bash aib28-diag.sh start <整包的40碼> <只改考題的40碼> <包的完整路徑,有兩包就用逗號> <包的sha256,同順序> <檔數/加/減> <要寫進收據的字.txt>
 #          (同一夾要有 aib28-release.sh)
-#   看進度 bash ~/aib28-diag2-<整包前10碼>/diag.sh look     (只讀;正式版的進度也在這裡)
+#   看進度 bash ~/aib28-diag3-<整包前10碼>/diag.sh look     (只讀;正式版的進度也在這裡)
 #   停     同上 stop     (只停重驗;正式版開始編以後不歸這裡停)
 #   清     同上 clean    (收據收走以後;只清這支自己建的編譯夾和那個包;紀錄、來源留著)
 # 甲:原來編好的 aib-xtask,suite_run 五支在乾淨環境跑一輪(原環境會紅的對照在雲端 Linux 做過,收據引用)。
@@ -15,17 +15,25 @@ if [ -f "$D/want" ]; then { read -r F; read -r N; read -r BF; read -r BS; read -
 hex() { [ "${#1}" = "$2" ] && case "$1" in *[!0-9a-f]*) return 1;; esac; }
 hex "$F" 40 || { sed -n 2,7p "$0"; exit 2; }
 S10=$(printf %.10s "$F"); NOFILE=4096
-RS=7f9e3ddb6f5652bdc41a4c2811e9872c92f53a6984fc6acc317780fddc035b38   # 同一夾的 aib28-release.sh 要是這一份
+RS=2fdf3b8910689ef1a34881aac0dcbfbed3d6bceb3ec5e82143006b18837afe88   # 同一夾的 aib28-release.sh 要是這一份
 MODEL="Mac mini"; LOW_GB=8; JOBS=3; STUCK=1500
 REAL=$HOME
-O="$REAL/aib28-suite-$S10"; W="$REAL/aib28-diag2-$S10"; R="$REAL/aib28-release-$S10"
+O="$REAL/aib28-suite-$S10"; W="$REAL/aib28-diag3-$S10"; R="$REAL/aib28-release-$S10"
 TC="${RUSTUP_HOME:-$REAL/.rustup}/toolchains/1.99.1-aarch64-apple-darwin/bin"
 RP="$TC:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 LEASE="$REAL/.ez2-aib/state/host-lease.json"
-RID=aib28-diag2-$S10
+RID=aib28-diag3-$S10
 now() { date '+%m-%d %H:%M:%S'; }
 reds() {  # 整包收據「紅的名單」:「程式<TAB>名字」
   sed -n '/^紅的名單:$/,/^跑前跑後/p' "$O/receipt.txt" | awk '/^  .* :: /{sub(/^  /,"");sub(/ :: /,"\t");print}' | sort -u
+}
+packs() {  # 每一包都在、都是完整路徑、sha256 都對;不對就印原因
+  local i=1 b h; case ",$BF,$BS," in *,,*|*[!A-Za-z0-9_./,-]*) echo "包的路徑或 sha256 有空欄、空白或怪字"; return 1;; */aib28-dg/*|*/aib28-dg2/*|*/aib28-diag*) echo "包要先複製到這一輪的新夾,不能直接用舊夾裡的"; return 1;; esac
+  [ "$(echo "$BF" | tr -cd ,)" = "$(echo "$BS" | tr -cd ,)" ] || { echo "包和 sha256 的個數不一樣"; return 1; }
+  while b=$(echo "$BF," | cut -d, -f$i); [ -n "$b" ]; do h=$(echo "$BS," | cut -d, -f$i); i=$((i+1))
+    case "$b" in /*) ;; *) echo "包要給完整路徑:${b}"; return 1;; esac
+    hex "$h" 64 && [ -f "$b" ] && [ ! -L "$b" ] && [ "$(shasum -a 256 "$b" | cut -c1-64)" = "$h" ] || { echo "包不在,或 sha256 不對(${b})"; return 1; }
+  done
 }
 times() { [ "$1" = perm_raise ] && echo 5 || echo 1; }
 drop() {  # 只刪這支自己建的:名字要對、是真的夾、不是連結
@@ -57,9 +65,8 @@ start() {
   [ ! -e "$W" ] || stop "已經有 ${W}。看進度用 look;不重跑"
   [ "$(cat "$O/.mine" 2>/dev/null)" = "aib28-suite-$S10" ] && [ -f "$O/receipt.txt" ] && [ -d "$O/target/debug/deps" ] || stop "整包那個夾不在,或編好的程式清掉了(${O})"
   [ "$(git -C "$O/src" rev-parse HEAD 2>/dev/null)" = "$F" ] && [ -z "$(git -C "$O/src" status --porcelain 2>&1)" ] || stop "整包的來源不是 ${F},或有改過"
-  hex "$N" 40 && hex "$BS" 64 || stop "只改考題的那一版要給 40 碼、包的路徑、包的 sha256"
-  case "$BF" in /*) ;; *) stop "包要給完整路徑";; esac
-  [ -f "$BF" ] && [ "$(shasum -a 256 "$BF" | cut -c1-64)" = "$BS" ] || stop "包不在,或 sha256 不對(${BF})"
+  hex "$N" 40 && [ -n "$BF" ] || stop "只改考題的那一版要給 40 碼、包的路徑、包的 sha256"
+  X=$(packs) || stop "$X"
   case "$ST" in *[!0-9/]*|"") stop "少了檔數/加/減,例如 5/37/7";; esac
   [ -s "$NT" ] || stop "少了要寫進收據的那個文字檔"
   [ "$(shasum -a 256 "$D/aib28-release.sh" 2>/dev/null | cut -c1-64)" = "$RS" ] || stop "同一夾的 aib28-release.sh 不在,或不是這一份"
@@ -204,7 +211,7 @@ finish() {
     echo "結論:${v}"
     echo "跑完沒:${WHY:-跑完了}"
     echo "整包的提交:${F};只改考題的提交:${N}"
-    echo "兩個提交差在(git diff --stat):"; cat "$W/stat.txt" 2>/dev/null
+    echo "差在哪(上面是中間的提交,下面是頭尾的 git diff --stat):"; cat "$W/stat.txt" 2>/dev/null
     echo "Andy 的決定:"; sed 's/^/  /' "$W/note.txt"
     echo "整包紅的八支:"; sed 's/^/  /' "$W/reds.tsv"
     echo "判斷一 家目錄:${j1}"
@@ -213,7 +220,7 @@ finish() {
     echo "判斷三 只改考題的三支:${j2}"
     echo "每次(組、測試、第幾次、結果、過、紅、秒、前負載、後負載):"; sed 's/^/  /' "$W/runs.tsv"
     echo "編好以後 cargo 又重編:編完再叫 $(ls "$W"/log/settle-*.txt 2>/dev/null | grep -c .) 次,有重編的 $(grep -l '^ *Compiling ' "$W"/log/settle-*.txt 2>/dev/null | grep -c .) 次;跑測試前有重編的 $(grep -l '^ *Compiling ' "$W"/log/乙-*.txt 2>/dev/null | grep -c .) 次。每次跑完都核過來源沒變"
-    [ ! -f "$REAL/aib28-diag-$S10/receipt.txt" ] || echo "上一輪(22:45,留著沒動):suite_run 五支綠,乙一次都沒跑到,因為那支程式把「又重編」當成不對就停"
+    for x in diag diag2; do [ ! -f "$REAL/aib28-$x-$S10/receipt.txt" ] || { echo "前面的一輪(aib28-${x},留著沒動):"; sed -n '/^結論:/p;/^跑完沒:/p;/^整包的提交:/p;/^判斷二/p;/^判斷三/p' "$REAL/aib28-$x-$S10/receipt.txt" | sed 's/^/  /'; }; done
     echo "紅的原文:"
     for l in "$W"/log/*.txt; do [ -f "$l" ] && grep -q ' panicked at ' "$l" || continue; echo "  -- $(basename "$l" .txt)"; grep -A 3 ' panicked at ' "$l" | grep -vE '^(--|note:)' | cut -c1-300 | sed "s#$REAL#~#g;s/^/    /" | head -n 24
       b=$(basename "$l" .txt); case "$b" in *perm_raise*) clue "$W/keep/$b";; esac; done
@@ -236,8 +243,9 @@ run() {
   XT=$(sed -n 's/^ *Executable .*(\(.*aib_xtask-[0-9a-f]*\))$/\1/p' "$O/build.log" | head -n 1); [ -f "$XT" ] && [ -x "$XT" ] || { WHY="找不到整包編好的 aib-xtask"; exit 1; }
   sr || exit 1
   WHY="只改考題的那一版接不上"; SRC="$W/src"; TD="$W/target"
-  { iso git clone -q --no-hardlinks "$O/src" "$SRC" && cd "$SRC" && [ "$(shasum -a 256 "$BF" | cut -c1-64)" = "$BS" ] && iso git fetch -q "$BF" '+refs/*:refs/new/*' && iso git merge-base --is-ancestor "$F" "$N" && iso git checkout -q --detach "$N"; } >> "$W/clone.log" 2>&1 && [ "$(git rev-parse HEAD)" = "$N" ] || exit 1
-  git diff --no-renames --name-only "$F" "$N" > "$W/diff.txt"; git diff --no-renames --stat "$F" "$N" > "$W/stat.txt"
+  { iso git clone -q --no-hardlinks "$O/src" "$SRC" && cd "$SRC" && packs && for b in $(echo "$BF" | tr , ' '); do iso git fetch -q "$b" '+refs/*:refs/new/*' || exit 1; done && iso git merge-base --is-ancestor "$F" "$N" && iso git checkout -q --detach "$N"; } >> "$W/clone.log" 2>&1 && [ "$(git rev-parse HEAD)" = "$N" ] || exit 1
+  git diff --no-renames --name-only "$F" "$N" > "$W/diff.txt"; { git log --reverse --format='  %H %s' "$F..$N"; git diff --no-renames --stat "$F" "$N"; } > "$W/stat.txt"
+  [ ! -s "$W/diff.txt" ] || git -c log.diffMerges=separate log -m --no-renames --name-only --format= "$F..$N" >> "$W/diff.txt" || { WHY="列不出每個提交動過的檔"; exit 1; }   # 每一個提交動過的檔都要看,不只看頭尾
   [ -s "$W/diff.txt" ] && ! grep -qvE '^crates/aibd/(tests/.*|knives/[^/]*\.sh)$' "$W/diff.txt" || { WHY="那一版動到考題以外的檔,不跑:$(grep -vE '^crates/aibd/(tests/.*|knives/[^/]*\.sh)$' "$W/diff.txt" | head -n 3 | tr '\n' ' ')"; exit 1; }
   X=$(git diff --no-renames --numstat "$F" "$N" | awk '{n++;a+=$1;d+=$2} END{print n+0"/"a+0"/"d+0}'); [ "$X" = "$ST" ] || { WHY="改動是 ${X},不是說好的 ${ST}"; exit 1; }
   mkdir "$SRC/.cargo" || { WHY="建不了 .cargo"; exit 1; }   # 有一支編譯腳本盯著這個夾,不在的話每次都重編
@@ -255,7 +263,7 @@ case "${1:-}" in
   stop) mine && : > "$W/stop" && echo "已要求停,幾秒內只停這支自己開的,再用 look 看";;
   clean) mine || { echo "沒有這支建的夾"; exit 1; }
     if [ -f "$W/pid" ] && kill -0 "$(cat "$W/pid")" 2>/dev/null; then echo "還在跑,先不清"; exit 1; fi
-    drop "$W/target"; if [ -f "$BF" ] && [ ! -L "$BF" ] && [ "$(shasum -a 256 "$BF" | cut -c1-64)" = "$BS" ]; then rm -f -- "$BF"; echo "包也清了"; fi
+    drop "$W/target"; if packs > /dev/null; then for b in $(echo "$BF" | tr , ' '); do rm -f -- "$b"; done; echo "包也清了"; else echo "包沒清(不在,或 sha256 不對)"; fi
     echo "清好了;紀錄和收據留在 ${W}。整包的夾、正式版的夾沒動";;
   *) sed -n 2,7p "$0"; exit 2;;
 esac

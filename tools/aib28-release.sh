@@ -24,7 +24,7 @@ drop() {  # 只刪這支自己建的
 }
 awk() { LC_ALL=C command awk "$@"; }   # 行裡有切到一半的字也不會死
 busy() { ps -axwwo pid=,comm= | awk '{p=$1;c=$0;sub(/^ *[0-9]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-lease)$/)print "  "p" "a[n]}'; }
-DG="$REAL/aib28-diag2-$S10"
+DG="$REAL/aib28-diag3-$S10"
 suite_ok() {  # 整包收據除了 8 支紅,其他都要是過的
   local r="$W/receipt.txt"
   grep -q '^clippy:代碼 0$' "$r" && grep -q '^沒有網頁的 static_files:代碼 0$' "$r" && grep -q 'aib 的夾和開機項目 0 處不同' "$r" && grep -Eq '^整包:代碼 [0-9]+;過 [0-9]+,紅 8,' "$r" || { echo "整包收據除了 8 支紅以外還有別的沒過"; return; }
@@ -34,7 +34,7 @@ suite_ok() {  # 整包收據除了 8 支紅,其他都要是過的
 }
 diag_ok() {  # 只認「整包沒過的 8 支,每一支都單獨重驗綠」。名字從整包收據讀,綠從每次的原文重算,多一支少一支都不行;對不上就印原因
   local t b n k l i c=0 z=0
-  [ "$(cat "$DG/.mine" 2>/dev/null)" = "aib28-diag2-$S10" ] && [ "$(head -n 1 "$DG/want")" = "$F" ] || { echo "找不到這個提交的重驗"; return; }
+  [ "$(cat "$DG/.mine" 2>/dev/null)" = "aib28-diag3-$S10" ] && [ "$(head -n 1 "$DG/want")" = "$F" ] || { echo "找不到這個提交的重驗"; return; }
   grep -q '^結論:八支單獨重驗都綠$' "$DG/receipt.txt" 2>/dev/null || { echo "重驗的收據不是全綠"; return; }
   k=$(suite_ok); [ "$k" = 對 ] || { echo "$k"; return; }
   sed -n '/^紅的名單:$/,/^跑前跑後/p' "$W/receipt.txt" | awk '/^  .* :: /{sub(/^  /,"");sub(/ :: /,"\t");print}' | sort -u > "$DG/reds-again.tsv"
@@ -62,7 +62,7 @@ start() {
   if [ "$1" = diag-ok ]; then
     [ "$V" = "沒過" ] || stop "diag-ok 只給整包「沒過」用,這張是「${V}」"
     X=$(diag_ok); [ "$X" = 對 ] || stop "重驗對不上:${X}"
-    V="整包 8 紅,單獨重驗後綠,考題差一個提交($(sed -n 2p "$DG/want"))。不是全過"
+    V="整包 8 紅,單獨重驗後綠,考題差 $(grep -cE "^  [0-9a-f]{40} " "$DG/stat.txt") 個只改考題的提交($(sed -n 2p "$DG/want"))。不是全過"
   fi
   [ -x "$TC/cargo" ] && [ -x "$TC/rustc" ] || stop "少 Rust 1.99.1(${TC})。先不要裝,告訴我們"
   xcrun --show-sdk-version >/dev/null 2>&1 || stop "少 Command Line Tools"
@@ -71,7 +71,7 @@ start() {
   B=$(busy); [ -z "$B" ] || { echo "$B"; stop "有人在編或在測,等它完"; }
   G=$(gb); [ "$G" -ge "$NEED_GB" ] || stop "只剩 ${G} GB,要 ${NEED_GB} GB"
   mkdir "$R" "$O" "$R/target" "$R/cargo" "$R/home" || stop "建不了 ${R}"
-  echo "$RID" > "$R/.mine"; echo "$F" > "$R/want"; echo "$V" > "$R/suite-verdict"; [ "$1" != diag-ok ] || { echo "兩個提交差在:"; cat "$DG/stat.txt"; echo "單獨重驗綠的八支:"; cut -f2 "$DG/reds-again.tsv" | sed 's/^/  /'; echo "Andy 的決定:"; sed 's/^/  /' "$DG/note.txt"; } > "$R/diag.txt"; cp "$0" "$R/release.sh"
+  echo "$RID" > "$R/.mine"; echo "$F" > "$R/want"; echo "$V" > "$R/suite-verdict"; [ "$1" != diag-ok ] || { echo "差在哪:"; cat "$DG/stat.txt"; echo "單獨重驗綠的八支:"; cut -f2 "$DG/reds-again.tsv" | sed 's/^/  /'; echo "Andy 的決定:"; sed 's/^/  /' "$DG/note.txt"; } > "$R/diag.txt"; cp "$0" "$R/release.sh"
   nohup /usr/bin/caffeinate -i -m -s /bin/bash "$R/release.sh" __run > "$R/run.out" 2>&1 < /dev/null &
   echo "開始編了(剩 ${G} GB)。關掉視窗沒關係。看進度:bash \"$R/release.sh\" look"
 }
