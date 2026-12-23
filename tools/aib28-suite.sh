@@ -33,9 +33,10 @@ drop() {  # 只刪這支自己建的:名字要對、是真的夾、不是連結
 }
 gb() { df -g "$REAL" | awk 'NR==2{print $4}'; }
 
+awk() { LC_ALL=C command awk "$@"; }   # 行裡有切到一半的字也不會死
 busy() {  # 有刀、測試、編譯、走查在跑就印出來
-  ps -axo pid=,etime=,comm= | awk '{c=$0;sub(/^ *[0-9]+ +[^ ]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-lease|aib-accept.*|Google Chrome for Testing|chromedriver)$/)print "  "$1" 已跑 "$2" "a[n]}'
-  ps -axo pid=,etime=,args= | awk '/(knife\.py|knives[^ ]*\.sh|\/deps\/[a-z_]+-[0-9a-f]+)/&&!/awk/{print "  "$1" 已跑 "$2" 刀檔或測試"}'
+  ps -axwwo pid=,etime=,comm= | awk '{c=$0;sub(/^ *[0-9]+ +[^ ]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-lease|aib-accept.*|Google Chrome for Testing|chromedriver)$/)print "  "$1" 已跑 "$2" "a[n]}'
+  ps -axwwo pid=,etime=,args= | awk '/(knife\.py|knives[^ ]*\.sh|\/deps\/[a-z_]+-[0-9a-f]+)/&&!/awk/{print "  "$1" 已跑 "$2" 刀檔或測試"}'
 }
 
 look() {
@@ -61,7 +62,7 @@ start() {
   [ ! -e "$W" ] || stop "已經有 ${W}。看進度用 look"
   t=$((10#$(date +%H%M))); { [ "$t" -lt 2130 ] && [ "$t" -ge 10 ]; } || stop "21:30 到 00:10 不開:頁面測試碰到 23:00 前後會紅。等 00:10 以後"
   B=$(busy); [ -z "$B" ] || { echo "$B"; stop "有人在用,等它跑完再來,不要關它"; }
-  if ps -axo comm= | awk -F/ '$NF=="aibd"' | grep -q .; then stop "這台有 aibd 在跑,跑前跑後會比不出來。先不要關,告訴我們"; fi
+  if ps -axwwo comm= | awk -F/ '$NF=="aibd"' | grep -q .; then stop "這台有 aibd 在跑,跑前跑後會比不出來。先不要關,告訴我們"; fi
   G=$(gb); [ "$G" -ge "$NEED_GB" ] || stop "只剩 ${G} GB,要 ${NEED_GB} GB"
   [ -x "$TC/cargo" ] && [ -x "$TC/cargo-clippy" ] || stop "少 Rust 1.99.1 或 clippy"
   xcode-select -p >/dev/null 2>&1 || stop "少 Command Line Tools"
@@ -159,7 +160,7 @@ skip_cmp() {  # 跟 27 那次的紀錄比,一條一條印出來,不沿用
   echo "  28 少的:"; LC_ALL=C comm -23 "$W/skipped27.txt" "$W/skipped.txt" | sed 's/^/    - /'
 }
 one() {  # 單獨跑的那個檔,逐支印
-  awk '/^test .* \.\.\. /{print "  "$2" "$4} /^error/{print "  "$0}' "$W/one.log" 2>/dev/null | head -n 40
+  awk '/^test .* \.\.\. /{print "  "$2" "$NF} /^error/{print "  "$0}' "$W/one.log" 2>/dev/null | head -n 40
 }
 probe() { launchctl list 2>/dev/null | grep -c 'aibd.agyhands.probe'; }
 unlease() {
@@ -199,6 +200,7 @@ finish() {
     echo "開始 ${S0};結束 $(now);編譯檔最多 ${TMAX:-?} GB;現在剩 $(gb) GB"
     echo "$lz"
     ( cd "$W" && shasum -a 256 clippy.log one.log test.log noweb.log skipped.txt changed.txt 2>/dev/null | cut -c1-16,65- )
+    echo "這是候選,不是封口的版本:封口公告的 40 碼和上面不一樣,這張就作廢,要重跑。"
     echo "紀錄寫法:刀沒跑完就先換版,是維護者這次的例外,安全席不同意;這張只證明這個提交在這台 Mac 的整包測試,不是刀的憑證,也不是換版許可。"
   } > "$W/receipt.tmp"; mv "$W/receipt.tmp" "$W/receipt.txt"
   # 只清自己這次建的:乾淨家目錄、測試留在暫存夾的假家目錄;全過才連編譯檔一起清

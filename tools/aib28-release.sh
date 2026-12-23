@@ -21,7 +21,8 @@ drop() {  # 只刪這支自己建的
     [ -d "$x" ] && [ ! -L "$x" ] && [ -O "$x" ] && rm -rf -- "${x:?}"
   done
 }
-busy() { ps -axo pid=,comm= | awk '{p=$1;c=$0;sub(/^ *[0-9]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-lease)$/)print "  "p" "a[n]}'; }
+awk() { LC_ALL=C command awk "$@"; }   # 行裡有切到一半的字也不會死
+busy() { ps -axwwo pid=,comm= | awk '{p=$1;c=$0;sub(/^ *[0-9]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-lease)$/)print "  "p" "a[n]}'; }
 src_ok() { [ "$(git -C "$S" rev-parse HEAD 2>/dev/null)" = "$F" ] && [ -z "$(git -C "$S" status --porcelain 2>/dev/null)" ]; }
 start() {
   stop() { echo "沒有開始:$1"; exit 1; }
@@ -74,6 +75,7 @@ finish() {
     cat "$R/SHA256SUMS" "$R/CDHASHES" "$R/capture-line.txt" "$R/stripped.txt" 2>/dev/null
     echo "$("$TC/rustc" -V);$(clang --version 2>/dev/null | head -1);SDK $(xcrun --show-sdk-version 2>/dev/null);macOS $(sw_vers -productVersion)"
     echo "還沒做:預覽、真帳號送一句(要 Andy 同意)、換上和退回演練。這張不是換版許可。"
+    echo "這是候選,不是封口的版本:封口公告的 40 碼和上面不一樣,這兩個檔就作廢,要重編。"
     echo "紀錄寫法:刀沒跑完就先換版,是維護者這次的例外,安全席不同意。"
   } > "$R/receipt.tmp"; mv "$R/receipt.tmp" "$R/receipt.txt"; say "$V2"
 }
