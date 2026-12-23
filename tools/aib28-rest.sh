@@ -33,7 +33,7 @@ drop() {  # 只刪這支自己建的
 }
 busy() {  # 有刀、測試、編譯、走查、aibd 在跑就印出來;只看程式名字,不比整行字
   ps -axwwo pid=,etime=,comm= | awk '{p=$1;e=$2;c=$0;sub(/^ *[0-9]+ +[^ ]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n](c~/aib-knife-root-/?"(刀的工作夾裡留下的)":"")}'
-  ps -axwwo pid=,args= | awk '{p=$1;$1="";sub(/^ +/,"");if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib27-suite[^ ]*\/suite\.sh __run|aib27-release[^ ]*\/release\.sh __run|aib27-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}'
+  ps -axwwo pid=,args= | awk '{p=$1;$1="";sub(/^ +/,"");if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib[0-9]*-suite[^ ]*\/suite\.sh __run|aib[0-9]*-release[^ ]*\/release\.sh __run|aib[0-9]*-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}'
 }
 iso() {  # 乾淨環境:只留下面這些
   env -i PATH="$RP" HOME="$T" USERPROFILE="$T" USER="$(id -un)" LOGNAME="$(id -un)" SHELL=/bin/zsh LANG=en_US.UTF-8 \

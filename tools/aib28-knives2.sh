@@ -11,14 +11,14 @@
 # 另一席逐把看過 F-01、全對,才把兩個 sha256 給第 2、3 台(安全席的條件);工具包要用同一份檔。
 # 只在自己新建的夾裡做事。不用 sudo、不改設定、不停別人的程式。有人在用就等,不搶。
 # 這一輪的例外和條件看 lists/after-swap/words-61d4a436.txt
-# 這一份只給第 2 台:有人正在用那台的舊 aib,.ez2-aib 每分鐘都在變。Andy 12-23 15:46「接受,(那台)直接跑」的範圍只到這台,安全席還沒看過。
+# 這一份只給第 2 台:有人正在用那台的舊 aib,.ez2-aib 每分鐘都在變。27 那一輪 Andy 接受過(只限這台),這一輪還沒問,安全席還沒看過。
 #   bash aib28-knives2.sh start 2 本倉提交 工具包的sha256 F-01單子的sha256 --in-use      (檔名不要改成 knives-…,會把自己當成有人在用)
 # 放寬:.ez2-aib 的變動只列數目,不停、不作廢;收據寫「比不出來」。沒放寬:2.0 自己的資料夾(app.Ez2.AIB)和開機項目有變照舊停。
 # 那台原本的程式不停、不動;.ez2-aib 和登入的夾只看檔名、大小、時間,不打開。只有一個例外:照規矩拿、還那台的租約檔,
 #   所以跑的時候,那台的舊 aib 會看到有人占用:它的自動更新會先跳過,別的席要編譯、測試會先等。
 # 別人用掉兩顆核心以上就先等;跑到一半才忙,忙的那幾十秒裡判的刀作廢、自己重跑。常常太忙:先看 load.txt,問過再 cpu 300(改界線)。
 # 自己讓路:優先權調低(nice 5)、同時只編 3 個(jobs 可改)。
-case "${1:-}" in start) echo '還不能開跑:刀單還沒審,或這是中間的底'; exit 1;; esac # 鎖
+case "${1:-}" in start) echo '還不能開跑:刀單還沒審,或這是中間的底'; exit 1;; esac # 鎖2
 set -u
 F=61d4a4363be2271ff4d055f26b295475aef1a062; FB=claude/pv28-1223
 E=743dd662f24f129fe24110fcce8733391ca35951; EB=feat/knife-fleet-743dd662f2
@@ -49,7 +49,7 @@ drop() {  # 只刪這支自己建的
 cmax() { cat "$W/cpu-max" 2>/dev/null || echo 200; }   # 別人的 CPU 合計,100 = 一顆核心
 busy() {  # 有刀、測試、編譯、走查、aibd 在跑就印出來;只看程式名字,不比整行字
   ps -axwwo pid=,etime=,comm= | awk '{p=$1;e=$2;c=$0;sub(/^ *[0-9]+ +[^ ]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n](c~/aib-knife-root-/?"(刀的工作夾裡留下的)":"")}'
-  ps -axwwo pid=,args= | awk '{p=$1;$1="";sub(/^ +/,"");if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib27-suite[^ ]*\/suite\.sh __run|aib27-release[^ ]*\/release\.sh __run|aib27-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}'
+  ps -axwwo pid=,args= | awk '{p=$1;$1="";sub(/^ +/,"");if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib[0-9]*-suite[^ ]*\/suite\.sh __run|aib[0-9]*-release[^ ]*\/release\.sh __run|aib[0-9]*-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}'
 }
 others() {  # 不是這支開的程式:用掉多少 CPU、有幾個在編譯或跑刀。照父子關係認自己的,掉出去的再照路徑認。量不到就印 ?
   python3 -I - "$(cat "$W/pid" 2>/dev/null)" <<'P' 2>/dev/null || echo "? ?"
@@ -76,7 +76,7 @@ for u,p,q,c,n in C:
     elif int(u)<500: sysc+=float(c)
     if re.match(r'(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$',b) or re.search(r'/target/.*/deps/[A-Za-z0-9_-]+-[0-9a-f]+$',n): no.add(p)
 for u,p,q,c,n in A:
-    if re.match(r'[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts/knife\.py|knives-[^ /]*\.sh|aib27-(suite|release|night)[^ ]*/(suite|release|night)\.sh __run)',n) and not ours(p): no.add(p)
+    if re.match(r'[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts/knife\.py|knives-[^ /]*\.sh|aib[0-9]*-(suite|release|night)[^ ]*/(suite|release|night)\.sh __run)',n) and not ours(p): no.add(p)
 print(int(cpu+max(0,sysc-200)),len(no))   # 系統自己的(索引、檢查新程式)多半是這支引起的,超過兩顆核心的部分才算
 P
 }
@@ -183,7 +183,7 @@ hook() {
       r=0
       if [ -f "$d/before.json" ] && snap "$d/after.json"; then
         set -- $(differ "$d/before.json" "$d/after.json" "$d/changed.txt")
-        echo "跑前跑後(真的家目錄):.ez2-aib 比不出來。那個夾有人正在用,變了 $2 處,分不出是那個人在用還是測試寫的;平常不會變的 ${5:-?} 處,有就看 changed.txt。這是 Andy 12-23 15:46 接受的放寬,只限這台,安全席還沒看過。上面寫「過」,不包括這個夾"
+        echo "跑前跑後(真的家目錄):.ez2-aib 比不出來。那個夾有人正在用,變了 $2 處,分不出是那個人在用還是測試寫的;平常不會變的 ${5:-?} 處,有就看 changed.txt。這是 27 那一輪 Andy 接受過,這一輪還沒問的放寬,只限這台,安全席還沒看過。上面寫「過」,不包括這個夾"
         [ "${5:-0}" = 0 ] || say "$n .ez2-aib 裡平常不會變的 $5 處變了,看 $n/changed.txt"
         echo "照舊要是 0 才算:2.0 自己的資料夾和開機項目 $1 處不同。只列不擋:登入的夾 $3 處不同;讀不到 $4 個"
         [ "$1" = 0 ] || r=1
@@ -237,7 +237,7 @@ start() {
   [ "$(ps -o pri= -p $$ | tr -d ' ')" -gt 4 ] || no "這個視窗在背景層級,請在一般終端機開"
   mkdir "$W" "$W/bin" || no "建不了 ${W}"
   echo "$RID" > "$W/.mine"; echo "$N" > "$W/lane"; echo "$C" > "$W/ts-commit"; echo "$F1" > "$W/f01"; echo 3 > "$W/jobs"; echo try > "$W/phase"; cp "$0" "$W/knives.sh"; : > "$W/log.txt"
-  say "第 2 台專用的那一份,sha256 $(sha "$W/knives.sh");.ez2-aib 有人在用,比不出來(Andy 12-23 15:46 接受,只限這台,安全席還沒看過)"
+  say "第 2 台專用的那一份,sha256 $(sha "$W/knives.sh");.ez2-aib 有人在用,比不出來(27 那一輪 Andy 接受過,這一輪還沒問,只限這台,安全席還沒看過)"
   spin
 }
 full() {  # 試的 20 把全部咬到、對照也對,才准全跑
@@ -362,7 +362,7 @@ case "${1:-}" in
     else o=""; fi
     a=$(sha "$W/knives.sh"); b=$(sha "$0"); [ "$a" != "$b" ] || { echo "本來就是這一份 $b"; exit 0; }
     cp "$W/knives.sh" "$W/knives.old-$(date +%m%d%H%M%S).sh" && cp "$0" "$W/knives.new" && mv "$W/knives.new" "$W/knives.sh" && [ "$(sha "$W/knives.sh")" = "$b" ] || { echo "沒換成"; exit 1; }
-    say "換程式:舊 $a 新 $b"; [ -z "$o" ] || { echo 3 > "$W/jobs"; say ".ez2-aib 有人在用,比不出來(Andy 12-23 15:46 接受,只限這台,安全席還沒看過)"; }; echo "換好了:舊 $a 新 ${b}。接著 go-on";;
+    say "換程式:舊 $a 新 $b"; [ -z "$o" ] || { echo 3 > "$W/jobs"; say ".ez2-aib 有人在用,比不出來(27 那一輪 Andy 接受過,這一輪還沒問,只限這台,安全席還沒看過)"; }; echo "換好了:舊 $a 新 ${b}。接著 go-on";;
   jobs) mine || exit 1; case "${2:-}" in [1-9]|1[0-6]) echo "$2" > "$W/jobs"; echo "下次開跑起,同時編 $2 個";; *) echo "要 1 到 16"; exit 2;; esac;;
   cpu) mine || exit 1; ! alive || { echo "還在跑,先 stop 再改(跑到一半改會回頭改判)"; exit 1; }; case "${2:-}" in 100|150|200|300|400) echo "$2" > "$W/cpu-max"; say "太忙的界線改成 $2%"; echo "別人用到 $2% 才算太忙";; *) echo "要 100、150、200、300 或 400"; exit 2;; esac;;
   take|give) edit "$@";;

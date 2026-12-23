@@ -17,6 +17,7 @@ U=$(sed -n 's/^AIB=\([^;]*\);.*/\1/p' tools/aib27-knives.sh); p=$(mktemp -d); gi
 if git -C "$p" fetch -q --depth=1 --filter=blob:none "$U" "$C" 2>"$p/err"; then g=有; elif grep -qi 'not our ref' "$p/err"; then g=沒有; else cat "$p/err"; g=不知道; fi; rm -rf -- "${p:?}"
 case "$g${O2:+送}" in 有|沒有送) ;; 有送) echo "GitHub 就拿得到這個提交,不用送檔"; exit 2;; 沒有) echo "GitHub 拿不到這個提交:刀單也不能推,改用送檔(design/RUN-local-in-1223-r1.md)"; exit 2;; *) echo "查不到 GitHub 有沒有這個提交"; exit 2;; esac
 S=${C:0:8}; L=lists/after-swap; O=68167a1f; T=$(mktemp -d)
+if [ -e tools/aib$V-knives.sh ] && [ "$(grep -l ' # 鎖2*$' tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh | wc -l)" = 4 ]; then rm -f -- tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; echo "同一版號、還鎖著的四支換成新的"; fi
 for f in $L/order-$S.tsv $L/other-$S.tsv $L/try-$S.tsv $L/first-$S.tsv $L/words-$S.txt tools/aib$V-knives.sh tools/aib$V-knives2.sh tools/aib$V-knives3.sh tools/aib$V-rest.sh; do [ ! -e "$f" ] || { echo "$f 已經有,不蓋"; exit 1; }; done
 OK=0
 trap 'git -C "$AIB" worktree remove --force "$T/w" 2>/dev/null || true; rm -rf -- "${T:?}"
@@ -34,19 +35,26 @@ NEW=$(comm -23 "$T/own" <(sort -u $L/own-scripts.txt)); [ -z "$NEW" ] || { echo 
 "$K" other --plan "$T/plan.json" --spec "$T/spec.json" --old $L/other-$O.tsv --out $L/other-$S.tsv
 git -C "$T/w" -c core.quotepath=off diff -U0 --no-renames --no-ext-diff 68167a1f2823292ea7acaaa8d7278bca0df49e15 "$C" > "$T/diff"
 "$K" first --plan "$T/plan.json" --old-order $L/order-$O.tsv --diff "$T/diff" --tree "$T/w" --rules $L/first-rules.tsv --other $L/other-$S.tsv --n 50 --out $L/first-$S.tsv
+# F-01 每類留名額,不讓送字把沙盒、接力擠光:登入先拿,沙盒 12、接力 8、送字 25,不夠再照原本先後補滿。只換先後
+awk -F'\t' -v OFS='\t' 'NR==FNR{if($3!="其他"){n++;k[n]=$1;t[n]=$3;if($2=="F-01")N++};next}
+  !d{d=1;q["登入"]=N;q["沙盒"]=12;q["接力"]=8;q["送字"]=25;split("登入 沙盒 接力 送字",o," ");for(j=1;j<=4;j++)for(i=1;i<=n;i++)if(t[i]==o[j]&&c<N&&u[o[j]]<q[o[j]]){f[k[i]]=1;c++;u[o[j]]++};for(i=1;i<=n;i++)if(c<N&&!(k[i] in f)){f[k[i]]=1;c++}}
+  $3!="其他"{$2=($1 in f)?"F-01":"先"}{print}' $L/first-$S.tsv $L/first-$S.tsv > "$T/first"; [ "$(grep -c "	F-01	" "$T/first")" = "$(grep -c "	F-01	" $L/first-$S.tsv)" ]; { grep "	F-01	" "$T/first"; grep -v "	F-01	" "$T/first"; } > $L/first-$S.tsv
+echo "F-01 換過名額:$(awk -F'\t' '$2=="F-01"{n[$3]++}END{for(x in n)printf "%s %d、",x,n[x]}' $L/first-$S.tsv)"
+echo "沒分類(其他)最多的檔,要緊的補進 first-rules.tsv 再重出:"; awk -F'\t' '$3=="其他"{print $5}' $L/first-$S.tsv | sort | uniq -c | sort -rn | sed -n 1,12p
 "$K" cut --plan "$T/plan.json" --old $L/order-$O.tsv --other $L/other-$S.tsv --first $L/first-$S.tsv --out $L/order-$S.tsv
 cat $L/try-$O.tsv $L/try-extra.tsv | grep -Ff <(cut -f2 $L/order-$S.tsv) | sed -n 1,20p > $L/try-$S.tsv   # 字改了換編號的,用 try-extra 補
-echo "先試的 20 把還在 $(wc -l < $L/try-$S.tsv) 把,少的要人補"
+[ "$(wc -l < $L/try-$S.tsv)" = 20 ] || { echo "停:先試的只剩 $(wc -l < $L/try-$S.tsv) 把,要 20。照同一支測試找新編號,補進 $L/try-extra.tsv 再重來"; exit 1; }
 cat > $L/words-$S.txt <<W
 這一輪(preview.$V,$S)的例外、公告和擋不到的事:還沒有人寫。開跑以前要寫好。
 W
 for j in knives knives2 knives3 rest; do
   sed -e "s/68167a1f2823292ea7acaaa8d7278bca0df49e15/$C/g" -e "s#claude/relay-auto-continue-1222-final#$B#g" -e "s/$O/$S/g" \
-    -e "s/aib27k/aib${V}k/g; s/aib27r/aib${V}r/g; s/aib27-knives/aib$V-knives/g; s/aib27-rest/aib$V-rest/g; s/--owner aib27/--owner aib$V/; s/preview\.27/preview.$V/g; s/27 換好/$V 換好/; s/^# 維護者這次的例外.*/# 這一輪的例外和條件看 lists\/after-swap\/words-$S.txt/" \
+    -e "s/aib27k/aib${V}k/g; s/aib27r/aib${V}r/g; s/aib27-knives/aib$V-knives/g; s/aib27-rest/aib$V-rest/g; s/--owner aib27/--owner aib$V/; s/preview\.27/preview.$V/g; s/27 換好/$V 換好/; s/aib27-\\((*suite\\|release\\|night\\)/aib[0-9]*-\\1/g; s/^# 維護者這次的例外.*/# 這一輪的例外和條件看 lists\/after-swap\/words-$S.txt/" \
     -e "s#--hook \"\$W/knives.sh\"#--words \"\$W/ts/lists/after-swap/words-$S.txt\" &#" tools/aib27-$j.sh > tools/aib$V-$j.sh
-  # 出來的先鎖著:刀單沒審、words 沒寫就 start 會被擋。放行:四支都 sed -i '/ # 鎖$/d'
+  # 出來的先鎖著:刀單沒審、words 沒寫就 start 會被擋。放行:sed -i '/ # 鎖$/d';第 2 台放寬要另外問過 Andy、把收據的字改成這一輪的,才刪它的「鎖2」
   sed -i "0,/^set -/s//case \"\${1:-}\" in start) echo '還不能開跑:刀單還沒審,或這是中間的底'; exit 1;; esac # 鎖\nset -/" tools/aib$V-$j.sh
-  bash -n tools/aib$V-$j.sh; [ "$(grep -c ' # 鎖$' tools/aib$V-$j.sh)" = 1 ]
+  [ $j != knives2 ] || sed -i -e 's/ # 鎖$/ # 鎖2/' -e 's/Andy 12-23 15:46 接受/27 那一輪 Andy 接受過,這一輪還沒問/g' -e 's/Andy 12-23 15:46「接受,(那台)直接跑」的範圍只到這台/27 那一輪 Andy 接受過(只限這台),這一輪還沒問/' tools/aib$V-$j.sh
+  bash -n tools/aib$V-$j.sh; [ "$(grep -c ' # 鎖2*$' tools/aib$V-$j.sh)" = 1 ]
 done
 if [ -n "$O2" ]; then   # 送檔:產品打成檔,兩支改吃送檔
   git -C "$AIB" update-ref "refs/in/$S" "$C"; git -C "$AIB" bundle create -q "$O2/src-$S.bundle" "refs/in/$S" ^68167a1f2823292ea7acaaa8d7278bca0df49e15; git -C "$AIB" update-ref -d "refs/in/$S"

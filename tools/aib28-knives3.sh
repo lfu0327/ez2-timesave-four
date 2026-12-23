@@ -48,7 +48,7 @@ cmax() { cat "$W/cpu-max" 2>/dev/null || echo 100; }   # 那個使用者的 CPU 
 aibd_uid() { cat "$W/aibd-uid" 2>/dev/null; }
 busy() {  # 有刀、測試、編譯、走查、aibd 在跑就印出來;只看程式名字,不比整行字。$1 = 說好不算的那個人;$2 = 不看這個人的(只看別人)
   ( set -o pipefail; ps -axwwo uid=,pid=,etime=,comm= | awk -v A="${1:--}" -v ME="${2:--}" '{u=$1;p=$2;e=$3;c=$0;sub(/^ *[0-9]+ +[0-9]+ +[^ ]+ +/,"",c);if(u==ME)next;n=split(c,a,"/");if(u==A&&a[n]=="aibd"&&c!~/\/target\/|aib-knife-root-/)next;if(a[n]~/^(cargo|cargo-clippy|cargo-nextest|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-accept.*|aibd|chromedriver|Google Chrome for Testing)$/||c~/\/target\/.*\/deps\/[A-Za-z0-9_-]+-[0-9a-f]+$/)print "  "p" 已跑 "e" "a[n](c~/aib-knife-root-/?"(刀的工作夾裡留下的)":"")}' ) || echo "  程式清單拿不到"
-  ( set -o pipefail; ps -axwwo uid=,pid=,args= | awk -v ME="${2:--}" '{u=$1;p=$2;$1="";$2="";sub(/^ +/,"");if(u==ME)next;if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib27-suite[^ ]*\/suite\.sh __run|aib27-release[^ ]*\/release\.sh __run|aib27-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}' ) || echo "  程式清單拿不到"
+  ( set -o pipefail; ps -axwwo uid=,pid=,args= | awk -v ME="${2:--}" '{u=$1;p=$2;$1="";$2="";sub(/^ +/,"");if(u==ME)next;if($0~/^[^ ]*(python3|bash|sh)( -I| -u)? [^ ]*(scripts\/knife\.py|knives-[^ \/]*\.sh|aib[0-9]*-suite[^ ]*\/suite\.sh __run|aib[0-9]*-release[^ ]*\/release\.sh __run|aib[0-9]*-night[^ ]*\/night\.sh __run)/)print "  "p" "substr($0,1,80)}' ) || echo "  程式清單拿不到"
 }
 cpu() { ( set -o pipefail; ps -axo uid=,pcpu= | awk -v A="$1" '$1==A{s+=$2} END{printf "%d\n",s}' ) || echo "?"; }   # 拿不到多一個 ?,那一行就不是三個數字
 their_lease() {  # 那個使用者自己的租約:還有效就印出來。讀不到就只能靠上面看程式

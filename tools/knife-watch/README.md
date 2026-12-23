@@ -20,6 +20,7 @@
 ```bash
 bash tools/new-round.sh <提交40碼> <分支> 28 <ez2-aib的倉> <aib-xtask> <knife-watch>
 ```
+同一版換底再出一次：先 `git rm lists/after-swap/*-<舊的前8碼>.*`；四支開跑程式還鎖著就會自己換新。出來的四支都鎖著（`# 鎖`），刀單審過、words 寫好才刪那一行；第 2 台放寬的那一支是 `# 鎖2`，要另外問過維護者。先試的不滿 20 把會停，補進 `try-extra.tsv`。
 
 `aib-xtask` 在引擎提交 `743dd662f2` 上 `cargo build --locked -p aib-xtask`;`knife-watch` 在這個夾 `cargo build --locked`。它會寫出 `lists/after-swap/{order,other,try,first,words}-<前8碼>` 和 `tools/aib28-knives.sh`、`tools/aib28-rest.sh`。GitHub 上要拿得到這個提交;拿不到會停,改看 `design/RUN-local-in-1223-r1.md`。提交、分支、版號、夾名都由它換,不用手改;27 的檔不會動。
 
