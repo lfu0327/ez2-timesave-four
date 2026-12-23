@@ -1,0 +1,244 @@
+{
+ "knives": [
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aib-sys",
+    "--locked",
+    "--test",
+    "session_win"
+   ],
+   "expect_fail": "killing_a_session_takes_the_whole_tree",
+   "file": "crates/aib-sys/src/session.rs",
+   "name": "kc0ef87aa77d018d9",
+   "new": "        Ok(()) // knife: no terminate",
+   "old": "        self.job.terminate(1)"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aib-sys",
+    "--locked",
+    "--test",
+    "session_win"
+   ],
+   "expect_fail": "killing_a_session_takes_the_whole_tree",
+   "file": "crates/aib-sys/src/session.rs",
+   "name": "kf005d1cc8eb89e7b",
+   "new": "        self.child.kill().map_err(|_| SysError::Unknown) // knife: root only",
+   "old": "        self.job.terminate(1)"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aib-sys",
+    "--locked",
+    "--lib",
+    "session::"
+   ],
+   "expect_fail": "a_failed_root_open_kills_and_confirms_the_whole_tree",
+   "file": "crates/aib-sys/src/session.rs",
+   "name": "k68fbbfcac4b4c39f",
+   "new": "                let mut term = |_: &Job| Ok::<(), SysError>(()); let _ = terminate; // knife: no kill",
+   "old": "                let mut term = terminate;"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aib-sys",
+    "--locked",
+    "--lib",
+    "session::"
+   ],
+   "expect_fail": "a_failed_root_open_whose_child_outlives_the_root_is_not_reaped",
+   "file": "crates/aib-sys/src/session.rs",
+   "name": "kf1045e31c9710887",
+   "new": "                    Ok(_) => e, // knife: trust any report",
+   "old": "                    Ok(k) if k.all_gone() => e,"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aib-sys",
+    "--locked",
+    "--lib",
+    "session::"
+   ],
+   "expect_fail": "a_failed_root_open_whose_child_outlives_the_root_is_not_reaped",
+   "file": "crates/aib-sys/src/session.rs",
+   "name": "k58f738646e827917",
+   "new": "                    drop(left); return Err((SpawnError::Spawn(e), None)); // knife: drop the tree",
+   "old": "                    return Err((SpawnError::Spawn(e), Some(Box::new(left))));"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aib-sys",
+    "--locked",
+    "--lib",
+    "session::"
+   ],
+   "expect_fail": "a_failed_root_open_kills_and_confirms_the_whole_tree",
+   "file": "crates/aib-sys/src/session.rs",
+   "name": "k2c2ce8e27c3a1adf",
+   "new": "    const AWAITED_IMAGE: &str = \"NOPE.EXE\"; // knife: wait for nothing real",
+   "old": "    const AWAITED_IMAGE: &str = \"PING.EXE\";"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "platform::session_windows"
+   ],
+   "expect_fail": "a_job_that_did_not_empty_is_never_clean",
+   "file": "crates/aibd/src/platform/session_windows.rs",
+   "name": "k8e2f5484f28b5d5c",
+   "new": "            let status = if k.survivors.is_empty() {",
+   "old": "            let status = if k.all_gone() {"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "platform::session_windows"
+   ],
+   "expect_fail": "a_spawn_not_confirmed_gone_keeps_its_pid",
+   "file": "crates/aibd/src/platform/session_windows.rs",
+   "name": "kb00ee432fd2ee57d",
+   "new": "        SpawnError::Spawn(SysError::NotReaped { .. }) => None,",
+   "old": "        SpawnError::Spawn(SysError::NotReaped { pid, .. }) => Some(*pid),"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "platform::session_windows"
+   ],
+   "expect_fail": "a_root_wait_or_exit_code_error_is_never_an_exit",
+   "file": "crates/aibd/src/platform/session_windows.rs",
+   "name": "k1cb5ea55b9fba9fc",
+   "new": "                _ => Some(Exit::Code(0)), // knife: unreadable is an exit",
+   "old": "                _ => idle(timeout),"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "platform::session_windows"
+   ],
+   "expect_fail": "an_unanswered_root_wait_pauses_before_none_and_is_bounded",
+   "file": "crates/aibd/src/platform/session_windows.rs",
+   "name": "k3ed4e1738ab1bf92",
+   "new": "    let _ = timeout.min(IDLE_MAX); // knife: no pause",
+   "old": "    std::thread::sleep(timeout.min(IDLE_MAX));"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "platform::session_windows"
+   ],
+   "expect_fail": "an_unanswered_root_wait_pauses_before_none_and_is_bounded",
+   "file": "crates/aibd/src/platform/session_windows.rs",
+   "name": "k1a881bef19762a6b",
+   "new": "    std::thread::sleep(timeout.max(IDLE_MAX)); // knife: unbounded",
+   "old": "    std::thread::sleep(timeout.min(IDLE_MAX));"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "platform::session_windows"
+   ],
+   "expect_fail": "a_kept_failed_start_is_stopped_by_the_shutdown_sweep",
+   "file": "crates/aibd/src/platform/session_windows.rs",
+   "name": "kbdbd7c61de7e68e8",
+   "new": "        (Some(_), Some(l)) => drop(l), // knife: not kept",
+   "old": "        (Some(_), Some(l)) => LEFTOVERS.lock().unwrap_or_else(|e| e.into_inner()).push(*l),"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "platform::session_windows"
+   ],
+   "expect_fail": "an_unheld_failed_start_is_listed_at_shutdown",
+   "file": "crates/aibd/src/platform/session_windows.rs",
+   "name": "ka63c20afac6ad60a",
+   "new": "        (Some(_), None) => {} // knife: silent",
+   "old": "        (Some(pid), None) => UNHELD.lock().unwrap_or_else(|e| e.into_inner()).push(pid),"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "platform::session_windows"
+   ],
+   "expect_fail": "an_unheld_failed_start_is_listed_at_shutdown",
+   "file": "crates/aibd/src/platform/lifecycle.rs",
+   "name": "k3c0359386df59d7e",
+   "new": "        { let _ = deadline; Swept::NoneLeft } // knife: Windows sweeps nothing",
+   "old": "        Swept::from_unconfirmed(super::session_windows::stop_leftovers(deadline))"
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "sessions_windows"
+   ],
+   "expect_fail": "delete_stops_the_grandchild_and_confirms_the_tree",
+   "file": "crates/aibd/src/platform/lifecycle.rs",
+   "name": "kbb4c124581fdd6fb",
+   "new": "        Step::Unsupported { step: StepId::Spawn, why: \"knife: not wired\" }",
+   "old": "        Step::Done(super::session_windows::spawn)"
+  }
+ ]
+}
