@@ -24,7 +24,7 @@ drop() {  # 只刪這支自己建的
 }
 awk() { LC_ALL=C command awk "$@"; }   # 行裡有切到一半的字也不會死
 busy() { ps -axwwo pid=,comm= | awk '{p=$1;c=$0;sub(/^ *[0-9]+ +/,"",c);n=split(c,a,"/");if(a[n]~/^(cargo|cargo-clippy|clippy-driver|rustc|rustdoc|aib-knife|aib-xtask|aib-lease)$/)print "  "p" "a[n]}'; }
-DG="$REAL/aib28-diag-$S10"
+DG="$REAL/aib28-diag2-$S10"
 suite_ok() {  # 整包收據除了 8 支紅,其他都要是過的
   local r="$W/receipt.txt"
   grep -q '^clippy:代碼 0$' "$r" && grep -q '^沒有網頁的 static_files:代碼 0$' "$r" && grep -q 'aib 的夾和開機項目 0 處不同' "$r" && grep -Eq '^整包:代碼 [0-9]+;過 [0-9]+,紅 8,' "$r" || { echo "整包收據除了 8 支紅以外還有別的沒過"; return; }
@@ -34,7 +34,7 @@ suite_ok() {  # 整包收據除了 8 支紅,其他都要是過的
 }
 diag_ok() {  # 只認「整包沒過的 8 支,每一支都單獨重驗綠」。名字從整包收據讀,綠從每次的原文重算,多一支少一支都不行;對不上就印原因
   local t b n k l i c=0 z=0
-  [ "$(cat "$DG/.mine" 2>/dev/null)" = "aib28-diag-$S10" ] && [ "$(head -n 1 "$DG/want")" = "$F" ] || { echo "找不到這個提交的重驗"; return; }
+  [ "$(cat "$DG/.mine" 2>/dev/null)" = "aib28-diag2-$S10" ] && [ "$(head -n 1 "$DG/want")" = "$F" ] || { echo "找不到這個提交的重驗"; return; }
   grep -q '^結論:八支單獨重驗都綠$' "$DG/receipt.txt" 2>/dev/null || { echo "重驗的收據不是全綠"; return; }
   k=$(suite_ok); [ "$k" = 對 ] || { echo "$k"; return; }
   sed -n '/^紅的名單:$/,/^跑前跑後/p' "$W/receipt.txt" | awk '/^  .* :: /{sub(/^  /,"");sub(/ :: /,"\t");print}' | sort -u > "$DG/reds-again.tsv"

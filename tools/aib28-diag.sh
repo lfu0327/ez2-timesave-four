@@ -2,7 +2,7 @@
 # 28 整包紅了 8 支:在原來那台測試 Mac 上單獨重驗,全綠才接著編正式版。2026-12-23。這不是整包過,也不是換版許可。
 #   開跑   bash aib28-diag.sh start <整包的40碼> <只改考題的40碼> <包的完整路徑> <包的sha256> <檔數/加/減> <要寫進收據的字.txt>
 #          (同一夾要有 aib28-release.sh)
-#   看進度 bash ~/aib28-diag-<整包前10碼>/diag.sh look     (只讀;正式版的進度也在這裡)
+#   看進度 bash ~/aib28-diag2-<整包前10碼>/diag.sh look     (只讀;正式版的進度也在這裡)
 #   停     同上 stop     (只停重驗;正式版開始編以後不歸這裡停)
 #   清     同上 clean    (收據收走以後;只清這支自己建的編譯夾和那個包;紀錄、來源留著)
 # 甲:原來編好的 aib-xtask,suite_run 五支在乾淨環境跑一輪(原環境會紅的對照在雲端 Linux 做過,收據引用)。
@@ -15,14 +15,14 @@ if [ -f "$D/want" ]; then { read -r F; read -r N; read -r BF; read -r BS; read -
 hex() { [ "${#1}" = "$2" ] && case "$1" in *[!0-9a-f]*) return 1;; esac; }
 hex "$F" 40 || { sed -n 2,7p "$0"; exit 2; }
 S10=$(printf %.10s "$F"); NOFILE=4096
-RS=9130e27552908d785f9b995af8c38c0513c223e1523e7a2cc4166274e3055ae5   # 同一夾的 aib28-release.sh 要是這一份
+RS=7f9e3ddb6f5652bdc41a4c2811e9872c92f53a6984fc6acc317780fddc035b38   # 同一夾的 aib28-release.sh 要是這一份
 MODEL="Mac mini"; LOW_GB=8; JOBS=3; STUCK=1500
 REAL=$HOME
-O="$REAL/aib28-suite-$S10"; W="$REAL/aib28-diag-$S10"; R="$REAL/aib28-release-$S10"
+O="$REAL/aib28-suite-$S10"; W="$REAL/aib28-diag2-$S10"; R="$REAL/aib28-release-$S10"
 TC="${RUSTUP_HOME:-$REAL/.rustup}/toolchains/1.99.1-aarch64-apple-darwin/bin"
 RP="$TC:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 LEASE="$REAL/.ez2-aib/state/host-lease.json"
-RID=aib28-diag-$S10
+RID=aib28-diag2-$S10
 now() { date '+%m-%d %H:%M:%S'; }
 reds() {  # 整包收據「紅的名單」:「程式<TAB>名字」
   sed -n '/^紅的名單:$/,/^跑前跑後/p' "$O/receipt.txt" | awk '/^  .* :: /{sub(/^  /,"");sub(/ :: /,"\t");print}' | sort -u
@@ -96,7 +96,7 @@ stage() {  # 名字 紀錄檔 上限秒 指令…:自己一組;空間不夠、�
     if [ -e "$W/stop" ]; then why="有人要求停"
     elif [ $((k%10)) = 0 ] && [ "$(gb)" -lt "$LOW_GB" ]; then why="空間剩不到 ${LOW_GB} GB"
     elif [ $((t1-t0)) -gt "$max" ]; then why="超過 ${max} 秒"
-    elif [ "${FRESH:-0}" = 1 ] && grep -qE '^ +(Compiling|Building) ' "$log"; then why="編好以後又要重編"; fi
+    fi
     if [ -n "$why" ]; then kill -TERM -- "-$p" 2>/dev/null; sleep 3; kill -KILL -- "-$p" 2>/dev/null; wait "$p" 2>/dev/null; CUR=""; say "停下 ${name}:${why}"; WHY="${name}:${why}"; return 99; fi
     [ $((k%60)) != 0 ] || say "${name}:$(( (t1-t0)/60 )) 分,剩 $(gb) GB"
   done
@@ -175,7 +175,10 @@ round() {  # 甲或乙 測試檔 第幾次:用 cargo 跑,和整包一樣的參�
   cd "$SRC" || { WHY="來源夾不見了"; return 1; }
   stage "$1 $2 第 $3 次" "$l" 600 iso cargo test --workspace --locked --offline --test "$2"; rc=$?
   [ -z "$k" ] || { kill "$k" 2>/dev/null; wait "$k" 2>/dev/null; KP=""; }
-  [ $rc != 99 ] || return 1; put "$1" "$2" "$3" "$l" "$rc" "$a" "$t"
+  [ $rc != 99 ] || return 1; put "$1" "$2" "$3" "$l" "$rc" "$a" "$t"; same
+}
+same() {  # 自己這份來源還是那個提交、沒被改過。又重編本身沒關係:有一支編譯腳本盯著 git 的索引檔,索引一被重寫就重編,只是慢
+  [ "$(git -C "$W/src" rev-parse HEAD 2>/dev/null)" = "$N" ] && [ -z "$(git -C "$W/src" status --porcelain 2>&1)" ] || { WHY="自己那份來源變了"; return 1; }
 }
 sr() {  # 直接開編好的那一支,不經 cargo,五支一起。乾淨環境 = 沒有整包腳本設的任何變數,訊號也恢復預設
   local l="$W/log/甲-suite_run-1.txt" a t rc x=""; touch "$W/mark"; for t in $(awk -F'\t' '$2~/^suite_run::/{print $2}' "$W/reds.tsv"); do x="$x $t"; done; a=$(load); t=$(date +%s)
@@ -209,6 +212,8 @@ finish() {
     echo "  雲端 Linux 同一個提交的對照:只設 CARGO_TARGET_DIR 跑 4 次,3 次五支全紅、1 次紅 4 支;只拿掉它跑 3 次,五支全綠"
     echo "判斷三 只改考題的三支:${j2}"
     echo "每次(組、測試、第幾次、結果、過、紅、秒、前負載、後負載):"; sed 's/^/  /' "$W/runs.tsv"
+    echo "編好以後 cargo 又重編:編完再叫 $(ls "$W"/log/settle-*.txt 2>/dev/null | grep -c .) 次,有重編的 $(grep -l '^ *Compiling ' "$W"/log/settle-*.txt 2>/dev/null | grep -c .) 次;跑測試前有重編的 $(grep -l '^ *Compiling ' "$W"/log/乙-*.txt 2>/dev/null | grep -c .) 次。每次跑完都核過來源沒變"
+    [ ! -f "$REAL/aib28-diag-$S10/receipt.txt" ] || echo "上一輪(22:45,留著沒動):suite_run 五支綠,乙一次都沒跑到,因為那支程式把「又重編」當成不對就停"
     echo "紅的原文:"
     for l in "$W"/log/*.txt; do [ -f "$l" ] && grep -q ' panicked at ' "$l" || continue; echo "  -- $(basename "$l" .txt)"; grep -A 3 ' panicked at ' "$l" | grep -vE '^(--|note:)' | cut -c1-300 | sed "s#$REAL#~#g;s/^/    /" | head -n 24
       b=$(basename "$l" .txt); case "$b" in *perm_raise*) clue "$W/keep/$b";; esac; done
@@ -230,16 +235,19 @@ run() {
   TD="$O/target"; SRC="$O/src"; cd "$SRC" || exit 1
   XT=$(sed -n 's/^ *Executable .*(\(.*aib_xtask-[0-9a-f]*\))$/\1/p' "$O/build.log" | head -n 1); [ -f "$XT" ] && [ -x "$XT" ] || { WHY="找不到整包編好的 aib-xtask"; exit 1; }
   sr || exit 1
-  FRESH=0
   WHY="只改考題的那一版接不上"; SRC="$W/src"; TD="$W/target"
   { iso git clone -q --no-hardlinks "$O/src" "$SRC" && cd "$SRC" && [ "$(shasum -a 256 "$BF" | cut -c1-64)" = "$BS" ] && iso git fetch -q "$BF" '+refs/*:refs/new/*' && iso git merge-base --is-ancestor "$F" "$N" && iso git checkout -q --detach "$N"; } >> "$W/clone.log" 2>&1 && [ "$(git rev-parse HEAD)" = "$N" ] || exit 1
   git diff --no-renames --name-only "$F" "$N" > "$W/diff.txt"; git diff --no-renames --stat "$F" "$N" > "$W/stat.txt"
   [ -s "$W/diff.txt" ] && ! grep -qvE '^crates/aibd/(tests/.*|knives/[^/]*\.sh)$' "$W/diff.txt" || { WHY="那一版動到考題以外的檔,不跑:$(grep -vE '^crates/aibd/(tests/.*|knives/[^/]*\.sh)$' "$W/diff.txt" | head -n 3 | tr '\n' ' ')"; exit 1; }
   X=$(git diff --no-renames --numstat "$F" "$N" | awk '{n++;a+=$1;d+=$2} END{print n+0"/"a+0"/"d+0}'); [ "$X" = "$ST" ] || { WHY="改動是 ${X},不是說好的 ${ST}"; exit 1; }
   mkdir "$SRC/.cargo" || { WHY="建不了 .cargo"; exit 1; }   # 有一支編譯腳本盯著這個夾,不在的話每次都重編
+  sleep 2; git status --porcelain > /dev/null; git update-index -q --refresh   # 先讓索引檔定下來
   WHY=""; x=""; for t in $TS; do x="$x --test $t"; done
   stage "編只改考題的三支" "$W/log/build.txt" 3600 iso cargo test --workspace --locked --offline $x --no-run || { WHY=${WHY:-編不過,看 log/build.txt}; exit 1; }
-  FRESH=1; for t in $TS; do i=0; while [ $i -lt "$(times "$t")" ]; do i=$((i+1)); round 乙 "$t" $i || exit 1; done; done
+  same || exit 1; i=0; while [ $i -lt 3 ]; do i=$((i+1))   # 再叫 cargo,到不重編為止(最多 3 次);到了還在重編也照跑,次數寫進收據
+    stage "看還會不會重編" "$W/log/settle-$i.txt" 1800 iso cargo test --workspace --locked --offline $x --no-run || { WHY=${WHY:-第二次編不過,看 log/settle-$i.txt}; exit 1; }
+    grep -q '^ *Compiling ' "$W/log/settle-$i.txt" || break; done
+  same || exit 1; for t in $TS; do i=0; while [ $i -lt "$(times "$t")" ]; do i=$((i+1)); round 乙 "$t" $i || exit 1; done; done
 }
 mine() { [ -d "$W" ] && [ ! -L "$W" ] && [ "$(cat "$W/.mine" 2>/dev/null)" = "$RID" ]; }
 case "${1:-}" in
