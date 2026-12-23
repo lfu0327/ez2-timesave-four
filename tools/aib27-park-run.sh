@@ -1,5 +1,5 @@
 #!/bin/bash
-# aib preview.27(68167a1f):引擎暫存夾裡沒改時必紅的 22 把,直接在乾淨的原始碼夾裡補跑。只在第 1 台跑。2026-12-23。
+# aib preview.27(68167a1f):引擎暫存夾裡沒改時必紅的那幾把,直接在乾淨的原始碼夾裡補跑。只在第 1 台跑。2026-12-23。
 #   這台的大跑停著、別的都跑完以後才開始;還沒 clean(要用 ~/aib27k 的原始碼和引擎)
 #   開始 bash aib27-park-run.sh start 清單.json 清單的sha256       看 look       停 stop
 #   收結果 pack       清編譯 clean
@@ -17,7 +17,7 @@ sha() { shasum -a 256 "$1" | awk '{print $1}'; }
 on() { [ -f "$1" ] && ps -ww -o args= -p "$(cat "$1")" 2>/dev/null | grep -qF "$2"; }
 drop() {  # 只刪這支自己建的:名字要對、是真的夾、不是連結、是自己的
   case "$1" in "$REAL/aib27k/park22/target"|/*/tmp.??????*) ;; *) say "不刪 ${1}"; return;; esac
-  [ -d "$1" ] && [ ! -L "$1" ] && [ -O "$1" ] && rm -rf -- "${1:?}"
+  [ -d "$1" ] && [ ! -L "$1" ] && [ -O "$1" ] && [ ! -L "$O" ] && [ ! -L "$W" ] && rm -rf -- "${1:?}"
 }
 clean_src() { [ "$(git -C "$W/src" rev-parse HEAD 2>/dev/null)" = "$F" ] && [ -z "$(git -C "$W/src" status --porcelain 2>&1)" ]; }
 iso() {  # 和大跑同一套乾淨環境
@@ -76,7 +76,7 @@ P
   say "第 $1 組:沒改時綠,咬到 ${b} / $(wc -l < "$O/$1.ids" | tr -d ' '),${s} 秒,代碼 ${r}"; [ "$r" = 0 ]
 }
 run() {
-  echo $$ > "$O/pid"; ulimit -S -n 4096 2>/dev/null; T=$(t=$(mktemp -d) && [ -n "$t" ] && [ -d "$t" ] && cd "$t" && pwd -P) || T=""
+  echo $$ > "$O/pid"; ulimit -S -n 4096 2>/dev/null; T=$(t=$(mktemp -d) && [ -n "$t" ] && [ -d "$t" ] && [ ! -L "$t" ] && [ -O "$t" ] && [ -z "$(ls -A "$t")" ] && cd "$t" && pwd -P) || T=""
   case "$T" in /*/tmp.??????*) ;; *) say "開不了暫存夾,停"; touch "$O/not-started"; exit 1;; esac
   up=$T; while [ "$up" != / ]; do up=$(dirname "$up"); [ ! -e "$up/.git" ] && [ ! -e "$up/.agents" ] || { say "暫存夾上面有 ${up} 的 .git 或 .agents,停"; drop "$T"; touch "$O/not-started"; exit 1; }; done
   : > "$O/bit.txt"; : > "$O/bad.txt"; say "開始"
@@ -99,7 +99,7 @@ case "${1:-}" in
   start) shift; start "$@";; __run) run;;
   look) on "$O/pid" "$O/run.sh" && echo 在跑 || echo 沒在跑; tail -n 15 "$O/log.txt" 2>/dev/null; [ ! -f "$O/receipt.txt" ] || head -n 6 "$O/receipt.txt";;
   stop) [ -d "$O" ] && touch "$O/stop" && echo "這一組跑完就停,不會停在下刀的中間";;
-  pack) [ -d "$O" ] || exit 1; P="$REAL/aib27k-park22-$(date +%m%d%H%M).tgz"; tar czf "$P" -C "$W" --exclude 'park22/target' park22 && echo "$P sha256 $(sha "$P")";;
-  clean) if on "$O/pid" "$O/run.sh"; then echo "還在跑,先不清"; exit 1; fi; drop "$O/target"; echo "清好了,紀錄和收據留著";;
+  pack) [ -d "$O" ] || exit 1; P="$REAL/aib27k-park22-$(date +%m%d%H%M).tgz"; tar czf "$P" -C "$W" --exclude 'park22/target' --exclude 'park22/before.json' --exclude 'park22/after.json' park22 && echo "$P sha256 $(sha "$P")";;
+  clean) [ -d "$O/target" ] || { echo "沒有東西要清"; exit 0; }; if on "$O/pid" "$O/run.sh"; then echo "還在跑,先不清"; exit 1; fi; drop "$O/target"; echo "清好了,紀錄和收據留著";;
   *) sed -n 2,8p "$0"; exit 2;;
 esac

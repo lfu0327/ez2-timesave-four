@@ -1,0 +1,642 @@
+{
+ "commit": "68167a1f2823292ea7acaaa8d7278bca0df49e15",
+ "groups": [
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aib-cloud-host",
+    "--locked",
+    "a_file_inside_a_git_work_tree_is_refused"
+   ],
+   "expect": [
+    "a_file_inside_a_git_work_tree_is_refused"
+   ],
+   "knives": [
+    {
+     "file": "crates/aib-cloud-host/src/leakwordscmd.rs",
+     "old": "    if inside_git_tree(Path::new(out)) {",
+     "new": "    if inside_git_tree(Path::new(out)) && false { // knife",
+     "expect_fail": "a_file_inside_a_git_work_tree_is_refused",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aib-cloud-host",
+      "--locked",
+      "a_file_inside_a_git_work_tree_is_refused"
+     ],
+     "name": "kcbab74821bd41453"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aib-cloud-host",
+    "--locked",
+    "collect_reads_a_host_tree_and_names_what_it_could_not_read"
+   ],
+   "expect": [
+    "collect_reads_a_host_tree_and_names_what_it_could_not_read"
+   ],
+   "knives": [
+    {
+     "file": "crates/aib-cloud-host/src/leakwordscmd.rs",
+     "old": "    if f.unread.is_empty() {",
+     "new": "    if f.unread.is_empty() || true { // knife",
+     "expect_fail": "collect_reads_a_host_tree_and_names_what_it_could_not_read",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aib-cloud-host",
+      "--locked",
+      "collect_reads_a_host_tree_and_names_what_it_could_not_read"
+     ],
+     "name": "kb342fd445a71ec30"
+    },
+    {
+     "file": "crates/aib-cloud-host/src/leakwordscmd.rs",
+     "old": "        if root.join(format!(\"sys/class/net/{nic}/device\")).exists() {",
+     "new": "        if root.join(format!(\"sys/class/net/{nic}/device\")).exists() || true { // knife",
+     "expect_fail": "collect_reads_a_host_tree_and_names_what_it_could_not_read",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aib-cloud-host",
+      "--locked",
+      "collect_reads_a_host_tree_and_names_what_it_could_not_read"
+     ],
+     "name": "kf47b667f054054aa"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "agy_folder::tests::a_folder_behind_a_link_is_not_run_in"
+   ],
+   "expect": [
+    "agy_folder::tests::a_folder_behind_a_link_is_not_run_in"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/agy_folder.rs",
+     "old": "    if std::fs::canonicalize(dir).ok().as_deref() != Some(dir) {",
+     "new": "    if std::fs::canonicalize(dir).is_err() {",
+     "expect_fail": "agy_folder::tests::a_folder_behind_a_link_is_not_run_in",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "agy_folder::tests::a_folder_behind_a_link_is_not_run_in"
+     ],
+     "name": "kaa0e86705a57cf79"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "agy_folder::tests::a_folder_with_something_in_it_is_not_run_in"
+   ],
+   "expect": [
+    "agy_folder::tests::a_folder_with_something_in_it_is_not_run_in"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/agy_folder.rs",
+     "old": "    if inside.next().is_some() {",
+     "new": "    if inside.next().is_some() && false {",
+     "expect_fail": "agy_folder::tests::a_folder_with_something_in_it_is_not_run_in",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "agy_folder::tests::a_folder_with_something_in_it_is_not_run_in"
+     ],
+     "name": "k8943d3e808a7b5f4"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "agy_folder::tests::a_git_above_it_is_refused_and_the_next_place_used"
+   ],
+   "expect": [
+    "agy_folder::tests::a_git_above_it_is_refused_and_the_next_place_used"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/agy_folder.rs",
+     "old": "        for mark in [\".git\", \".agents\"] {",
+     "new": "        for mark in [\".agents\"] {",
+     "expect_fail": "agy_folder::tests::a_git_above_it_is_refused_and_the_next_place_used",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "agy_folder::tests::a_git_above_it_is_refused_and_the_next_place_used"
+     ],
+     "name": "kbabe817a77510834"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "agy_folder::tests::a_link_is_not_run_in"
+   ],
+   "expect": [
+    "agy_folder::tests::a_link_is_not_run_in"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/agy_folder.rs",
+     "old": "        Ok(m) if m.is_dir() && !m.file_type().is_symlink() => {}",
+     "new": "        Ok(m) if m.is_dir() || m.file_type().is_symlink() => return Ok(()),",
+     "expect_fail": "agy_folder::tests::a_link_is_not_run_in",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "agy_folder::tests::a_link_is_not_run_in"
+     ],
+     "name": "kd0461ec62383c9a8"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "agy_folder::tests::a_seats_folder_is_empty_its_own_and_the_owners_only"
+   ],
+   "expect": [
+    "agy_folder::tests::a_seats_folder_is_empty_its_own_and_the_owners_only"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/agy_folder.rs",
+     "old": "        .filter(|d| {\n            let dir",
+     "new": "        .filter(|d| !d.exists())\n        .filter(|d| {\n            let dir",
+     "expect_fail": "agy_folder::tests::a_seats_folder_is_empty_its_own_and_the_owners_only",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "agy_folder::tests::a_seats_folder_is_empty_its_own_and_the_owners_only"
+     ],
+     "name": "k5766a3b9bda1806f"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "agy_folder::tests::an_agents_above_it_is_refused_and_the_next_place_used"
+   ],
+   "expect": [
+    "agy_folder::tests::an_agents_above_it_is_refused_and_the_next_place_used"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/agy_folder.rs",
+     "old": "        for mark in [\".git\", \".agents\"] {",
+     "new": "        for mark in [\".git\"] {",
+     "expect_fail": "agy_folder::tests::an_agents_above_it_is_refused_and_the_next_place_used",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "agy_folder::tests::an_agents_above_it_is_refused_and_the_next_place_used"
+     ],
+     "name": "k06d51419389a37ee"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "repos::tests::a_repo_is_registered_by_its_real_top_outside_aibd_with_its_settings_listed"
+   ],
+   "expect": [
+    "a_repo_is_registered_by_its_real_top_outside_aibd_with_its_settings_listed"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/repos.rs",
+     "old": "    if top_real != real {",
+     "new": "    if false && top_real != real { // knife",
+     "expect_fail": "a_repo_is_registered_by_its_real_top_outside_aibd_with_its_settings_listed",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "repos::tests::a_repo_is_registered_by_its_real_top_outside_aibd_with_its_settings_listed"
+     ],
+     "name": "k7bc4be9f3d786789"
+    },
+    {
+     "file": "crates/aibd/src/repos.rs",
+     "old": "    if real.starts_with(&data_real) {",
+     "new": "    if false && real.starts_with(&data_real) { // knife",
+     "expect_fail": "a_repo_is_registered_by_its_real_top_outside_aibd_with_its_settings_listed",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "repos::tests::a_repo_is_registered_by_its_real_top_outside_aibd_with_its_settings_listed"
+     ],
+     "name": "k81b1db80594c9179"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "sessions::tests::an_agy_seat_is_not_handed_the_project"
+   ],
+   "expect": [
+    "sessions::tests::an_agy_seat_is_not_handed_the_project"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/sessions.rs",
+     "old": "    req.cwd = Some(d.clone());",
+     "new": "    req.cwd = req.cwd.take().or(Some(d.clone()));",
+     "expect_fail": "sessions::tests::an_agy_seat_is_not_handed_the_project",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "sessions::tests::an_agy_seat_is_not_handed_the_project"
+     ],
+     "name": "kf3a85be55d973f87"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "sessions::tests::an_agy_that_says_no_version_is_not_called_unmeasured"
+   ],
+   "expect": [
+    "an_agy_that_says_no_version_is_not_called_unmeasured"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/sessions.rs",
+     "old": "        if let Some(why) = version_unread(\"Antigravity\", &printed) {",
+     "new": "        if let Some(why) = version_unread(\"Antigravity\", &printed).filter(|w| w.is_empty()) {",
+     "expect_fail": "an_agy_that_says_no_version_is_not_called_unmeasured",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "sessions::tests::an_agy_that_says_no_version_is_not_called_unmeasured"
+     ],
+     "name": "k516ed59a7b659140"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only"
+   ],
+   "expect": [
+    "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/sessions.rs",
+     "old": "(agy_plugins)\"))?;\n    // last, right before the program starts: the empty folder, never the project (afb95\n    // REVIEW-agy-1529-empty-folder)\n    if !is_work {\n        folder()?;\n    }",
+     "new": "(agy_plugins)\"))?;\n    let _ = is_work;",
+     "expect_fail": "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only"
+     ],
+     "name": "k24cf0284b11d9586"
+    },
+    {
+     "file": "crates/aibd/src/sessions.rs",
+     "old": "    let folder = || crate::agy_folder::ready(&here).map_err(|why| format!(\"{why} (agy_folder)\"));",
+     "new": "    let folder = || crate::agy_folder::ready(&here).or(Ok::<(), String>(()));",
+     "expect_fail": "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only"
+     ],
+     "name": "k2a0b86ed138dd230"
+    },
+    {
+     "file": "crates/aibd/src/sessions.rs",
+     "old": "    if !is_work {\n        folder()?;\n    }\n    let printed",
+     "new": "    let printed",
+     "expect_fail": "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only"
+     ],
+     "name": "k5e54cf9cb14cdbfe"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--lib",
+    "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only"
+   ],
+   "expect": [
+    "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/sessions.rs",
+     "old": "    let words = crate::agy_wire::seat_words(&spec.argv);",
+     "new": "    let words = crate::agy_wire::seat_words(&spec.argv).first().map_or(&[][..], |_| &spec.argv[..]);",
+     "expect_fail": "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--lib",
+      "sessions::tests::an_agy_turn_runs_in_its_empty_folder_only"
+     ],
+     "name": "ka4f27dab2ea3ff95"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "seat_brand_restart"
+   ],
+   "expect": [
+    "a_seat_of_each_turn_brand_answers_after_it_is_started_again"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/revive.rs",
+     "old": "    let mut argv = argv.map_err(|_| Skip::Provider)?;",
+     "new": "    let mut argv = argv.map_err(|_| Skip::Provider)?; argv.retain(|w| w != \"--no-custom-instructions\");",
+     "expect_fail": "a_seat_of_each_turn_brand_answers_after_it_is_started_again",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--test",
+      "seat_brand_restart"
+     ],
+     "name": "k096e95971b18d0f4"
+    },
+    {
+     "file": "crates/aibd/src/revive.rs",
+     "old": "    } else if \"claude\" == meta.provider {",
+     "new": "    } else if \"codex\" != meta.provider {",
+     "expect_fail": "a_seat_of_each_turn_brand_answers_after_it_is_started_again",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--test",
+      "seat_brand_restart"
+     ],
+     "name": "k13616b7f4b057ad3"
+    },
+    {
+     "file": "crates/aibd/src/revive.rs",
+     "old": "    let mut argv = argv.map_err(|_| Skip::Provider)?;",
+     "new": "    let mut argv = argv.map_err(|_| Skip::Provider)?; argv.retain(|w| w != \"--disable-slash-commands\");",
+     "expect_fail": "a_seat_of_each_turn_brand_answers_after_it_is_started_again",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--test",
+      "seat_brand_restart"
+     ],
+     "name": "k40a77c73a07a8968"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "seat_brand_restart"
+   ],
+   "expect": [
+    "a_seat_of_each_turn_brand_answers_after_it_is_started_again"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/revive.rs",
+     "old": "    let mut argv = argv.map_err(|_| Skip::Provider)?;",
+     "new": "    let mut argv = argv.map_err(|_| Skip::Provider)?; argv.retain(|w| w != \"--deny\" && w != \"Read\");",
+     "expect_fail": "a_seat_of_each_turn_brand_answers_after_it_is_started_again",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--test",
+      "seat_brand_restart"
+     ],
+     "name": "k84ed8abb98cdaedc"
+    },
+    {
+     "file": "crates/aibd/src/revive.rs",
+     "old": "    } else if \"grok\" == meta.provider {",
+     "new": "    } else if \"grok\" == meta.provider && mode.is_empty() {",
+     "expect_fail": "a_seat_of_each_turn_brand_answers_after_it_is_started_again",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--test",
+      "seat_brand_restart"
+     ],
+     "name": "kc8ea5d879ce8565c"
+    },
+    {
+     "file": "crates/aibd/src/copilot_wire.rs",
+     "old": "        plain_text(prompt)",
+     "new": "        plain_text(\"\") + prompt",
+     "expect_fail": "a_seat_of_each_turn_brand_answers_after_it_is_started_again",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--test",
+      "seat_brand_restart"
+     ],
+     "name": "ke0a5c441fd4f8c40"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    "cargo",
+    "test",
+    "-p",
+    "aibd",
+    "--locked",
+    "--test",
+    "seat_brand_restart",
+    "a_seat_of_each_turn_brand_answers_after_it_is_started_again"
+   ],
+   "expect": [
+    "a_seat_of_each_turn_brand_answers_after_it_is_started_again"
+   ],
+   "knives": [
+    {
+     "file": "crates/aibd/src/seats.rs",
+     "old": "            v[\"restart_notice\"] = serde_json::json!(notice);",
+     "new": "            let _ = notice;",
+     "expect_fail": "a_seat_of_each_turn_brand_answers_after_it_is_started_again",
+     "cmd": [
+      "cargo",
+      "test",
+      "-p",
+      "aibd",
+      "--locked",
+      "--test",
+      "seat_brand_restart",
+      "a_seat_of_each_turn_brand_answers_after_it_is_started_again"
+     ],
+     "name": "k17167767e34c8c51"
+    }
+   ]
+  }
+ ]
+}
