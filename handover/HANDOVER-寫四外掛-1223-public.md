@@ -1,4 +1,4 @@
-# 交接：寫四外掛（12-23 17:17，台北）
+# 交接：寫四外掛（12-23 18:36，台北）
 
 這份公開版和專案資料夾那份內容一樣。沒有帳號、金鑰、機器名、個人路徑。前一份（第 1、2 步的細節、判定的設計、已知限制）還有效：`HANDOVER-寫四外掛-1222-public.md`。
 
@@ -10,7 +10,10 @@
 - **照用戶排的主機順序跑、跑前查和清、跑完清自己的**（Andy 13:54 的規矩）：設計 `design/DESIGN-hosts-look-clear-1223-r1.md`。
   - 做好的（四顆全關也做）：跑前看剩多少空間、有沒有別人在編或在測，收掉上次斷掉留下的；跑完清自己做的（`room.rs`、`made.rs`）。審查的 AI 隨機砍了 14,000 多次，沒有誤刪、沒有漏清。
   - 做好的：④ 照順序挑（前一台有空位就不用後一台、要先傳程式的時間算進去、「最後才用」的那台只有別台都不能跑才用）。3,000 種隨機情況和另一套算法一樣。
-  - 做好的（12-23 17:20）：`--wait 分鐘` 等別人編完（按停止馬上停，不會開跑）；`old.rs` + `aib-timesave old on|off`：專案**其他**工作夾裡一星期沒人用的 cargo 編譯夾，**預設關著**，打開後先說一次、一天後才清，只清 cargo 會自己重做的 `deps`、`build`、`incremental`、`.fingerprint`，旁邊的程式、文件、別的檔都留著。兩位新的 AI 審過，第一位找到 7 個會誤刪的洞、第二位 1 個，都改了；第二位在半路硬砍 239 次，之後都編得起來。最後一次改完還沒有再請人看。
+  - 做好的（12-23 18:35）：`--wait 分鐘` 等別人編完（按停止馬上停，不會開跑）；`old.rs` + `aib-timesave old on|off`：專案**其他**工作夾裡一星期沒人用的 cargo 編譯夾，**預設關著**，打開後先說一次、一天後才清，只清 cargo 會自己重做的 `deps`、`build`、`incremental`、`.fingerprint`。先整個搬到旁邊、認過是同一個、鎖還是我們拿著，才刪。
+    - 六位新的 AI 輪流審，前五位都找到會誤清的情況（都改了），第六位試了 260 多次沒有必改（審的是 `a45be39c18e3c405a7df1341b895075b5681ae84`，之後只多一題考題）。
+    - 已知、先接受：`old off` 之後正在搬的那一個夾還是會清完；清的那一秒剛好跑 `cargo clean`，它會說一次「找不到檔案」，再跑就好。
+    - **aib 的安全席還沒審，協調席說沒過以前不要在 Andy 的 Mac 上跑。** Windows、Mac 只編過。
   - **還沒做**：看租約、從主機清單檔讀順序、真的把工作送到別台。所以 ④ 現在還是只有「這台」。
 - **第 3 步用真 AI 考過了**（Andy 16:59 「好，用真 AI 考」）：10 題各兩種交法，啟動 20 次就停。短內容、完整輸出各修好 9 題，短內容 14,657 字、完整輸出 41,973 字。判法開跑前改成「打平算短內容贏」並寫死。兩邊錯同一題（考場沒給 AI 列資料夾的工具）。題目太小，分不出高下；大專案沒考。要不要預設先給短內容，17:11 問了 Andy。
 - **卡在 Andy**：第 5 步真的少跑、要不要預設先給 AI 短內容、第 3 步以後的程式要不要放進 ez2-aib（見第 7 節）。
@@ -19,7 +22,7 @@
 | 內容 | 倉、分支 | 提交 |
 |---|---|---|
 | 第 1、2 步 | ez2app/ez2-aib `claude/project-thread-aelxka`（草稿 #1039，底 `base/r40-ui-same`） | `02f9ad8cf34299b8324dd6b840e29a9f64b45629` |
-| 第 3 到第 6 步、第 8 步第一版、第 9 步（Go、Rust、PHP）| 這個倉 `progress/timesave-step5/step3-to-6.patch`，接在上面那個提交 | 套完等於本機 `de51e2f95707c6f1eda8c8dae4148250cad88273`（驗過，一模一樣） |
+| 第 3 到第 6 步、第 8 步第一版、第 9 步（Go、Rust、PHP）| 這個倉 `progress/timesave-step5/step3-to-6.patch`，接在上面那個提交 | 套完等於本機 `c220c31f4b87e4055a81b390417d0c6dd6a7f559`（驗過，一模一樣） |
 | 裡面用到的測試工具 aib-test | ez2app/ez2-aib `claude/python-to-rust-80heg2`（別條線的，只能用不能改） | `82d9e78da569d90d2762fac9e7b5591a239e4239` |
 
 拿到能編的樣子：
@@ -31,7 +34,7 @@ cargo test --locked -p aib-timesave -p aib-timesave-api -p aib-timesave-plugins
 cargo clippy -p aib-timesave -p aib-timesave-api -p aib-timesave-plugins --all-targets -- -D warnings
 cargo run -q -p aib-xtask -- knife-anchors
 ```
-跑刀：`crates/aib-timesave/knives/knives-01-base.sh`（TB1–TB733）、`knives-02-page.sh`（結果頁，73 把）、`crates/aibd/knives/knives-timesave-page.sh`（aib 那一支，19 把）、`crates/aib-timesave-plugins/knives/knives-01-plugins.sh`（TP1–TP12），用倉裡的 aib-knife `--from-commit`。只在本機、分批跑。Andy：「原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
+跑刀：`crates/aib-timesave/knives/knives-01-base.sh`（TB1–TB746）、`knives-02-page.sh`（結果頁，73 把）、`crates/aibd/knives/knives-timesave-page.sh`（aib 那一支，19 把）、`crates/aib-timesave-plugins/knives/knives-01-plugins.sh`（TP1–TP12），用倉裡的 aib-knife `--from-commit`。只在本機、分批跑。Andy：「原aib 在git 跑刀測一定要分刀，不然一定撞git上限」。
 
 看它實際的樣子（在丟掉也沒關係的副本裡）：
 ```
